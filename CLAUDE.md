@@ -8,7 +8,7 @@
 6. Histórico: inventario y descarga responsable, hashes y manifest; staging, revisión y aprobación humana antes de publicar.
 7. Nunca inventar fechas, leyes, obligaciones, URLs, archivos ni resultados de tests; NULL y pendientes ante incertidumbre.
 8. Seguridad: permisos en API, borrar nada histórico por defecto, MFA admin, archivos privados, CSRF y SSRF; no credenciales en git.
-9. Mantener `docs/ESTADO_DEL_PROYECTO.md`, `docs/ARCHITECTURE_MAP.md`, `docs/CHANGELOG.md`, `docs/RESULTADOS_QA.md`.
+9. Mantener `docs/STATE.md`, `docs/ARCHITECTURE_MAP.md`, `docs/CHANGELOG.md`, `docs/RESULTADOS_QA.md`.
 10. Cambios pequeños y revisables: describir alcance -> codificar -> build/test -> revisión -> commit.
 11. El agente principal coordina y delega; no ejecutar grandes equipos de subagentes sin necesidad.
 12. Nada de cambios en dominios, DNS, hosting y producción sin autorización expresa.
