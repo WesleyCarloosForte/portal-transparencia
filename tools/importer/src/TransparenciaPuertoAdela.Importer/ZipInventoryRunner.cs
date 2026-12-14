@@ -57,7 +57,13 @@ public static class ZipInventoryRunner
                 {
                     var res = MetadataResolver.Resolve(ms, provisorio);
                     recTitulo = res.Titulo; fechaPag = res.FechaPublicacionPagina; periodo = res.PeriodoDocumento;
-                    if (res.Titulo is not null) { fuente = res.Fuente; needs = false; motivo = null; }
+                    if (res.Titulo is not null)
+                    {
+                        fuente = res.Fuente;
+                        // Solo el texto del enlace o la página del adjunto identifican al archivo; el encabezado de la entrada es heredado.
+                        if (res.Fuente is "link_text" or "attachment_page") { needs = false; motivo = null; }
+                        else motivo = "titulo heredado de la entrada que contiene la imagen";
+                    }
                     else fuente = "nombre_archivo";
                 }
             }

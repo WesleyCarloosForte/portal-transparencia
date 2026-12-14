@@ -68,14 +68,21 @@ public class PageMetadataTests
                 Add("inventario.csv", "url,ruta,bytes,sha256,title,anio_publicacion,secciones\nhttps://x.gov.py/wp-content/uploads/2023/07/Mi-foto.jpg,archivos/a/R..jpg,1,,,,[]\n");
                 Add("archivos/a/R..jpg", "x");
             }
-            var ev = new Dictionary<string, IReadOnlyList<PageMatch>> { ["https://x.gov.py/wp-content/uploads/2023/07/Mi-foto.jpg"] = [new PageMatch("p", "exacto", "Entrega de kits", null, null, "2023-07-01", "time")] };
+            var ev = new Dictionary<string, IReadOnlyList<PageMatch>> { ["https://x.gov.py/wp-content/uploads/2023/07/Mi-foto.jpg"] = [new PageMatch("p", "exacto", null, null, "Entrega de kits", "2023-07-01", "time")] };
             var r = await ZipInventoryRunner.RunAsync(path, ev);
             var row = Assert.Single(r.Rows);
             Assert.NotNull(row.Sha256Calculado);
             Assert.Equal("2023-07", row.FechaSubidaWp);
             Assert.Equal("Entrega de kits", row.TituloRecuperado);
-            Assert.False(row.NeedsReview);
+            Assert.Equal("encabezado", row.FuenteTitulo);
+            Assert.True(row.NeedsReview);
+            Assert.Equal("titulo heredado de la entrada que contiene la imagen", row.MotivoRevision);
             Assert.Null(row.AnioPublicacion);
+            var ev2 = new Dictionary<string, IReadOnlyList<PageMatch>> { ["https://x.gov.py/wp-content/uploads/2023/07/Mi-foto.jpg"] = [new PageMatch("p", "exacto", "Kits entregados", null, "Otro", null, null)] };
+            var rl = Assert.Single((await ZipInventoryRunner.RunAsync(path, ev2)).Rows);
+            Assert.Equal("link_text", rl.FuenteTitulo);
+            Assert.False(rl.NeedsReview);
+            Assert.Null(rl.MotivoRevision);
             var noEv = Assert.Single((await ZipInventoryRunner.RunAsync(path)).Rows);
             Assert.True(noEv.NeedsReview);
             Assert.Equal("Mi-foto", noEv.TituloProvisorio);
