@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>TransparenciaPuertoAdela.Security</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Paramore.Brighter.Extensions.DependencyInjection" Version="10.8.2" />
+    <ProjectReference Include="..\TransparenciaPuertoAdela.Persistence\TransparenciaPuertoAdela.Persistence.csproj" />
+  </ItemGroup>
+</Project>

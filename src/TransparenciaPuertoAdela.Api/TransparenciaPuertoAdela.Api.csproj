@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>TransparenciaPuertoAdela.Api</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TransparenciaPuertoAdela.Security\TransparenciaPuertoAdela.Security.csproj" />
+  </ItemGroup>
+</Project>

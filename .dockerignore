@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/TestResults/
+.git/
+.claude/
+.agents/
+.env
+.env.*
+archivo-local/
+*.zip
+docs/
+tests/
+tools/
+web/

@@ -32,6 +32,7 @@ yarn-error.log*
 # Secretos, certificados y configuración local
 .env
 .env.*
+!.env.example
 *.pfx
 *.p12
 *.pem
