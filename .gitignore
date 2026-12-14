@@ -1,0 +1,42 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# .NET
+bin/
+obj/
+out/
+*.user
+*.suo
+*.cache
+*.log
+TestResults/
+coverage/
+*.nupkg
+*.snupkg
+.vs/
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Worktrees y herramientas locales
+.worktrees/
+
+# Secretos, certificados y configuración local
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+*.crt
+*.cer
+appsettings.*.local.json
+secrets.json
