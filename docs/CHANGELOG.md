@@ -2,6 +2,12 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [0.2.0] — 2026-12-14 — Orden 001 (parcial)
+### Agregado
+- Docs iniciales: `ESTADO_INICIAL`, `BACKLOG`, `MATRIZ_CUMPLIMIENTO`, `PLAN_DE_IMPORTACION`, `RESULTADOS_QA`.
+- Herramienta de inventario `tools/importer` con allowlist, protección SSRF (IPv4/IPv6, incluido DNS rebinding), lectura de `robots.txt`, límites, dedupe y manifiesto JSONL/CSV neutralizado.
+- 175 tests (`tools/importer/tests/TransparenciaPuertoAdela.Importer.Tests`), todos en verde.
+
 ## [0.1.0] — 2026-12-14 — Kickoff
 ### Agregado
 - Kit de Claude incorporado: skills (`.claude/skills/`), subagentes por rol, plan del portal y Orden 001 (`docs/ORDEN_001_CLAUDE.md`).

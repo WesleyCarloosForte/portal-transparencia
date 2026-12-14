@@ -35,3 +35,15 @@ Este documento sirve como índice rápido de módulos, rutas y responsabilidades
 | `tests/integration/` | Persistencia, seguridad y endpoints reales | PostgreSQL real (sin mocks) |
 | `tests/regression/` | Un test permanente por cada bug corregido | Debe fallar antes del fix |
 | `tests/e2e/` | Flujos completos de extremo a extremo | Entorno integrado real |
+
+---
+
+## 4. Herramientas (`tools/`)
+
+| Ruta | Propósito | Dueño | Estado |
+|---|---|---|---|
+| `tools/init-project.sh` | Inicialización de la plantilla (ya ejecutado) | — | Existente |
+| `tools/importer/` | Inventario del portal legado `puertoadela.gov.py` (solo lectura): spike de una página → `manifest.jsonl` / `manifest.csv`. Reglas en `docs/PLAN_DE_IMPORTACION.md`. Herramienta local independiente; no escribe en la BD ni publica. | Importador (`importer-implementer`) | A crear en OR1 (OR1-04) |
+| Pruebas de `tools/importer/` | Allowlist, SSRF (incl. redirecciones), robots.txt, duplicados, pausa/concurrencia, timeout y tamaño máximo, contra servidor HTTP local (sin red externa). Ubicación propuesta: `tests/unit/` (subcarpeta del importador); definitiva según lenguaje elegido. | QA (`qa-implementer`) | A crear en OR1 (OR1-05) |
+
+Las salidas de corridas reales (manifiestos, bitácoras) no se versionan sin revisión de privacidad.
