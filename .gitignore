@@ -40,3 +40,7 @@ yarn-error.log*
 *.cer
 appsettings.*.local.json
 secrets.json
+
+# Copias locales del portal viejo (solo lectura, nunca commitear)
+*.zip
+/archivo-local/

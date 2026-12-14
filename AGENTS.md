@@ -38,6 +38,10 @@ El **Agente Jefe es la sesión principal (Opus)**: piensa, decide y asigna tarea
 
 **Criterio:** tarea compleja o importante → `opus`; programar o escribir pruebas → `sonnet`; leer, resumir, correr tests o registrar en docs → `haiku`.
 
+**Regla permanente del dueño (2026-12-14):** toda tarea simple (buscar, leer, listar, resumir, correr build/tests, registrar en CHANGELOG/STATE) la hace **siempre** un subagente `haiku` (`Explore`, `docs-scribe` o `test-runner`). El Agente Jefe (`opus`) no lee ni escribe código: planifica y delega con los subagentes de `.claude/agents/` (`opus` arquitectura/seguridad, `sonnet` programar/QA, `haiku` lo simple). No usar `general-purpose`. Al delegar se anuncia "▶ subagente (modelo): tarea" y al terminar "✔ subagente: resultado". Todo se ejecuta dockerizado.
+
+**Candado:** `.claude/hooks/block-main-edits.sh` (hook PreToolUse en `.claude/settings.json`) bloquea Edit/Write/NotebookEdit de la sesión principal dentro del repo; los subagentes (con `agent_id`) pueden escribir.
+
 Paralelizar solo tareas con archivos independientes y contrato acordado; no crear enjambres por archivo.
 
 ---

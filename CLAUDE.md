@@ -1,5 +1,7 @@
 # Reglas de este repositorio para Claude Code
 
+> **Regla 0 — Reparto obligatorio de trabajo (se aplica en cada sesión):** la sesión principal (`opus`) no lee ni escribe código: solo planifica y delega con `Agent` a los subagentes de `.claude/agents/`. Lo simple (buscar, leer, listar, resumir, correr build/tests, registrar en CHANGELOG/STATE) va **siempre** a un subagente `haiku` (`Explore`, `docs-scribe`, `test-runner`); programar y pruebas a `sonnet`; arquitectura y seguridad a `opus`. Prohibido `general-purpose`. Anunciar "▶ subagente (modelo): tarea" y "✔ subagente: resultado". Todo dockerizado. Detalle en `AGENTS.md` §1.1.
+
 1. **Fuente maestra**: `PLAN_MAESTRO_PORTAL_TRANSPARENCIA_PUERTO_ADELA.md`. Leer antes de implementar.
 2. Primero inspeccionar el repositorio; no reiniciar ni sobrescribir un producto funcional.
 3. Desarrollar un portal institucional neutral, independiente de campañas; logo oficial solo con material aprobado.
@@ -22,3 +24,4 @@
 - Skills: las del kit viven en `.claude/skills/`; las de la plantilla que aplican están en `.agents/skills/` y enlazadas (symlink) desde `.claude/skills/`. Lista y mapeo de subagentes por rol en `AGENTS.md` §1.1 y §5.
 - `PLAN_MAESTRO.md` quedó completado en el kickoff (2026-12-14) y resume; el detalle está en `PLAN_MAESTRO_PORTAL_TRANSPARENCIA_PUERTO_ADELA.md`.
 - Documento de estado único: `docs/STATE.md` (donde el kit diga `docs/ESTADO_DEL_PROYECTO.md`, usar `docs/STATE.md`).
+- Delegación por costo: lo simple (buscar, leer, listar, resumir, tests, changelog) siempre a un subagente `haiku`; ver regla permanente en `AGENTS.md` §1.1. No usar `general-purpose`.
