@@ -2,6 +2,20 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-14 — Fase 2 (planificación, pausada)
+### Agregado
+- `docs/PLAN_FASE_2.md`: objetivo y puerta de fase 2, stack, decisiones de seguridad del jefe (modificables por el dueño), contrato HTTP, tabla de tareas F2-BE/FE/QA/RUN/DOC/SEC en estado PENDIENTE, pendientes del dueño y cómo retomar.
+### Decisiones
+- Sin integración continua (CI) por decisión del dueño (kickoff); prevalece sobre el plan §10. No se crea `.github/workflows`.
+- Rama `feat/fase-2-base` creada desde `feat/orden-001` (`develop` no tiene reglas ni candado).
+- Seguridad (propuesta del jefe, modificable por el dueño): MFA TOTP obligatorio para superadministrador y administrador institucional; cookie HttpOnly/Secure/SameSite=Strict con sesión deslizante 30 min; CSRF con `XSRF-TOKEN`/`X-XSRF-TOKEN`; lockout 5 intentos/15 min; rate limit en login; contraseña mínima 12; seed del primer superadmin desde `ADMIN_EMAIL`/`ADMIN_PASSWORD`; `POSTGRES_PASSWORD` fuera de `docker-compose.yml` (a `.env` ignorado + `.env.example`).
+### Pausado
+- Fase 2 pausada antes de lanzar subagentes Sonnet (F2-BE y F2-FE se detuvieron antes de crear archivos; git limpio). Sin código de fase 2.
+- Revisión `security-qa-reviewer` de `tools/importer`, del hook y de fase 2: pendiente para el final, SIN dictamen.
+### Pendiente
+- Siguiente paso exacto: esperar la orden del dueño y lanzar F2-BE y F2-FE en paralelo sobre `feat/fase-2-base`, según `docs/PLAN_FASE_2.md`.
+- Pendientes: marca y paleta; `docs/DESIGN_SYSTEM.md`; matriz legal sin validar; User-Agent con contacto; licencias NuGet de tests sin verificar; actualizar `develop`; versiones exactas de SDK/Node/Angular; confirmar CQRS/Brighter.
+
 ## [Unreleased] — 2026-12-14 — Orden 001 (continuación)
 ### Agregado
 - Regla permanente de delegación: `AGENTS.md` §1.1 y "Regla 0" al inicio de `CLAUDE.md` (lo simple a haiku; agente jefe opus no lee ni escribe código; prohibido `general-purpose`).
@@ -18,7 +32,8 @@ Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR)
 - Recuperación de metadatos de las 62: 22 páginas HTML consultadas (22×200, sin adjuntos); títulos recuperados 62 (61 heredados del encabezado de la entrada, 1 del texto del enlace); fecha de la entrada 61; período del documento 0.
 - Tests `tools/importer`: 175 → 185 pasados, 0 fallidos.
 ### Decisiones
-- Las 62 filas se conservan y son publicables por haber estado públicas en el portal original. Año NULL, nunca inferido. Las de título heredado quedan `needs_review` (ajuste en curso).
+- Las 62 filas se conservan y son publicables por haber estado públicas en el portal original. Año NULL, nunca inferido. Las 62 quedan marcadas `needs_review` (commit `0a4a07a`).
+- Orden 001 cerrada y pusheada a `origin` (commit `0264b82`).
 ### Pendiente
 - User-Agent de la herramienta con contacto PENDIENTE. Nada publicado. Sin push. Dictamen QA pendiente.
 - Siguiente paso exacto: revisión `security-qa-reviewer` de los cambios de `tools/importer` y del hook; luego definir con el dueño la importación a staging de los 384 archivos con su manifiesto.
