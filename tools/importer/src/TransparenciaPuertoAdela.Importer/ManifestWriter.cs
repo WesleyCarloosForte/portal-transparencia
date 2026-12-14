@@ -31,7 +31,7 @@ public static class ManifestWriter
         return sb.ToString();
     }
 
-    private static string Escape(string? v)
+    internal static string Escape(string? v)
     {
         if (string.IsNullOrEmpty(v)) return string.Empty;
         // Neutraliza inyección de fórmulas (CSV injection) en Excel/Calc.

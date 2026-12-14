@@ -7,6 +7,8 @@ public static class Cli
 {
     public static async Task<int> RunAsync(string[] args)
     {
+        if (args.Length > 0 && args[0] == "zip-inventory") return await ZipInventoryCli.RunAsync(args);
+        if (args.Length > 0 && args[0] == "recover-metadata") return await RecoverMetadataCli.RunAsync(args);
         var parsed = CliParser.Parse(args);
         if (parsed.Options is not { } o)
         {
