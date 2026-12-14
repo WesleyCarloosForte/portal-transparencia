@@ -2,6 +2,39 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-14 — Fase 2 base técnica (parcial)
+### Agregado
+- Solución `TransparenciaPuertoAdela.slnx` con Contracts, Domain, Persistence, Security, Api, UnitTests e IntegrationTests (Worker solo `.gitkeep`).
+- Backend (F2-BE): EF Core 10.0.16 + Npgsql 10.0.4; migración `20261214185415_Inicial` (Identity snake_case, `auditoria_eventos`, `claves_proteccion_datos`, trigger de inmutabilidad); `AplicarMigracionesAsync` con `pg_advisory_lock`.
+- Seguridad: Identity; permisos como claims (`modules.read/write`, `publications.read/write/approve`, `imports.read/write/approve`, `audit.view`, `users.manage`; mapa en `Security/Autorizacion/MapaPermisos.cs`, PROVISIONAL); cookie de sesión HttpOnly/Secure/SameSite=Strict 30 min; `XSRF-TOKEN`/`X-XSRF-TOKEN`; lockout 5 intentos/15 min; rate limit de login (429); contraseña mínima 12; MFA TOTP obligatorio para administradores; seed desde `ADMIN_EMAIL`/`ADMIN_PASSWORD`; claves de Data Protection en BD.
+- Comandos de Security (login, logout, configurar/activar MFA, crear usuario) con Brighter 10.8.2 (MIT); lecturas sin Brighter.
+- Contrato HTTP en `docs/API_FASE2.md`. Alta de usuario `POST /api/admin/usuarios`: `{email, nombre, password, roles[]}` (password inicial provisional).
+- Docker: `src/TransparenciaPuertoAdela.Api/Dockerfile` (aspnet:10.0-alpine, no root, healthcheck); `docker-compose.yml` con `api` 5080→8080 y `web` 4200→8080 publicados en 127.0.0.1; puertos opcionales `API_PORT`/`WEB_PORT`; `POSTGRES_PASSWORD` a `.env` (ignorado por git) + `.env.example`.
+- Frontend (F2-FE): Angular 22.3.3, Node 24 (node:24-alpine), TypeScript 6.0.3, zoneless, Vitest 5.1.2; es-PY, fechas America/Asuncion. Login, paso MFA, configuración MFA, `/admin` con guards por permiso, `/admin/usuarios`, `/admin/auditoria`, inicio "Portal en construcción", paleta neutral provisional sin logo.
+- Frontend: cookies + XSRF nativo, sin tokens en storage; `returnUrl` restringido a `/admin`. `web/Dockerfile` nginx-unprivileged 1.28 en 8080 con proxy `/api` → `api:8080`, CSP y cabeceras de seguridad.
+### Verificado
+- Tests (contenedor sdk:10.0, PostgreSQL real): unitarios 17/17; integración 57/57; `tools/importer` 185/185.
+- Frontend: 21 tests y build de producción OK en contenedor.
+- `docker compose up` real: api, web y postgres healthy; migración aplicada; superadmin sembrado; `/api/health` OK; web 200 con proxy `/api`.
+### Decisiones
+- Brighter 10.8.2 (MIT) usado como command processor en proceso para comandos de Security. Contradice `docs/PLAN_FASE_2.md` §3 (sin Brighter): PENDIENTE confirmación del dueño.
+- Cerrada en punto estable por pedido del dueño; luego PAUSA hasta su orden.
+- Seguridad (propuesta del jefe, modificable por el dueño): MFA TOTP obligatorio para superadministrador y administrador institucional; cookie HttpOnly/Secure/SameSite=Strict con sesión deslizante 30 min; CSRF con `XSRF-TOKEN`/`X-XSRF-TOKEN`; lockout 5 intentos/15 min; rate limit en login; contraseña mínima 12; seed del primer superadmin desde `ADMIN_EMAIL`/`ADMIN_PASSWORD`; `POSTGRES_PASSWORD` fuera de `docker-compose.yml`.
+### Pendiente
+- F2-QA (`qa-implementer`): PENDIENTE. E2E front+API en navegador nunca probado de punta a punta (login, MFA, alta de usuario, auditoría); tests de expiración de sesión de 30 min y de filtro desde/hasta de auditoría; regresión.
+- F2-RUN (`test-runner`): PENDIENTE. `trivy` licencias, incluidas transitivas de Brighter y NuGet de tests.
+- F2-SEC (`security-qa-reviewer`, opus): PENDIENTE. Revisión final de Orden 001 (importer + hook) y de fase 2; sin dictamen.
+- Decisiones del dueño pendientes: validar mapa rol→permisos; marca y paleta; `docs/DESIGN_SYSTEM.md`; matriz legal; User-Agent del importador; cuándo actualizar `develop`.
+- Discrepancia a resolver en F2-QA: nombre de la cookie de sesión (`portal.sid` en `SeguridadServiceCollectionExtensions.cs` vs `portal.af` en `Api/Program.cs` y `docs/API_FASE2.md`).
+- Siguiente paso exacto: esperar orden del dueño → F2-QA (E2E + huecos de test) → F2-RUN (trivy) → F2-SEC → merge a develop.
+### Riesgos
+- Tests de integración intermitentes en paralelo (posible estado estático de Brighter, no verificado; mitigado con `DisableTestParallelization`).
+- Sin recuperación de MFA (códigos de respaldo ni reinicio); sin protección de replay TOTP; clave del autenticador sin cifrar.
+- `ForwardedHeaders` confía en redes privadas: no publicar el puerto de la API en producción.
+- Mensajes de Identity en inglés; sin endpoints para desactivar/editar usuarios.
+- Migración inicial con SQL de trigger agregado a mano.
+- Contraste y accesibilidad no medidos con herramienta; CSP con `style-src 'unsafe-inline'` (necesario por Angular).
+
 ## [Unreleased] — 2026-12-14 — Fase 2 (planificación, pausada)
 ### Agregado
 - `docs/PLAN_FASE_2.md`: objetivo y puerta de fase 2, stack, decisiones de seguridad del jefe (modificables por el dueño), contrato HTTP, tabla de tareas F2-BE/FE/QA/RUN/DOC/SEC en estado PENDIENTE, pendientes del dueño y cómo retomar.

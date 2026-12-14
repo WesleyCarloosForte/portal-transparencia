@@ -8,12 +8,33 @@ Este documento sirve como índice rápido de módulos, rutas y responsabilidades
 
 | Proyecto | Capa / Rol | Dueño en `AGENTS.md` | Estado |
 |---|---|---|---|
-| `src/TransparenciaPuertoAdela.Contracts/` | DTOs, contratos HTTP y `PagedResult<T>` | Seguridad/Core / Dominio | Esqueleto |
-| `src/TransparenciaPuertoAdela.Domain/` | Entidades, invariantes, casos de uso y puertos | Dominio Backend | Esqueleto |
-| `src/TransparenciaPuertoAdela.Persistence/` | `DbContext`, migraciones EF Core, `pg_advisory_lock`, repositorios | BD/Docs | Esqueleto |
-| `src/TransparenciaPuertoAdela.Security/` | Autenticación, RBAC, políticas y auditoría inmutable | Seguridad/Core | Esqueleto |
-| `src/TransparenciaPuertoAdela.Api/` | Host ASP.NET Core, endpoints, middlewares y Swagger/OpenAPI | Dominio Backend | Esqueleto |
-| `src/TransparenciaPuertoAdela.Worker/` | Workers en segundo plano y colas | Dominio Backend | Esqueleto |
+| `src/TransparenciaPuertoAdela.Contracts/` | DTOs, contratos HTTP y `PagedResult<T>`. Carpetas: `Admin/`, `Auditoria/`, `Auth/`, `Common/`, `Seguridad/` | Seguridad/Core / Dominio | Implementado (fase 2 base) |
+| `src/TransparenciaPuertoAdela.Domain/` | Entidades, invariantes, casos de uso y puertos. Carpetas: `Auditoria/`, `Comandos/`, `Resultados/` | Dominio Backend | Implementado (fase 2 base) |
+| `src/TransparenciaPuertoAdela.Persistence/` | EF Core (`PortalDbContext`), migraciones `Migrations/` (`20261214185415_Inicial`), `pg_advisory_lock`, configuraciones y repositorios. Carpetas: `Auditoria/`, `Configuraciones/`, `Identidad/`, `Migracion/`; `DesignTimePortalDbContextFactory.cs` | BD/Docs | Implementado (fase 2 base) |
+| `src/TransparenciaPuertoAdela.Security/` | Identity, RBAC (`Autorizacion/MapaPermisos.cs`, PROVISIONAL), casos de uso de Brighter (`Casos/`), identidad (`Identidad/`), cookie y MFA TOTP | Seguridad/Core | Implementado (fase 2 base) |
+| `src/TransparenciaPuertoAdela.Api/` | Host ASP.NET Core: `Program.cs`, `Endpoints/`, `Infraestructura/`, `Dockerfile` (aspnet:10.0-alpine, no root, healthcheck), `appsettings.json`. Contrato en `docs/API_FASE2.md`. Swagger/OpenAPI no confirmado | Dominio Backend | Implementado (fase 2 base) |
+| `src/TransparenciaPuertoAdela.Worker/` | Workers en segundo plano y colas | Dominio Backend | Esqueleto (solo `.gitkeep`; no hace falta aún) |
+
+### 1.1 Dependencias entre proyectos
+
+Lectura: `A ← B` significa que B depende de A.
+
+`Contracts` ← `Domain` ← `Persistence` ← `Security` ← `Api`
+
+- Cada proyecto de `src/` tiene su `.csproj` propio (`TransparenciaPuertoAdela.<Proyecto>.csproj`).
+- `Worker` no participa en la cadena (sin `.csproj`).
+- Pruebas: `tests/unit/TransparenciaPuertoAdela.UnitTests/` y `tests/integration/TransparenciaPuertoAdela.IntegrationTests/` (PostgreSQL real).
+- Brighter 10.8.2 (MIT) se usa solo en los comandos de `Security/Casos/`; las lecturas no pasan por Brighter.
+
+### 1.2 Contenedores (`docker-compose.yml`)
+
+| Servicio | Imagen / build | Puerto publicado | Rol |
+|---|---|---|---|
+| `postgres` | `postgres:17-alpine` | 5432 (local) | Base de datos; contraseña desde `.env` (`POSTGRES_PASSWORD`, ignorado por git; plantilla `.env.example`) |
+| `api` | `src/TransparenciaPuertoAdela.Api/Dockerfile` | 127.0.0.1:5080→8080 (`API_PORT` opcional) | API; aplica migraciones al arrancar |
+| `web` | `web/Dockerfile` (nginx-unprivileged 1.28) | 127.0.0.1:4200→8080 (`WEB_PORT` opcional) | Angular; proxy `/api` → `api:8080`; CSP |
+
+No publicar el puerto de la API en producción (`ForwardedHeaders` confía en redes privadas). Sin CI por decisión del dueño.
 
 ---
 
@@ -23,7 +44,9 @@ Este documento sirve como índice rápido de módulos, rutas y responsabilidades
 |---|---|---|
 | `web/src/app/core/http/` | Clientes HTTP tipados, interceptores y manejo de sesión | Frontend UX/UI |
 | `web/src/app/shared/` | Componentes reutilizables, pipes y utilidades UI | Frontend UX/UI |
-| `web/src/app/features/` | Vistas y flujos por módulo funcional | Frontend UX/UI |
+| `web/src/app/features/` | Vistas y flujos por módulo funcional: login, MFA, `/admin`, `/admin/usuarios`, `/admin/auditoria`, inicio "Portal en construcción" | Frontend UX/UI |
+
+Angular 22.3.3 (standalone, zoneless, Vitest 5.1.2), Node 24 (`node:24-alpine`), TypeScript 6.0.3. `web/Dockerfile` con nginx-unprivileged 1.28 en 8080. Sesión solo por cookies + XSRF nativo; sin tokens en storage.
 
 ---
 
