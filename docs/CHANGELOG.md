@@ -2,6 +2,27 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-14 — Orden 001 (continuación)
+### Agregado
+- Regla permanente de delegación: `AGENTS.md` §1.1 y "Regla 0" al inicio de `CLAUDE.md` (lo simple a haiku; agente jefe opus no lee ni escribe código; prohibido `general-purpose`).
+- Auditoría de `.claude/agents`: los 8 subagentes tienen el modelo correcto.
+- Hook `PreToolUse` `.claude/hooks/block-main-edits.sh` (en `.claude/settings.json`): bloquea Edit/Write/NotebookEdit de la sesión principal dentro del repo (discrimina por `agent_id`). Límite conocido: no cubre escrituras vía Bash.
+- `.gitignore`: `*.zip` y `/archivo-local/` (copia local del portal viejo, solo lectura, nunca commitear).
+- `tools/importer`: comandos `zip-inventory` (hash, duplicados, cruce de URLs) y `recover-metadata` (solo HTML), commit `da81e10`.
+### Corregido
+- `tools/importer`: nombres con ".." dentro del nombre de archivo daban falso "faltante". Corregido con test de regresión.
+### Verificado
+- Hook: 5/5 casos manuales con el exit code esperado; bloqueo real verificado en la sesión principal.
+- Zip "Puerto Adela - archivo publico.zip" (copia pública de puertoadela.gov.py al 2026-12-14, aportada por el dueño): 384 archivos + 7 manifiestos; 384/384 SHA-256 coinciden; 0 discrepancias de tamaño; 375 contenidos únicos (8 grupos de duplicado, 17 filas); 62 filas sin título ni año (todas imágenes). Lectura en streaming, sin extraer.
+- Corrida acotada de `https://puertoadela.gov.py/ley-5189-2014/`: 47 documentos; 46 URLs coinciden con el zip; 1 solo en zip (banner png, no clasificado como documento); 27 solo en sitio (páginas/enlaces externos, ningún archivo).
+- Recuperación de metadatos de las 62: 22 páginas HTML consultadas (22×200, sin adjuntos); títulos recuperados 62 (61 heredados del encabezado de la entrada, 1 del texto del enlace); fecha de la entrada 61; período del documento 0.
+- Tests `tools/importer`: 175 → 185 pasados, 0 fallidos.
+### Decisiones
+- Las 62 filas se conservan y son publicables por haber estado públicas en el portal original. Año NULL, nunca inferido. Las de título heredado quedan `needs_review` (ajuste en curso).
+### Pendiente
+- User-Agent de la herramienta con contacto PENDIENTE. Nada publicado. Sin push. Dictamen QA pendiente.
+- Siguiente paso exacto: revisión `security-qa-reviewer` de los cambios de `tools/importer` y del hook; luego definir con el dueño la importación a staging de los 384 archivos con su manifiesto.
+
 ## [0.2.0] — 2026-12-14 — Orden 001 (parcial)
 ### Agregado
 - Docs iniciales: `ESTADO_INICIAL`, `BACKLOG`, `MATRIZ_CUMPLIMIENTO`, `PLAN_DE_IMPORTACION`, `RESULTADOS_QA`.
