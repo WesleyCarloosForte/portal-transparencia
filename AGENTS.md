@@ -1,6 +1,6 @@
-# Reglas del proyecto `{{PROJECT_NAME}}`
+# Reglas del proyecto `TransparenciaPuertoAdela`
 
-Este archivo rige a todos los agentes que trabajan en `{{WORKSPACE_PATH}}`. Complementa a `PLAN_MAESTRO.md` §0 y `docs/STATE.md`.
+Este archivo rige a todos los agentes que trabajan en la raíz de este repositorio. Complementa a `PLAN_MAESTRO.md` §0 y `docs/STATE.md`.
 
 ## 0. Regla de arranque obligatorio (Kickoff)
 
@@ -13,11 +13,32 @@ Si `PLAN_MAESTRO.md` o `docs/STATE.md` todavía contienen marcadores sin complet
 | Rol | Ámbito exclusivo | Rutas autorizadas |
 |---|---|---|
 | **Agente Jefe** | Coordina, define interfaces, orden de tareas y resuelve dependencias. **NO** lee código, **NO** escribe archivos, **NO** ejecuta comandos ni despliega. | Ninguna (solo lectura de informes breves y coordinación). |
-| **BD/Docs** | PostgreSQL, DDL, migraciones, consultas, índices, adaptadores de persistencia y documentación de gobierno. Único escritor de los registros comunes (`AGENTS.md`, `docs/STATE.md`, `docs/ARCHITECTURE_MAP.md`, `docs/CHANGELOG.md`, `PLAN_MAESTRO.md`). | `db/migrations/`, `src/{{PROJECT_NAME}}.Persistence/`, `AGENTS.md`, `docs/*.md`, `PLAN_MAESTRO.md`. |
-| **Seguridad/Core** | Identidad OAuth/M2M y humanos, RBAC, delegaciones, políticas de licencia, auditoría inmutable, contratos comunes (`PagedResult<T>`). | `src/{{PROJECT_NAME}}.Security/`, `src/{{PROJECT_NAME}}.Contracts/Common/`. |
-| **Dominio Backend** | Motor de negocio `{{PROJECT_NAME}}.Domain`, casos de uso, endpoints del área, workers y puertos de persistencia. | `src/{{PROJECT_NAME}}.Domain/`, `src/{{PROJECT_NAME}}.Api/`, `src/{{PROJECT_NAME}}.Worker/`. |
-| **Frontend UX/UI** | Angular (`{{LOCALE}}`), BFF desde la perspectiva del consumidor, formularios, modales, lookups y vistas. | `web/src/app/core/http/`, `web/src/app/shared/`, `web/src/app/features/`. |
+| **BD/Docs** | PostgreSQL, DDL, migraciones, consultas, índices, adaptadores de persistencia y documentación de gobierno. Único escritor de los registros comunes (`AGENTS.md`, `docs/STATE.md`, `docs/ARCHITECTURE_MAP.md`, `docs/CHANGELOG.md`, `PLAN_MAESTRO.md`). | `db/migrations/`, `src/TransparenciaPuertoAdela.Persistence/`, `AGENTS.md`, `docs/*.md`, `PLAN_MAESTRO.md`. |
+| **Seguridad/Core** | Identidad OAuth/M2M y humanos, RBAC, delegaciones, políticas de licencia, auditoría inmutable, contratos comunes (`PagedResult<T>`). | `src/TransparenciaPuertoAdela.Security/`, `src/TransparenciaPuertoAdela.Contracts/Common/`. |
+| **Dominio Backend** | Motor de negocio `TransparenciaPuertoAdela.Domain`, casos de uso, endpoints del área, workers y puertos de persistencia. | `src/TransparenciaPuertoAdela.Domain/`, `src/TransparenciaPuertoAdela.Api/`, `src/TransparenciaPuertoAdela.Worker/`. |
+| **Frontend UX/UI** | Angular (`es-PY`), BFF desde la perspectiva del consumidor, formularios, modales, lookups y vistas. | `web/src/app/core/http/`, `web/src/app/shared/`, `web/src/app/features/`. |
 | **QA** | Pruebas unitarias, integración real con PostgreSQL, E2E, negativas de RBAC, regresión permanente por bugfix, verificación de compilaciones y licencias (`trivy`). | `tests/unit/`, `tests/integration/`, `tests/e2e/`, `tests/regression/`. |
+
+### 1.1 Subagentes de Claude Code (`.claude/agents/`) por rol
+
+El **Agente Jefe es la sesión principal (Opus)**: piensa, decide y asigna tareas con la plantilla §2. **No lee ni escribe código**; trabaja con los resúmenes que le devuelven los subagentes.
+
+| Rol de la tabla §1 | Subagente | Modelo |
+|---|---|---|
+| Agente Jefe | sesión principal | `opus` |
+| Decisiones complejas: arquitectura, contratos, ADR | `architect-reviewer` (solo lectura) | `opus` |
+| Revisión de seguridad/QA y dictamen `APROBADO` | `security-qa-reviewer` (solo lectura) | `opus` |
+| BD (migraciones, `Persistence/`), Seguridad/Core y Dominio Backend | `backend-implementer` | `sonnet` |
+| Frontend UX/UI | `frontend-implementer` | `sonnet` |
+| Importador histórico (crawler, staging, lotes) | `importer-implementer` | `sonnet` |
+| QA: escribir pruebas unitarias, integración, E2E y regresión | `qa-implementer` | `sonnet` |
+| Docs: registros comunes (`CHANGELOG`, `STATE`, `RESULTADOS_QA`), lectura de manuales y resúmenes | `docs-scribe` | `haiku` |
+| Correr build, tests unitarios y `trivy`, y resumir | `test-runner` (solo lectura) | `haiku` |
+| Buscar y leer archivos para el Jefe | `Explore` (incluido en Claude Code) | `haiku` |
+
+**Criterio:** tarea compleja o importante → `opus`; programar o escribir pruebas → `sonnet`; leer, resumir, correr tests o registrar en docs → `haiku`.
+
+Paralelizar solo tareas con archivos independientes y contrato acordado; no crear enjambres por archivo.
 
 ---
 
@@ -65,10 +86,12 @@ Toda asignación del Agente Jefe debe especificar:
 - **Baja lógica e historia:** Desactivar con `activo = false` o `deleted_at` registrando actor, instante UTC y motivo. Conservar versiones históricas, eventos y huellas de credenciales.
 - **Regresión permanente por bugfix:** QA agrega un caso automatizado permanente en `tests/regression/` que falla antes del arreglo y pasa después.
 - **Auditoría inmutable:** Solo inserción para la aplicación y lectura restringida al auditor. Excluir secretos, tokens, claves, payloads sensibles, PDF, blobs y Base64 de logs y auditoría.
-- **Migraciones de base de datos:** Las migraciones deben ser exclusivamente **EF Core Migrations** (`src/{{PROJECT_NAME}}.Persistence/Migrations/`) y aplicarse **únicamente al ejecutar la aplicación** mediante `AplicarMigracionesAsync()` (con `pg_advisory_lock`). Nunca aplicar migraciones a mano con `psql`.
-- **Aislamiento estricto de BD en `src/{{PROJECT_NAME}}.Persistence/`:** Cero `NpgsqlConnection`, `NpgsqlCommand`, `ExecuteSql` o acceso directo a BD fuera de `src/{{PROJECT_NAME}}.Persistence/`. En `Persistence/` usar EF Core siempre, reservando SQL nativo únicamente para primitivas PostgreSQL sin soporte LINQ (`pg_advisory_lock`, `FOR UPDATE SKIP LOCKED`).
+- **Migraciones de base de datos:** Las migraciones deben ser exclusivamente **EF Core Migrations** (`src/TransparenciaPuertoAdela.Persistence/Migrations/`) y aplicarse **únicamente al ejecutar la aplicación** mediante `AplicarMigracionesAsync()` (con `pg_advisory_lock`). Nunca aplicar migraciones a mano con `psql`.
+- **Aislamiento estricto de BD en `src/TransparenciaPuertoAdela.Persistence/`:** Cero `NpgsqlConnection`, `NpgsqlCommand`, `ExecuteSql` o acceso directo a BD fuera de `src/TransparenciaPuertoAdela.Persistence/`. En `Persistence/` usar EF Core siempre, reservando SQL nativo únicamente para primitivas PostgreSQL sin soporte LINQ (`pg_advisory_lock`, `FOR UPDATE SKIP LOCKED`).
 - **Skills obligatorias del proyecto:**
-  - *(Definir en el Kickoff, por ejemplo: `angular-modern-craft-ui`, `postgresql-expert`, `security-auditor`, etc.)*
+  - Del kit del portal (`.claude/skills/`): `portal-architect`, `dotnet-api`, `angular-design-system`, `postgresql-modeling`, `public-records-crawler`, `historical-importer`, `security-compliance`, `qa-accessibility`, `deployment-operations`.
+  - De la plantilla (`.agents/skills/`, enlazadas en `.claude/skills/` para que Claude Code las cargue): `angular-modern-craft-ui`, `architecture-enterprise`, `csharp-pro`, `database-architect`, `devops-release`, `dotnet-architect`, `dotnet-backend`, `dotnet-clean-architecture-cqrs`, `enterprise-changelog-docs`, `fechas-paraguay-py`, `integration-testing`, `legacy-system-analyst`, `postgresql-expert`, `security-auditor`.
+  - No aplican a este proyecto: `sifen-*`, `pos-ui-angular`, `erp-analisis-funcional`, `multi-tenant-architecture`.
 
 ---
 

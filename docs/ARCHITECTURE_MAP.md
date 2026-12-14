@@ -1,4 +1,4 @@
-# Mapa de Arquitectura — `{{PROJECT_NAME}}`
+# Mapa de Arquitectura — `TransparenciaPuertoAdela`
 
 Este documento sirve como índice rápido de módulos, rutas y responsabilidades para evitar recorridos innecesarios de archivos.
 
@@ -8,12 +8,12 @@ Este documento sirve como índice rápido de módulos, rutas y responsabilidades
 
 | Proyecto | Capa / Rol | Dueño en `AGENTS.md` | Estado |
 |---|---|---|---|
-| `src/{{PROJECT_NAME}}.Contracts/` | DTOs, contratos HTTP y `PagedResult<T>` | Seguridad/Core / Dominio | Esqueleto |
-| `src/{{PROJECT_NAME}}.Domain/` | Entidades, invariantes, casos de uso y puertos | Dominio Backend | Esqueleto |
-| `src/{{PROJECT_NAME}}.Persistence/` | `DbContext`, migraciones EF Core, `pg_advisory_lock`, repositorios | BD/Docs | Esqueleto |
-| `src/{{PROJECT_NAME}}.Security/` | Autenticación, RBAC, políticas y auditoría inmutable | Seguridad/Core | Esqueleto |
-| `src/{{PROJECT_NAME}}.Api/` | Host ASP.NET Core, endpoints, middlewares y Swagger/OpenAPI | Dominio Backend | Esqueleto |
-| `src/{{PROJECT_NAME}}.Worker/` | Workers en segundo plano y colas | Dominio Backend | Esqueleto |
+| `src/TransparenciaPuertoAdela.Contracts/` | DTOs, contratos HTTP y `PagedResult<T>` | Seguridad/Core / Dominio | Esqueleto |
+| `src/TransparenciaPuertoAdela.Domain/` | Entidades, invariantes, casos de uso y puertos | Dominio Backend | Esqueleto |
+| `src/TransparenciaPuertoAdela.Persistence/` | `DbContext`, migraciones EF Core, `pg_advisory_lock`, repositorios | BD/Docs | Esqueleto |
+| `src/TransparenciaPuertoAdela.Security/` | Autenticación, RBAC, políticas y auditoría inmutable | Seguridad/Core | Esqueleto |
+| `src/TransparenciaPuertoAdela.Api/` | Host ASP.NET Core, endpoints, middlewares y Swagger/OpenAPI | Dominio Backend | Esqueleto |
+| `src/TransparenciaPuertoAdela.Worker/` | Workers en segundo plano y colas | Dominio Backend | Esqueleto |
 
 ---
 

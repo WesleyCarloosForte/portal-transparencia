@@ -1,24 +1,24 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: {{PROJECT_SLUG}}-postgres
+    container_name: transparencia-puerto-adela-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres_dev_password
-      POSTGRES_DB: {{PROJECT_SLUG}}_dev
+      POSTGRES_DB: transparencia-puerto-adela_dev
       TZ: UTC
       PGTZ: UTC
     ports:
       - "5432:5432"
     volumes:
-      - {{PROJECT_SLUG}}_pgdata:/var/lib/postgresql/data
+      - transparencia-puerto-adela_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d {{PROJECT_SLUG}}_dev"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d transparencia-puerto-adela_dev"]
       interval: 5s
       timeout: 5s
       retries: 10
       start_period: 5s
 
 volumes:
-  {{PROJECT_SLUG}}_pgdata:
+  transparencia-puerto-adela_pgdata:

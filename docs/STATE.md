@@ -1,8 +1,8 @@
-# Estado del proyecto — `{{PROJECT_NAME}}`
+# Estado del proyecto — `TransparenciaPuertoAdela`
 
-- **Última actualización:** `{{DATE}}`
+- **Última actualización:** `2026-12-14`
 - **Rama integradora:** `develop`
-- **Estado general:** `PENDIENTE DE KICKOFF`
+- **Estado general:** `KICKOFF CERRADO`
 - **Ola actual:** Ola 0 (sin iniciar)
 
 ---
@@ -11,19 +11,21 @@
 
 | Ola | Descripción | Estado | Rama / Merge |
 |---|---|---|---|
-| Kickoff | Entrevista inicial y definición de `PLAN_MAESTRO.md` | Pendiente | — |
+| Kickoff | Entrevista inicial y definición de `PLAN_MAESTRO.md` | Completado (2026-12-14) | — |
+| Orden 001 | Auditoría, docs iniciales y spike de inventario | Pendiente | — |
 | Ola 0 | Infraestructura base, solución, BD PostgreSQL y validación inicial | Pendiente | — |
 
 ---
 
 ## Bloqueos / Decisiones abiertas
 
-- Pendiente completar la entrevista de arranque definida en [`docs/KICKOFF_GUIDE.md`](KICKOFF_GUIDE.md).
+- Crear/confirmar repo privado "Portal de transparencia" y subir esta base.
+- El sitio puertoadela.gov.py no es accesible desde el entorno cloud; el spike de inventario se correrá en la máquina del dueño.
 
 ---
 
 ## Siguiente paso exacto
 
-1. Ejecutar la entrevista de [`docs/KICKOFF_GUIDE.md`](KICKOFF_GUIDE.md) con el dueño del proyecto.
-2. Completar `AGENTS.md`, `PLAN_MAESTRO.md`, `docs/ARCHITECTURE_MAP.md` y este archivo (`docs/STATE.md`).
-3. Confirmar el plan con el dueño antes de crear la rama `feat/ola-0-infraestructura`.
+1. Subir la base al repo nuevo.
+2. Ejecutar Orden 001.
+3. Ola 0: solución .NET, Angular y Docker Compose completo.
