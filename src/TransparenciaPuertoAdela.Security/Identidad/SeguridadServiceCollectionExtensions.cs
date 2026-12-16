@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -8,6 +9,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using Paramore.Brighter;
 using Paramore.Brighter.Extensions.DependencyInjection;
 using TransparenciaPuertoAdela.Contracts.Seguridad;
 using TransparenciaPuertoAdela.Persistence;
@@ -25,6 +28,7 @@ public static class SeguridadServiceCollectionExtensions
     public static IServiceCollection AgregarSeguridadPortal(this IServiceCollection services, IConfiguration config)
     {
         services.Configure<OpcionesMfa>(config.GetSection(OpcionesMfa.Seccion));
+        services.Configure<OpcionesSeguridad>(config.GetSection(OpcionesSeguridad.Seccion));
 
         services.AddDataProtection()
             .SetApplicationName("TransparenciaPuertoAdela")
@@ -79,6 +83,24 @@ public static class SeguridadServiceCollectionExtensions
             };
         });
 
+        // Una sesion iniciada sin MFA deja de ser valida en cuanto MFA vuelve a ser obligatorio.
+        services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)
+            .PostConfigure<IOptions<OpcionesSeguridad>>((o, seguridad) =>
+            {
+                var previo = o.Events.OnValidatePrincipal;
+                o.Events.OnValidatePrincipal = async ctx =>
+                {
+                    if (seguridad.Value.MfaObligatorio && ctx.Principal?.HasClaim(c => c.Type == ClaimsPortal.SesionSinMfa) == true)
+                    {
+                        ctx.RejectPrincipal();
+                        await ctx.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                        return;
+                    }
+
+                    await previo(ctx);
+                };
+            });
+
         services.AddSingleton<IAuthorizationHandler, PermisoAuthorizationHandler>();
         services.AddAuthorization(o =>
         {
@@ -89,7 +111,20 @@ public static class SeguridadServiceCollectionExtensions
         });
 
         services.AddBrighter(o => o.HandlerLifetime = ServiceLifetime.Scoped)
-            .AutoFromAssemblies([typeof(IniciarSesionHandler).Assembly]);
+            .AutoFromAssemblies([typeof(IniciarSesionHandler).Assembly, typeof(TransparenciaPuertoAdela.Domain.Casos.CrearModuloHandler).Assembly]);
+
+        var descriptorBrighter = services.LastOrDefault(d => d.ServiceType == typeof(IAmACommandProcessor));
+        if (descriptorBrighter?.ImplementationFactory is { } fabricaBrighter)
+        {
+            services.Remove(descriptorBrighter);
+            services.AddSingleton<CicloVidaLoggerBrighter>();
+            services.AddSingleton(sp =>
+            {
+                _ = sp.GetRequiredService<CicloVidaLoggerBrighter>();
+                return (IAmACommandProcessor)fabricaBrighter(
+                    new ProveedorServiciosBrighter(sp, LoggerFactoryBrighterEstable.Instancia));
+            });
+        }
 
         services.AddScoped<ConsultaUsuarios>();
         return services;

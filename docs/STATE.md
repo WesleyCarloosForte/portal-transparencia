@@ -1,9 +1,10 @@
 # Estado del proyecto — `TransparenciaPuertoAdela`
 
-- **Última actualización:** `2026-12-16`
+- **Última actualización:** `2026-12-16` (hora de Paraguay)
 - **Rama integradora:** `develop`
-- **Estado general:** `FASE 2 CERRADA E INTEGRADA`
-- **Ola actual:** Fase 2 (base técnica) **COMPLETADA Y APROBADA** (`F2-BE`, `F2-FE`, `F2-QA`, `F2-RUN`, `F2-DOC`, `F2-SEC: APROBADO`), integrada en `develop` mediante merge `--no-ff`. Plan: `docs/PLAN_FASE_2.md`
+- **Estado general:** `FASE 3 CERRADA (F3-CIERRE, 2026-12-16) EN feat/fase-3-nomina — 384/384 ARCHIVOS DEL ZIP CARGADOS Y PUBLICADOS EN EL PORTAL LOCAL (NO EN PRODUCCIÓN); PENDIENTE SOLO LA AUTORIZACIÓN EXPRESA DE DALVI PARA EL MERGE A develop`
+- **Ola actual:** Fase 3 (vertical completo de una nómina). Plan: `docs/PLAN_FASE_3.md` (APROBADO por Dalvi con cambios; D1-D9 el 2026-12-15, D10 el 2026-12-16). Rama de trabajo: `feat/fase-3-nomina` desde `develop` `4e5ad8a`; verificación integral en `docs/RESULTADOS_QA.md` (sección `F3-CLOSE`), dictamen **`F3-SEC: APROBADO`**. La pausa anterior queda superada.
+- **Fase 2:** `CERRADA E INTEGRADA` en `develop` (merge `--no-ff` `4e5ad8a`), dictamen `F2-SEC` APROBADO (`docs/RESULTADOS_QA.md`, sección F2-CLOSE). La pausa anterior queda superada.
 
 ---
 
@@ -12,44 +13,96 @@
 | Ola | Descripción | Estado | Rama / Merge |
 |---|---|---|---|
 | Kickoff | Entrevista inicial y definición de `PLAN_MAESTRO.md` | Completado (2026-12-14) | — |
-| Orden 001 | Auditoría, docs iniciales y spike de inventario | Cerrada y pusheada (commit `0264b82`): inventario del zip (384/384 SHA-256 OK, 375 únicos, 62 imágenes `needs_review`); corrida acotada `ley-5189-2014`; candado (hook) y Regla 0; 185/185 tests. Revisión `security-qa-reviewer` iniciada y detenida por pedido del dueño: SIN dictamen, queda para el final | `feat/orden-001` (pusheada a `origin`) |
-| Fase 2 | Base técnica: API, Angular, PostgreSQL, migraciones, login, roles, contenedores | **Completada y aprobada** (`F2-BE`, `F2-FE`, `F2-QA`, `F2-RUN`, `F2-DOC`, `F2-SEC: APROBADO`). `.NET` `17/17` unit + `60/60` int + `4/4` reg + `185/185` importer; `web` build 0 err + `21/21` Vitest; E2E Playwright `2/2` idempotentes; `trivy` 0 hallazgos | `feat/fase-2-base` → merge `--no-ff` a `develop` |
+| Orden 001 | Auditoría, docs iniciales y spike de inventario | Cerrada con dictamen F2-SEC APROBADO (`docs/RESULTADOS_QA.md`, F2-CLOSE). Detalle de cada tarea OR1-01 a OR1-08 en `docs/BACKLOG.md`: sin cambios en esta actualización | `feat/orden-001`; integrada en `develop` vía Fase 2 |
+| Fase 2 | Base técnica: API, Angular, PostgreSQL, migraciones, login, roles, contenedores | **Completada, aprobada e integrada en `develop`** (`F2-BE`, `F2-FE`, `F2-QA`, `F2-RUN`, `F2-DOC`, `F2-SEC: APROBADO`). `.NET` `17/17` unit + `60/60` int + `4/4` reg + `185/185` importer; `web` build 0 err + `21/21` Vitest; E2E Playwright `2/2` idempotentes; `trivy` 0 hallazgos prohibidos | `feat/fase-2-base` → merge `--no-ff` `4e5ad8a` en `develop` |
+| Fase 3 | Vertical completo de una nómina (admin -> aprobación -> publicación -> búsqueda/descarga) | **100 % completada, verificada y con dictamen `F3-SEC: APROBADO`** (pendiente de merge `--no-ff` a `develop` tras orden explícita de Dalvi). `.NET` `517/517` (unit `181/181`, int `139/139`, reg `12/12`, importer `185/185`); `web` build 0 err + Vitest `140/140`; E2E Playwright `17/17` en dos corridas (confirmado); WCAG 2.2 AA / `360px` OK; `trivy` 0 hallazgos prohibidos (`docs/RESULTADOS_QA.md`, `F3-CLOSE` y `F3-CIERRE`) | `feat/fase-3-nomina` (desde `develop` `4e5ad8a`; lista para merge) |
 | Ola 0 | Infraestructura base, solución, BD PostgreSQL y validación inicial | Absorbida por Fase 2 según plan (solución, PostgreSQL y compose ya creados) | — |
 
 ---
 
 ## Bloqueos / Decisiones abiertas
 
-- **Orden del dueño:** Fase 2 PAUSADA hasta su orden. No lanzar F2-QA, F2-RUN ni F2-SEC sin ella.
+- **Decisiones de Dalvi (Fase 3, 2026-12-15 / 2026-12-16):** D1-D9 tomadas el 2026-12-15 (`docs/PLAN_FASE_3.md` §11) y **D10** el 2026-12-16 (tope por defecto de archivo a `200 MB` = `209_715_200` bytes en API/Nginx/Compose/Web, cerrando el supuesto provisorio de `25 MB` de `PLAN_FASE_3.md` §9). Preguntas con valor `PROVISORIO — revisar`: P2, P3, P5 (`LIMITE_PUBLICO_PETICIONES=120` / `60 s` por defecto en código, `60 req/min` propuesto en plan), P6, P7, P9, P10, P11. Cerradas: P1, P4, P8 y tope de archivo (D10).
 - Corrida acotada contra puertoadela.gov.py realizada el 2026-12-14 (`ley-5189-2014`, 200, robots.txt respetado, 2 s entre peticiones); la corrida completa del sitio no está hecha.
 - User-Agent de `tools/importer` con contacto PENDIENTE; no usar datos de contacto sin autorización expresa del dueño.
 - Nada publicado.
-- Dictamen `security-qa-reviewer` PENDIENTE (sin dictamen) para `tools/importer`, el hook `.claude/hooks/block-main-edits.sh` y fase 2 (F2-SEC). Se hace al final.
 - Sin integración continua (CI) por decisión del dueño; no crear `.github/workflows` (prevalece sobre el plan §10).
 - Matriz legal (`docs/MATRIZ_CUMPLIMIENTO.md`) sin validar con asesoría ni UTA.
 - Marca y paleta definitiva PENDIENTE del dueño; la fase 2 usa paleta neutral provisional sin logo. `docs/DESIGN_SYSTEM.md` inexistente (puerta de fase 1 no cerrada).
-- Mapa rol→permisos (`Security/Autorizacion/MapaPermisos.cs`) PROVISIONAL: validar por el dueño.
-- Licencias de paquetes NuGet y npm de fase 2 (incluidas transitivas de Brighter: Polly, Newtonsoft.Json, NJsonSchema, OpenTelemetry; y NuGet de tests) sin verificar por `trivy` (F2-RUN).
-- `develop` sigue en el commit inicial `b8c5f71` (sin reglas de gobierno ni candado). Cuándo actualizarlo: PENDIENTE del dueño.
-- CQRS / Paramore.Brighter: IMPLEMENTADO en fase 2 (Brighter 10.8.2, MIT) para comandos de Security (login, logout, configurar/activar MFA, crear usuario); lecturas sin Brighter. Contradice el plan §3 (que decía sin Brighter). PENDIENTE confirmación del dueño.
+- Mapa rol→permisos (`Security/Autorizacion/MapaPermisos.cs`) PROVISIONAL: validar por el dueño. Fase 3 agrega `publications.publish` y `publications.retire`, otorgados con `publications.write` (D2, D3, D9).
+- CQRS / Paramore.Brighter: IMPLEMENTADO en fase 2 (Brighter 10.8.2, MIT) para comandos de Security (login, logout, configurar/activar MFA, crear usuario); lecturas sin Brighter. Contradice el plan §3 de fase 2 (que decía sin Brighter). PROVISORIO — revisar; pendiente confirmación del dueño.
+- `develop` integra la fase 2 (merge `4e5ad8a`). El commit `b8c5f71` que figuraba como inicial ya no es el estado de `develop`.
 - Versiones: resueltas en fase 2 (.NET SDK 10.0, EF Core 10.0.16, Npgsql 10.0.4, Angular 22.3.3, TypeScript 6.0.3, Node 24, Vitest 5.1.2). Ver `docs/PLAN_FASE_2.md` §2.
 - Campos de `POST /api/admin/usuarios` resueltos (`{email, nombre, password, roles[]}`, password inicial provisional). Filtros de `GET /api/auditoria` definidos en `docs/API_FASE2.md`.
 - Discrepancia de cookies resuelta en `docs/API_FASE2.md` (`portal.sid` sesión, `portal.af` secreto Antiforgery, `XSRF-TOKEN` solicitud) y `TimeProvider` cableado en `portal.sid` y `SecurityStampValidator`.
 
-### Riesgos conocidos de fase 2 (no bloquean la pausa)
+### Pendientes provisorios (para Fase 3 y registros)
 
-- Tests de integración intermitentes en paralelo (posible estado estático de Brighter, no verificado; mitigado con `DisableTestParallelization`).
+- `docs/PLAN_MAESTRO_PORTAL_TRANSPARENCIA_PUERTO_ADELA.md` (línea 60) y `docs/PLAN_FASE_2.md` (línea 40): marcar Brighter como PROVISORIO (L31). No aplicado en esta actualización.
+- `docs/BACKLOG.md` W2-04 y W2-05 usan `/api/v1/...` y `PATCH`; el plan usa `/api/admin/...` y `/api/publico/...` con `PUT` (D6 decidida: se mantiene `/api` y `PUT`). BACKLOG sin cambiar: tarea aparte.
+- `docs/BACKLOG.md` W2-04 exige `publications.publish`; D3 decidida: el permiso existe.
+- Fecha de cierre de Fase 2: `docs/RESULTADOS_QA.md` (F2-CLOSE) y `docs/CHANGELOG.md` 0.2.0 registran `2026-12-16` (UTC). Esta actualización usa `2026-12-15` (hora de Paraguay). Revisar la coherencia de fechas.
+- `docs/RESULTADOS_QA.md` secciones OR1, OR1b y OR1c dicen "Dictamen PENDIENTE" en algún punto; el dictamen F2-SEC (F2-CLOSE) cubre Orden 001 y Fase 2. Revisar la contradicción.
+- Observación informativa de F2-SEC: 45 paquetes `devDependencies` de build de Angular CLI con licencias MPL-2.0, ISC, BSD, CC-BY-4.0 y BlueOak-1.0.0, fuera del runtime de Nginx. Registro en `AGENTS.md` §4 pendiente si el dueño lo requiere.
+- Nómina real: D8 decidida (pruebas con zip local en solo lectura). Permiso para publicar declarado por Dalvi (2026-12-15). Autorización escrita del municipio: no consta en el repo (PMP:271; BACKLOG W2-10).
+
+### Riesgos conocidos de fase 2 (no bloquean)
+
+- Tests de integración intermitentes en paralelo por estado estático de Brighter: **resuelto en Fase 3** (`LoggerFactoryBrighterEstable` + `BrighterInstanciasMultiplesRegressionTests`).
 - Sin recuperación de MFA (códigos de respaldo ni reinicio).
 - Sin protección de replay TOTP; clave del autenticador sin cifrar.
 - `ForwardedHeaders` confía en redes privadas: no publicar el puerto de la API en producción.
 - Mensajes de Identity en inglés.
 - Sin endpoints para desactivar ni editar usuarios.
 - Migración inicial con SQL de trigger de inmutabilidad agregado a mano.
-- Contraste de colores y accesibilidad (WCAG 2.2 AA) no medidos con herramienta.
+- Contraste de colores y accesibilidad (WCAG 2.2 AA): **verificado en Fase 3** (`>= 4.5:1`, `:focus-visible`, labels/`role="alert"` y `360px` en vistas de portal y nómina). Pendiente definir marca/paleta definitiva (`docs/DESIGN_SYSTEM.md`).
 - CSP con `style-src 'unsafe-inline'` (necesario por Angular).
 
 ---
 
-## Siguiente paso exacto
+## Decisiones de Dalvi — Fase 3 (2026-12-15)
 
-Crear rama `feat/fase-3-nomina` desde `develop` e iniciar **Ola 2 — Fase 3: Vertical completo de una nómina** (`PLAN_MAESTRO.md` §4).
+- **D1:** publicar nóminas tal cual, con cédula y correo (permiso declarado por Dalvi); sin versión pública derivada; descarga del original byte a byte; advertencia de fórmulas solo en la vista previa.
+- **D2:** sin regla de dos personas; `publications.write` otorga `publications.approve`, `publications.publish` y `publications.retire`; el mismo usuario completa el flujo (prueba obligatoria).
+- **D3:** `publications.publish` es constante propia, otorgada junto con `publications.write` en un único mapa de permisos.
+- **D4:** responsable de área limitado a lo propio; el rol global ve todo (recomendación, no objetada).
+- **D5:** retirar, corregir o publicar sin motivo obligatorio; ficha retirada con aviso "retirada", sin descarga y sin mostrar motivo; la auditoría registra quién, qué y cuándo.
+- **D6:** se mantiene `/api` y los verbos `PUT` (recomendación, no objetada).
+- **D7:** `scan_status` ahora y escáner antes de producción (recomendación, no objetada).
+- **D8:** pruebas de integración y E2E con nóminas reales leídas de una ruta local configurable `NOMINAS_ZIP_PATH` (nombre PROVISORIO), en solo lectura; se omiten si la ruta no existe; unitarias con fixtures sintéticas; nunca se commitean datos reales.
+- **D9:** (a) `archived` terminal, sin desarchivado; (b) al archivar, la versión de trabajo queda congelada (PROVISORIO, revisar); (c) un solo retiro: `archivar` con `publications.retire`, sin motivo obligatorio.
+- **D10 (2026-12-16):** el límite máximo por defecto de archivo pasa de `25 MB` (`PLAN_FASE_3.md` §9, provisorio) a **200 MB** (`209_715_200` bytes = `200 * 1024 * 1024`) en API (`OpcionesAlmacenamiento.TamanoMaximoBytes`, `Program.cs` con `FormOptions.BufferBody = false` y `MemoryBufferThreshold = 64 * 1024`), `docker-compose.yml` / `.env.example` (`ARCHIVO_TAMANO_MAXIMO_BYTES`), Nginx (`web/nginx.conf`: `client_max_body_size 205m;`, timeouts `300s`) y Angular (`archivos-admin.service.ts` `TOPE_BYTES`), para admitir los `374/374` archivos reales de `/nominas.zip` (incluidos `ORDENANZA-TRIBUTARIA-2022.pdf` de `41,4 MB` y `ORDENANZA-PRESUPUESTARIA-2022-2.pdf` de `175,9 MB`). En `P5` (`PLAN_FASE_3.md` §11.2, límite de peticiones público), `LIMITE_PUBLICO_PETICIONES` / `LIMITE_PUBLICO_VENTANA_SEGUNDOS` quedan por defecto en `120` peticiones / `60 s` (`PROVISORIO — revisar`).
+- **D11 (2026-12-16), visor y formatos:** todo documento publicado se puede ver y descargar; visor en modal responsivo con controles solo de icono pequeño (sin texto visible); CSV en tabla; se aceptan `.pptx`, `.mp4` y `.svg` (`.pptx` solo descarga, sin vista previa); los `10` archivos restantes del ZIP se cargan como originales y se publican directamente en el portal local, sin borrador. Ningún subagente en Opus, tampoco para revisar (`AGENTS.md` §1.1 aún asigna `opus` a `architect-reviewer` y `security-qa-reviewer`: registro pendiente de actualizar).
+
+## Cierre de Fase 3 y siguiente paso exacto (2026-12-16)
+
+- **Rama:** `feat/fase-3-nomina` (pusheada a `origin/feat/fase-3-nomina`, **100 % completada, verificada y con dictamen `F3-SEC: APROBADO`**; la pausa anterior queda superada).
+- **Entregables de cierre tras `4e87cf3`:**
+  - Fix de ciclo de vida de `ApplicationLogging.LoggerFactory` de Brighter (`LoggerFactoryBrighterEstable`, `LoggerEstableBrighter`, `CicloVidaLoggerBrighter`, `ProveedorServiciosBrighter`) + test de regresión `BrighterInstanciasMultiplesRegressionTests.cs`.
+  - Auditoría propia `publicaciones.reemplazada` en `TransicionPublicacionHandler` dentro de la misma transacción EF Core (`GuardarConAuditoriasAsync`), con unitarias (`TransicionPublicacionHandlerTests.cs`) e integración (`EndpointsFase3Tests.cs`).
+  - Decisión **D10** (`200 MB` = `209_715_200` bytes) aplicada en API, Compose, `.env.example`, Nginx (`205m`, `300s`) y Angular (`TOPE_BYTES`).
+  - Frontend: `codigoDeError` / `mensajeDeError` para 400/409/413/429, preselección `windows-1252` ante `codificacion_no_confirmada`, `recargarConservando` en 409, WCAG 2.2 AA (`>= 4.5:1`, `:focus-visible`, `role="alert"`) y responsive `360px` sin desborde (`17/17` archivos Vitest, `84/84` tests).
+  - QA real y E2E: `NominasRealesZipTests.cs` verificó **374/374** archivos reales del ZIP autorizado (`0` rechazados, incluidos `28/28` CSV `*SICCA*.csv` en `windows-1252` y los 2 PDF de `41,4 MB` y `175,9 MB`); `tests/e2e/run-e2e.sh` higienizado y `tests/e2e/fase3-nomina.spec.ts` en verde (`8/8` en 2 corridas idempotentes + `--force-recreate api`); `trivy` con `0` hallazgos prohibidos.
+  - Dictamen **`F3-SEC: APROBADO`** (0 bloqueantes; 3 observaciones informativas menores registradas en `docs/RESULTADOS_QA.md`, sección `F3-CLOSE`).
+- **Variables de entorno vigentes:** `ARCHIVO_TAMANO_MAXIMO_BYTES` (`209715200`), `LIMITE_PUBLICO_PETICIONES` (`120`), `LIMITE_PUBLICO_VENTANA_SEGUNDOS` (`60`).
+- **Conciliación 1 a 1 del archivo público (`Puerto Adela - archivo publico.zip`):**
+  - Total físico en `archivos/`: **384** archivos (`957,527,475` B = `resumen.json` `bytes_descargados`; `375` SHA-256 únicos), **60** páginas en `paginas.json`, **384** filas en `inventario.json` (`0` con `error`, `4` enlaces externos `fbcdn`, `1` incidencia `404` en `/resumen-anual`).
+  - **374/374** archivos de formatos admitidos (`.pdf` 196, `.jpg` 80, `.jpeg` 49, `.csv` 28, `.png` 12, `.xls` 6, `.xlsx` 3; `816,662,433` B, `365` SHA-256 únicos): **100 % probados en `NominasRealesZipTests` y 100 % cargados, publicados y verificados `200 OK` byte a byte** en el stack local (`11` módulos públicos, `132` publicaciones `published`, `374` `publicaciones_archivos`, `254` `publicaciones_modulos` tras completar `2` referencias temáticas cruzadas, `0` faltantes físicos ni de referencias en formatos admitidos).
+  - **10/384** archivos físicos (`140,865,042` B) rechazados por `POST /api/admin/archivos` con `400 archivo_invalido` por extensión no habilitada en Fase 3: `1` `.pptx` (`RENDICION-DE-CUENTA-INVERSIONES-2022.pptx`, `21,560,541` B), `8` `.mp4` municipales (`video/mp4`, entre `663,114` B y `33,754,078` B) y `1` `.svg` (`submit-spin.svg`, `509` B). Detalle completo en `docs/RESULTADOS_QA.md` (`F3-CLOSE`). Decisión D11 (2026-12-16): se cargan y publican como originales; la causa del rechazo ya está resuelta en código y la carga sigue pendiente.
+
+## Cómo retomar
+
+- **Estado de rama y calidad:** `feat/fase-3-nomina` (sin integrar en `develop`), con `.NET` `517/517` (unitarias `181`, integración `139`, regresión `12`, importer `185`), `web` build `0` errores + Vitest `140/140`, Playwright E2E `17/17` en dos corridas, `trivy` `0` hallazgos prohibidos y dictamen **`F3-SEC: APROBADO`**. Los commits de cierre (`feat(fase-3)` con MFA configurable y `docs(fase-3)`) se registran en `docs/CHANGELOG.md` (`F3-CIERRE`).
+- **Opción MFA local (`F3-CIERRE`):** `Seguridad:MfaObligatorio` (compose: `MFA_OBLIGATORIO`, por defecto `true`). Solo en el `.env` local con `false` se permite login con contraseña sin MFA; el log avisa y la auditoría registra `sin_mfa`. Al volver a `true`, las sesiones iniciadas sin MFA pierden acceso administrativo. Decisión expresa de Dalvi, excepción a la regla 8 de `CLAUDE.md` limitada al entorno local. **No pasó por revisión de seguridad independiente.** Los secretos MFA no se tocaron.
+- **Riesgo pendiente:** no hay respaldo automático conjunto de la base y del volumen `portal_archivos`; los respaldos hechos cubren solo la base (`archivo-local/respaldos/`).
+- **Stack local activo:** `docker compose` corriendo (`WEB_PORT=4202`, `API_PORT=5081`, Postgres `5432`, configurado en `.env` local no trackeado; `FacturacionPy` usa `4200`/`4201`/`5080`) con `11` módulos, `132` publicaciones `published` y `374/374` archivos admitidos del ZIP cargados. Carpeta local `/Puerto Adela - archivo publico/` ignorada en `.gitignore`.
+- **Visor de documentos (`F3-VISOR`, 2026-12-16):** implementado y verificado (ver `docs/RESULTADOS_QA.md`).
+- **Carga de los 10 archivos (`F3-CIERRE`, 2026-12-16):** hecha en el portal local. De `374` a `384` archivos y de `132` a `136` publicaciones publicadas, sin borradores, duplicados ni huérfanos. SHA-256 de los 10 idéntico por la ruta pública. Ubicación: `1` pptx en la ficha existente de rendición de cuentas 2022; `4` mp4 en la del 7.º aniversario; `1` mp4 en la de SENEPA; `3` mp4 sin página de origen y el svg en `4` fichas nuevas del módulo `noticias-y-actividades`, sin fecha ni año. Verificado en el navegador integrado: video H.264 real, SVG, aviso y descarga del PPTX, un CSV y un PDF reales. No se hizo en producción.
+- **Siguiente paso exacto:** merge `--no-ff` de `feat/fase-3-nomina` a `develop` y `git push origin develop`, **solo con autorización expresa de Dalvi**. No se ha hecho ningún merge ni PR.
+
+## F3-MERGE — Fase 3 integrada a develop (2026-12-16)
+
+- Fase 3 integrada a `develop` por autorización de Dalvi del 2026-12-16. Dictamen `F3-LOGIN-SEC` APROBADO (`security-qa-reviewer`, sonnet, por lectura de código), que cubrió también las correcciones posteriores a `F3-VISOR-SEC`.
+- `tests/e2e/run-e2e.sh` corregido: fuerza `MFA_OBLIGATORIO=true` en el stack efímero y `--down` funciona sin variables previas.
+- Mejoras de severidad baja pendientes: (a) `ValidadorSvg` y nodos de texto de `<style>` (evasión de `url(`/`@import`, mitigado por CSP sandbox); (b) `LectorCsv` sin tope de celda en comillas escapadas (hasta 20 MB por lectura); (c) cupo de concurrencia de `/csv` liberado antes de terminar el hilo si el cliente cancela.
+- **Siguiente paso exacto:** corregir esas tres con regresión y definir con Dalvi la Fase 4 o el respaldo automático de base y documentos.

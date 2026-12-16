@@ -2,6 +2,105 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-16 — F3-MERGE: Fase 3 integrada a develop y corrección de run-e2e.sh
+### Cambiado
+- `tests/e2e/run-e2e.sh`: fuerza `MFA_OBLIGATORIO=true` tras cargar el `.env` local (el stack efímero debe exigir MFA) y `--down` ya no falla sin `POSTGRES_PASSWORD`.
+### Seguridad
+- Dictamen `F3-LOGIN-SEC` APROBADO (`security-qa-reviewer`, sonnet, por lectura de código); cubrió también las correcciones posteriores a `F3-VISOR-SEC`.
+### Integración
+- Fase 3 integrada a `develop` (merge `--no-ff`) por autorización de Dalvi del 2026-12-16.
+### Pendiente (severidad baja)
+- (a) `ValidadorSvg` evalúa por separado los nodos de texto de `<style>` y se puede evadir la detección de `url(` y `@import` (mitigado por la CSP sandbox).
+- (b) `LectorCsv` no aplica el tope de celda a las comillas escapadas (hasta 20 MB por lectura).
+- (c) En `/csv` el cupo de concurrencia puede liberarse antes de que termine el hilo si el cliente cancela.
+- Siguiente paso exacto: corregir esas tres con regresión y definir con Dalvi la Fase 4 o el respaldo automático de base y documentos.
+
+## [Unreleased] — 2026-12-16 — F3-CIERRE: cierre de Fase 3 con los 384 archivos publicados en el portal local (pendiente merge a develop)
+### Agregado
+- Opción `Seguridad:MfaObligatorio` (compose: `MFA_OBLIGATORIO`, por defecto `true`; `.env.example` documentado). Con `false` (solo entorno local) el login termina con usuario y contraseña, el log avisa y la auditoría registra `sin_mfa`. Claim `sesion_sin_mfa` y prueba `MfaOpcionalTests.cs`.
+### Cambiado
+- Al volver a `MfaObligatorio=true`, las sesiones iniciadas sin MFA dejan de tener acceso administrativo. No se modifican `two_factor_enabled` ni los secretos MFA.
+- Excepción a la regla 8 de `CLAUDE.md`, limitada al entorno local y decidida expresamente por Dalvi. **No pasó por revisión de seguridad independiente.**
+### Verificado
+- Unitarias `181/181`, integración `139/139`, regresión `12/12`, importer `185/185` (`.NET` `517` en total), Vitest `140/140`, Playwright `17/17` en dos corridas.
+### Datos
+- Carga de los 10 archivos pendientes: `374` a `384` archivos y `132` a `136` publicaciones publicadas en el portal local, sin borradores, duplicados ni huérfanos. SHA-256 verificado por la ruta pública. No se hizo en producción.
+### Pendiente
+- Riesgo: no hay respaldo automático conjunto de la base y del volumen `portal_archivos`.
+- Siguiente paso exacto: merge `--no-ff` a `develop` y `git push origin develop`, solo con autorización expresa de Dalvi.
+
+## [Unreleased] — 2026-12-16 — F3-VISOR: visor de documentos y formatos pptx, mp4 y svg (carga de 10 archivos completada en F3-CIERRE)
+### Agregado
+- Visor modal responsivo en `web/src/app/shared/visor/` (lectores diferidos PDF, CSV en tabla, imagen y video) y controles de icono en `web/src/app/shared/ui/` (`boton-icono`, `iconos-visor`). Dependencias: `pdfjs-dist` 6.5.438 (Apache-2.0) y `@napi-rs/canvas` transitiva opcional (MIT).
+- Endpoints públicos: `GET /api/publico/publicaciones/{pubId}/archivos/{archivoId}/descargar?disposicion=attachment|inline` (Range 206, `X-Frame-Options: DENY`) y `GET .../csv?pagina&tamano` (1 a 200; por defecto 50).
+- Validadores de `.pptx` (OOXML, sin macros), `.mp4` (ftyp) y `.svg` (sin contenido activo, máx. 5 MB, profundidad 256, 100.000 elementos).
+### Cambiado
+- Migración `20261216180000_ArchivosPptxMp4Svg`: solo amplía el CHECK `ck_archivos_tipo_validado`.
+- Configuración `VistaCsv` (20 MB, 10.000 caracteres por celda, 500 columnas, concurrencia 4, caché 500) y `RateLimit:Csv` (60 por 60 s).
+### Corregido
+- Revisión `F3-VISOR-SEC`: costo de CSV grandes (I1) y celdas gigantes (I2), con regresión permanente; escapes CSS en SVG (M1), profundidad (M2) y `X-Frame-Options: DENY` (M4).
+### Verificado
+- Unitarias `181/181`, integración `135/135`, regresión `12/12`, importer `185/185`, Vitest `140/140`, Playwright `17/17` en dos corridas, `trivy` sin licencias prohibidas. Detalle en `docs/RESULTADOS_QA.md` (`F3-VISOR`).
+### Decisiones
+- **D11 (2026-12-16):** visor y formatos según decisión de Dalvi (`docs/STATE.md`, "Decisiones de Dalvi — Fase 3").
+### Pendiente
+- Siguiente paso exacto: ver `docs/STATE.md` ("Cómo retomar").
+
+## [Unreleased] — 2026-12-16 — Cierre de Fase 3 (PAUSADA POR DALVI ANTES DEL MERGE; portal local activo 374/384)
+### Agregado
+- Ciclo de vida estable del `ILoggerFactory` de Paramore.Brighter (`LoggerFactoryBrighterEstable`, `LoggerEstableBrighter`, `CicloVidaLoggerBrighter`, `ProveedorServiciosBrighter`) en `SeguridadServiceCollectionExtensions.cs` y prueba de regresión permanente `BrighterInstanciasMultiplesRegressionTests.cs`.
+- Emisión de auditoría propia `publicaciones.reemplazada` (`AccionesAuditoria.PublicacionReemplazada`) en `TransicionPublicacionHandler` dentro de la misma transacción EF Core (`GuardarConAuditoriasAsync`) al publicar una nueva versión sobre una `VersionPublicada` previa, con pruebas unitarias (`TransicionPublicacionHandlerTests.cs`, `PublicacionRepositorioEspia.cs`) y de integración en `EndpointsFase3Tests.cs`.
+- Suite de integración con nóminas reales `NominasRealesZipTests.cs` (montaje `:ro` de `NOMINAS_ZIP_PATH`): **374/374** archivos reales del ZIP autorizado (incluidos `28/28` CSV `*SICCA*.csv` en `windows-1252`, XLS/XLSX Ley 5189, imágenes y los 2 PDF de `41,4 MB` y `175,9 MB`), publicación y descarga pública byte a byte (`SHA-256`).
+- Suite E2E Playwright `tests/e2e/fase3-nomina.spec.ts` (7 casos de Fase 3) e higienización de `tests/e2e/run-e2e.sh` / `tests/e2e/fase2-flujo-critico.spec.ts` (credenciales aleatorias efímeras en `/tmp`, limpieza en `--down` y montaje `:ro` del ZIP).
+- Manejo de códigos ProblemDetails (`codigoDeError` / `mensajeDeError` para 400/409/413/429), preselección automática `windows-1252` ante `codificacion_no_confirmada`, `recargarConservando` en 409 conservando formulario, mejoras WCAG 2.2 AA (`>= 4.5:1`, `:focus-visible`, labels/`role="alert"`) y responsive `360px` sin desborde en `web/src/**`, con specs Vitest (`mensaje-de-error.spec.ts`, `modulos-page.spec.ts`, `publicacion-form-page.spec.ts`, `interceptors.spec.ts`).
+### Cambiado
+- **Decisión D10:** límite máximo por defecto de archivo ampliado de `25 MB` a **200 MB** (`209_715_200` bytes) en API (`OpcionesAlmacenamiento`, `Program.cs` con `FormOptions.BufferBody = false` y `MemoryBufferThreshold = 64 * 1024`), `docker-compose.yml`, `.env.example`, `web/nginx.conf` (`client_max_body_size 205m;`, `proxy_read_timeout 300s;`, `proxy_send_timeout 300s;`) y Angular (`archivos-admin.service.ts` `TOPE_BYTES`).
+### Corregido
+- Causa raíz de los HTTP `500` intermitentes en `EndpointsFase3Tests` (puntero estático `ApplicationLogging.LoggerFactory` de Brighter apuntando a `LoggerFactory` desechado de instancias `PortalFactory.Con(...)`).
+### Verificado
+- `.NET 10` (Docker `sdk:10.0` + `postgres:17-alpine` + `/nominas.zip:ro`): `UnitTests` `133/133`, `IntegrationTests` `119/119` (incl. `374/374` archivos reales del ZIP), `RegressionTests` `6/6`, `Importer.Tests` `185/185` -> **443/443**.
+- `web` (Docker `node:24-alpine`): `ng build` `0` errores; Vitest `17/17` archivos (`84/84` tests).
+- Playwright E2E (Docker Compose): `8/8` en corrida limpia (`27.0 s`) y `8/8` idempotente tras `--force-recreate api` (`25.0 s`, persistencia de `portal_archivos`); WCAG 2.2 AA y `360x800` verificados.
+- `trivy fs --scanners license .`: `0` hallazgos prohibidos (`MIT`, `Apache-2.0`, `0BSD`).
+- Dictamen `security-reviewer` (`F3-SEC`): **APROBADO** (0 bloqueantes; 3 observaciones informativas registradas en `docs/RESULTADOS_QA.md`).
+- Conciliación 1 a 1 de `Puerto Adela - archivo publico.zip` contra el stack local (`WEB_PORT=4202`, `API_PORT=5081`, Postgres `5432`): `384` archivos físicos en `archivos/` (`957,527,475` B, `375` SHA-256 únicos), `60` páginas en `paginas.json`, `384` filas en `inventario.json` (`0` con `error`, `4` enlaces externos `fbcdn`, `1` incidencia `404` en `/resumen-anual`); **374/374** archivos admitidos cargados, publicados y verificados `200 OK` byte a byte (`11` módulos, `132` publicaciones `published`, `374` `publicaciones_archivos`, `254` `publicaciones_modulos` tras completar `2` referencias temáticas cruzadas, `0` faltantes en formatos admitidos); **10/384** rechazados por `POST /api/admin/archivos` (`400 archivo_invalido`: `1` `.pptx`, `8` `.mp4`, `1` `.svg`; `140,865,042` B).
+- Agregado `/Puerto Adela - archivo publico/` en `.gitignore` para ignorar la copia local descomprimida.
+### Decisiones
+- **D10 (2026-12-16):** tope por defecto de archivo en `200 MB` (`209_715_200` bytes) en API, Nginx, Compose y Angular para admitir los `374/374` archivos reales del archivo histórico autorizado.
+- **Estado general:** `FASE 3 COMPLETADA Y APROBADA (F3-SEC: APROBADO) EN feat/fase-3-nomina — PAUSADA POR DALVI ANTES DEL MERGE; PORTAL LOCAL ACTIVO CON 374/384 ARCHIVOS REALES`.
+### Pendiente
+- Siguiente paso exacto al retomar: (1) definir con Dalvi qué hacer con los `10` archivos restantes del ZIP (`1` `.pptx` rendición 2022, `8` `.mp4` municipales, `1` `.svg` spinner: habilitar `.pptx`/`.mp4` para `383/384`, habilitar los tres para `384/384`, o mantener `374/384`); (2) tras esa definición, ejecutar `git merge --no-ff feat/fase-3-nomina` en `develop` + `git push origin develop` con autorización de Dalvi.
+
+## [Unreleased] — 2026-12-16 — Fase 3: vertical de nómina (EN CURSO, PAUSADA; no terminada)
+### Agregado
+- Código de Fase 3 en `feat/fase-3-nomina`: permisos (`9020cb1`), contratos (`cd2556d`), dominio (`676cc85`), persistencia y migración `20261216025831_Fase3Nomina` (`cab0239`), validación de archivos y handlers Brighter (`785bbf0`), endpoints admin y públicos, almacén privado de archivos, nginx y compose (`5a8e2c4`).
+- Pantallas públicas y admin en `web/src` (`e5d37a0`, `bc143f6`, `9cd6d59`).
+- Variables nuevas: `ARCHIVO_TAMANO_MAXIMO_BYTES`, `LIMITE_PUBLICO_PETICIONES` (120), `LIMITE_PUBLICO_VENTANA_SEGUNDOS` (60).
+- Pruebas de endpoints en WIP (`e691755`).
+### Corregido
+- Siembra de módulos concurrente bajo advisory lock, con prueba de regresión (`37138ab`).
+### Verificado
+- Corrida Docker con PostgreSQL 17: unitarias `130/130`, regresión `5/5`, integración `113/115` (2 fallan en `EndpointsFase3Tests`); Angular build sin errores y `73/73`. Detalle en `docs/RESULTADOS_QA.md` (F3-PAUSA).
+### Decisiones
+- Sin cambios en D1-D9 (`docs/PLAN_FASE_3.md` §11; resumen en `docs/STATE.md`).
+### Pendiente
+- Arreglar las 2 pruebas fallando (causa sin confirmar).
+- Auditar `publicacion_reemplazada` como evento propio.
+- No ejecutado: E2E, accesibilidad, `trivy`, compose completo, nóminas reales del zip, dictamen de seguridad. Sin dictamen APROBADO.
+- Siguiente paso exacto: `backend-implementer` (sonnet) corre `EndpointsFase3Tests` completa y corrige las 2 fallas (ver `docs/STATE.md`, "Cómo retomar").
+
+## [Unreleased] — 2026-12-15 — Fase 3: plan de nómina (aprobado con cambios)
+### Agregado
+- `docs/PLAN_FASE_3.md`: plan del vertical de una nómina (modelo de datos, máquina de estados, contrato HTTP, pantallas, plan de pruebas, tareas por rol y orden, supuestos provisorios, fallos L01-L32 y R-C1 a R-C22). Estado APROBADO por Dalvi con cambios, sin código.
+- `docs/BACKLOG.md`: W1-05 sumado a la tabla de Fase 3; estados de la Ola 1 actualizados solo donde `docs/RESULTADOS_QA.md` (F2-CLOSE) da respaldo.
+### Decisiones
+- Dalvi aprobó el plan con cambios (2026-12-15): D1-D9 decididas (publicación tal cual con datos personales declarados por Dalvi, sin regla de dos personas, un solo retiro, pruebas con zip local en solo lectura); detalle en `docs/PLAN_FASE_3.md` §11.
+### Corregido
+- `docs/STATE.md`: estado de Fase 2 actualizado (cerrada e integrada en `develop`), la pausa anterior queda superada, y pendientes provisorios registrados (L29).
+### Pendiente
+- Marcar Brighter como PROVISORIO en `PLAN_MAESTRO_PORTAL_TRANSPARENCIA_PUERTO_ADELA.md` y `docs/PLAN_FASE_2.md` (L31): no ejecutado.
+- Siguiente paso exacto: `backend-implementer` arranca el núcleo backend de Fase 3 (tarea 3a de `docs/PLAN_FASE_3.md` §7).
+
 ## [0.2.0] — 2026-12-16 — Cierre de Fase 2 (Base técnica)
 ### Agregado
 - Pruebas de integración adicionales (expiración deslizante de sesión 30 min con `TimeProvider` y filtro `desde`/`hasta` en auditoría): `60/60` en verde contra PostgreSQL 17 real.

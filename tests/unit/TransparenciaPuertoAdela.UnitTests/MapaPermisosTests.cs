@@ -44,10 +44,9 @@ public class MapaPermisosTests
     }
 
     [Fact]
-    public void Editor_no_aprueba_ni_administra()
+    public void Editor_no_aprueba_importaciones_ni_administra()
     {
         var p = MapaPermisos.PermisosDe(Roles.EditorPublicador);
-        Assert.DoesNotContain(Permisos.PublicationsApprove, p);
         Assert.DoesNotContain(Permisos.ImportsApprove, p);
         Assert.DoesNotContain(Permisos.UsersManage, p);
         Assert.DoesNotContain(Permisos.AuditView, p);
@@ -84,5 +83,35 @@ public class MapaPermisosTests
     {
         Assert.Equal(5, Roles.Todos.Count);
         Assert.Equal(Roles.Todos.Count, Roles.Todos.Distinct().Count());
+    }
+
+    [Fact]
+    public void Todo_rol_con_publications_write_tiene_approve_publish_y_retire()
+    {
+        var conEscritura = Roles.Todos.Where(r => MapaPermisos.PermisosDe(r).Contains(Permisos.PublicationsWrite)).ToList();
+        Assert.NotEmpty(conEscritura);
+        foreach (var rol in conEscritura)
+        {
+            var p = MapaPermisos.PermisosDe(rol);
+            Assert.Contains(Permisos.PublicationsApprove, p);
+            Assert.Contains(Permisos.PublicationsPublish, p);
+            Assert.Contains(Permisos.PublicationsRetire, p);
+        }
+    }
+
+    [Fact]
+    public void Rol_sin_publications_write_no_aprueba_ni_publica_ni_retira()
+    {
+        var p = MapaPermisos.PermisosDe(Roles.AuditorUta);
+        Assert.DoesNotContain(Permisos.PublicationsApprove, p);
+        Assert.DoesNotContain(Permisos.PublicationsPublish, p);
+        Assert.DoesNotContain(Permisos.PublicationsRetire, p);
+    }
+
+    [Fact]
+    public void Constantes_nuevas_estan_en_el_catalogo()
+    {
+        Assert.Contains("publications.publish", Permisos.Todos);
+        Assert.Contains("publications.retire", Permisos.Todos);
     }
 }

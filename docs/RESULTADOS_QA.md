@@ -102,3 +102,161 @@ Registro de evidencia **real** de build, pruebas, escaneos y revisiones. No se r
 - **E2E navegador (stack real):** `2/2` corridas idempotentes en Chromium (login, activación MFA TOTP, re-login con MFA, alta de usuario y visualización de auditoría).
 - **Licencias (`trivy fs --scanners license .`):** Exit `0` (`UNKNOWN: 0, MEDIUM: 0, HIGH: 0, CRITICAL: 0`). Auditoría `.nuspec` NuGet: `100 %` `MIT`/`Apache-2.0` + `Npgsql` (`PostgreSQL`).
 - **Dictamen `security-qa-reviewer` (`F2-SEC`):** **APROBADO** (Orden 001 + Fase 2). Observación informativa: `web/package-lock.json` contiene `45` paquetes `devDependencies` de build de Angular CLI (`MPL-2.0` `lightningcss`, `ISC`, `BSD-*`, `CC-BY-4.0`, `BlueOak-1.0.0`) que **no entran al runtime de Nginx**; pendiente de eventual registro informativo en `AGENTS.md` §4 si el dueño lo requiere.
+
+---
+
+## F3-PAUSA — Fase 3 vertical de nómina (corrida al pausar; NO cerrada)
+
+- **Fecha:** 2026-12-16 (hora de Paraguay).
+- **Rama / commit:** `feat/fase-3-nomina`, último commit de código `e691755` (wip). No hay merge.
+- **Entorno:** Docker `mcr.microsoft.com/dotnet/sdk:10.0`, `postgres:17` propio en red de Docker, `node:24-alpine`.
+- **Comandos ejecutados y resultado real:**
+  - `dotnet test TransparenciaPuertoAdela.slnx --nologo` (Docker `sdk:10.0` + `postgres:17`): unitarias **130/130**; regresión **5/5**; integración **113/115**, **2 fallan**.
+  - `npm run build` y `npm test -- --watch=false` (Docker `node:24-alpine`): build sin errores; Vitest **73/73**.
+- **Unitarias:** `130/130`.
+- **Integración (PostgreSQL 17 real):** `113/115`. Fallas en `EndpointsFase3Tests`:
+  1. `Modulos_slug_repetido_ciclo_y_token_viejo...`: PUT de módulo con ciclo responde **500** en lugar de **409**.
+  2. `Conflictos_409_version_vieja...`: PUT de ficha con `versionEsperada` vieja responde **500** en lugar de **409**.
+  - Las 2 pasan cuando se corren aisladas; en la clase o en la suite completa fallan. Resultados no del todo consistentes.
+  - Causa **sin confirmar**. Hipótesis: excepción no capturada en el PUT que `UseExceptionHandler` no registra en el log.
+- **Regresión:** `5/5`.
+- **Angular contra API real:** no probado.
+- **Servicios externos reales:** no ejecutado.
+- **Licencias (`trivy fs --scanners license .`):** no ejecutado en esta fase.
+- **Dictamen `security-qa-reviewer`:** **PENDIENTE**. No es APROBADO.
+- **Pendientes / no verificado:**
+  - Arreglar las 2 fallas y confirmar la causa con la excepción real.
+  - No ejecutado: E2E, `trivy`, accesibilidad, compose completo, nóminas reales del zip, dictamen de seguridad.
+  - Siguiente paso exacto: ver `docs/STATE.md`, sección "Cómo retomar".
+
+---
+
+## F3-CLOSE — Fase 3 vertical de nómina (cierre de ola; supera F3-PAUSA)
+
+- **Fecha (UTC):** 2026-12-16
+- **Rama / commit:** `feat/fase-3-nomina` (cierre verificado; pendiente de merge `--no-ff` a `develop` tras orden explícita de Dalvi). Supera el registro `F3-PAUSA`.
+- **Entorno:** macOS host + contenedores Docker (`mcr.microsoft.com/dotnet/sdk:10.0`, `postgres:17-alpine`, `node:24-alpine`, `nginx-unprivileged:1.28`, `mcr.microsoft.com/playwright:v1.52.0-noble`, `aquasec/trivy:latest`).
+- **Comandos ejecutados y resultado real:**
+  - `dotnet test TransparenciaPuertoAdela.slnx --nologo` (Docker `sdk:10.0` en `/tmp/w` + `postgres:17-alpine` real + montaje `:ro` `/nominas.zip` con `NOMINAS_ZIP_PATH=/nominas.zip`):
+    - `TransparenciaPuertoAdela.UnitTests`: **133/133** (`Passed: 133, Failed: 0, Skipped: 0`, `209 ms`)
+    - `TransparenciaPuertoAdela.IntegrationTests`: **119/119** (`Passed: 119, Failed: 0, Skipped: 0`, `35 s` — incluye `NominasRealesZipTests` **3/3** con **374/374** archivos reales del ZIP autorizado admitidos con `201 Created` y `0` rechazados: **28/28** CSV reales `*SICCA*.csv` confirmados `windows-1252` con `vista-previa` `200 OK`, XLS/XLSX Ley 5189, imágenes y los 2 PDF de `41,4 MB` [`ORDENANZA-TRIBUTARIA-2022.pdf`] y `175,9 MB` [`ORDENANZA-PRESUPUESTARIA-2022-2.pdf`], publicación y descarga SHA-256 idéntica byte a byte)
+    - `TransparenciaPuertoAdela.RegressionTests`: **6/6** (`Passed: 6, Failed: 0, Skipped: 0`, `8 s` — incluye `BrighterInstanciasMultiplesRegressionTests`)
+  - `dotnet test tools/importer/tests/TransparenciaPuertoAdela.Importer.Tests/TransparenciaPuertoAdela.Importer.Tests.csproj --nologo` (Docker `sdk:10.0` en `/tmp/w`): **185/185** (`Passed: 185, Failed: 0, Skipped: 0`, `1 s`)
+  - Total `.NET`: **443/443** (`0` fallas, `0` omitidos).
+  - `npm ci --no-audit --no-fund && npm run build && npm test -- --watch=false` (`node:24-alpine` en `/tmp/web`, montaje `:ro` de `web`):
+    - `ng build`: **0 errores**
+    - Vitest: **17/17 archivos, 84/84 tests en verde** (`0` fallas, `0` omitidos, `2.16 s`)
+  - `./tests/e2e/run-e2e.sh` (Compose `portal-transparencia-e2e` + `playwright:v1.52.0-noble` con `/nominas.zip:ro` y credenciales aleatorias en `/tmp/portal-transparencia-e2e.env` eliminadas en `--down`):
+    - Corrida 1 (volumen limpio): **8/8 en verde** (`27.0 s`) — 1 flujo de Fase 2 + 7 casos de Fase 3 (`*SICCA*.csv` real del ZIP en módulo `Personal`, Windows-1252, búsqueda sin acentos y descarga SHA-256; CSV `windows-1252` sintético sin confirmar + auto-selección; conflicto `409 version_desactualizada` conservando formulario; `Nueva versión` manteniendo v1 pública hasta publicar v2 + auditoría `publicaciones.reemplazada`/`publicaciones.publicada`; retiro D5/D9 sin motivo ni descargas; PDF real `ORDENANZA-TRIBUTARIA-2022.pdf` ~`39,5 MiB` por Nginx `201` + `413` `>200 MB`/`>205m` + persistencia tras recrear `api`; WCAG 2.2 AA y viewport `360x800`).
+    - Corrida 2 (idempotente tras `docker compose ... up -d --force-recreate api`, conservando volumen `portal_archivos`): **8/8 en verde** (`25.0 s`).
+    - `./tests/e2e/run-e2e.sh --down`: contenedores, volúmenes, red y archivo efímero `/tmp/portal-transparencia-e2e.env` eliminados.
+  - Accesibilidad WCAG 2.2 AA y responsive `360px` (`fase3-nomina.spec.ts` + `web/src/styles.css`): contraste `>= 4.5:1` en textos, botones, alertas y badges; `:focus-visible` nítido por teclado (`--color-foco`); asociaciones `<label for>` y `role="alert"`; `360x800` sin desborde horizontal (`scrollWidth <= clientWidth`) en portada, listado público, ficha pública y formulario admin.
+  - `docker run --rm -v "$PWD":/src:ro -w /src aquasec/trivy:latest fs --scanners license .`: **0 hallazgos prohibidos** (`Total: 10 (UNKNOWN: 0, LOW: 10, MEDIUM: 0, HIGH: 0, CRITICAL: 0)` — `MIT`, `Apache-2.0` y `0BSD` en `tslib`).
+- **Unitarias:** `133/133` (.NET) + `185/185` (`Importer.Tests`) + `84/84` (Vitest Angular en `17` archivos).
+- **Integración (PostgreSQL 17 real):** `119/119` (`IntegrationTests`, incluye `374/374` archivos reales del ZIP) + `6/6` (`RegressionTests`).
+- **E2E navegador (stack real):** `2/2` corridas idempotentes (`8/8` casos en cada corrida) + verificación de persistencia de `portal_archivos` tras recrear `api`.
+- **Servicios externos reales:** no aplica en Fase 3 (sin corrida nueva contra `puertoadela.gov.py`; ZIP autorizado montado en `:ro`).
+- **Licencias (`trivy fs --scanners license .`):** `0` hallazgos prohibidos (`MIT`, `Apache-2.0`, `0BSD`).
+- **Dictamen `security-reviewer` (`F3-SEC`):** **APROBADO** (0 bloqueantes). Observaciones informativas (no bloquean merge):
+  1. Regla de 1 tipo por archivo (`AGENTS.md` §5): `ResolucionRelaciones.cs` define `RelacionesResueltas` + `ResolucionRelaciones`, y en `web/src/app/features/admin/publicaciones/` tres archivos (`archivos-admin.service.ts`, `progreso-publicar-ahora.ts`, `publicaciones-admin.service.ts`) exportan un tipo/interfaz auxiliar junto al tipo principal.
+  2. `GET /api/admin/archivos/{id}/vista-previa` (`AdminArchivosEndpoints.cs:104-106`) copia el CSV a `MemoryStream` (`ms.ToArray()`): aceptable para planillas habituales, aunque un CSV cercano a `200 MB` consumiría memoria equivalente en el request.
+  3. `ActualizarModuloHandler.cs:60` y `ArchivarModuloHandler.cs:40` mapean `ConflictoConcurrenciaException` a `codigo: "conflicto"` (HTTP 409) en lugar de `"version_desactualizada"` (el frontend contempla ambos códigos).
+- **Pendientes / no verificado:**
+  - Pausa antes de merge por decisión de Dalvi: definir tratamiento de los `10` archivos no admitidos del ZIP y luego ejecutar merge `--no-ff` a `develop` tras orden explícita de Dalvi.
+  - Decisiones de gobierno pendientes fuera de Fase 3: escáner antimalware previo a producción (D7/P9), marca/paleta definitiva (`docs/DESIGN_SYSTEM.md`), validación de `docs/MATRIZ_CUMPLIMIENTO.md`, User-Agent del importador y corrida completa del sitio histórico.
+
+### Conciliación 1 a 1 del archivo público (`Puerto Adela - archivo publico.zip`)
+
+Verificación matemática y HTTP real contra el stack local activo (`docker compose` con `transparencia-puerto-adela-postgres`, API en `http://127.0.0.1:5081` y Nginx en `http://127.0.0.1:4202`):
+
+- **Totales del ZIP en `archivos/`:** **384** archivos físicos (**957,527,475** bytes exactos = `resumen.json` `bytes_descargados`; **375** SHA-256 únicos).
+- **Conciliación física por extensión:**
+
+| Extensión | En `archivos/` ZIP | En BD `archivos` / `published` | Descargables `200 OK` (`/api/publico/...`) | `faltantes_fisicos` | Estado |
+|---|---:|---:|---:|---:|---|
+| `.pdf` | 196 | 196 | 196 | **0** | Admitido |
+| `.jpg` | 80 | 80 | 80 | **0** | Admitido (BD `jpeg`) |
+| `.jpeg` | 49 | 49 | 49 | **0** | Admitido (BD `jpeg`) |
+| `.csv` | 28 | 28 | 28 | **0** | Admitido |
+| `.png` | 12 | 12 | 12 | **0** | Admitido |
+| `.xls` | 6 | 6 | 6 | **0** | Admitido |
+| `.xlsx` | 3 | 3 | 3 | **0** | Admitido |
+| **Subtotal admitidos** | **374** | **374** | **374** (`816,662,433` B, `365` SHA-256) | **0** | **100 % probado (`NominasRealesZipTests`), publicado y verificado `200 OK` byte a byte** |
+| `.mp4` | 8 | 0 | 0 | **8** | Rechazado por API (`400 archivo_invalido`) |
+| `.svg` | 1 | 0 | 0 | **1** | Rechazado por API (`400 archivo_invalido`) |
+| `.pptx` | 1 | 0 | 0 | **1** | Rechazado por API (`400 archivo_invalido`) |
+| **TOTAL ZIP `archivos/`** | **384** | **374** | **374** | **10** (`0` admitidos / `10` no admitidos) | `140,865,042` B pendientes de decisión |
+
+- **Conciliación de `inventario.json`, `paginas.json` y referencias publicadas:**
+  - `paginas.json`: **60** páginas (todas presentes en `inventario.json`).
+  - `inventario.json` (y `inventario.csv`): **384** filas (`384` `ruta` distintas, `375` `ruta_canonica` / SHA-256 únicos; `8` grupos con `ruta_canonica` compartida suman `17` filas = `9` copias adicionales; **0** filas con `error != vacío`).
+  - Registros auxiliares del crawler: `4` enlaces externos (`fbcdn`) en `enlaces-externos.json` y `1` incidencia `404 Not Found` en `/resumen-anual` (`incidencias-de-cobertura.json`).
+  - Descarga pública real (`GET /api/publico/publicaciones/{id}/archivos/{archivoId}/descargar`): **374/374** archivos descargados con `200 OK`, `816,662,433` bytes exactos, `0` fallos, `0` diferencias en los `365` SHA-256 únicos admitidos (incluyendo las `17` filas de los `8` grupos de `ruta_canonica` compartida) y **0** faltantes físicos ni de referencias en formatos admitidos.
+  - Se completaron **2** referencias temáticas cruzadas en `publicaciones_modulos` vía API autenticada (`nueva-version` -> `PUT` -> `enviar-revision` -> `aprobar` -> `publicar`, ahora en `version = 2`):
+    1. `resoluciones-de-intendencia-municipal-rim-2019-405ecb7c` (`RESOLUCIONES-MUNICIPALES..pdf`): agregado módulo `documentos-institucionales` (queda en `contrataciones-y-resoluciones`, `documentos-institucionales`, `ley-5282-2014`).
+    2. `uta-patip-plan-anticorrupci-n-y-seguimiento-2025-ce4305e3` (`RIMNo46_2025-DESIGNACION-RESP.-OAIF-MPA.pdf`): agregado módulo `ley-5282-2014` (queda en `control-interno-mecip-uta`, `ley-5282-2014`).
+  - Conteos finales en el portal local activo: **11** módulos públicos activos/visibles, **132** publicaciones `published` (`0` en otros estados), **374** `publicaciones_archivos` (`0` huérfanos en `archivos`) y **254** `publicaciones_modulos` (`252` + `2` referencias temáticas agregadas).
+
+- **Actualización `F3-VISOR` (2026-12-16):** la causa del rechazo de estos `10` archivos ya está resuelta en código (validadores de `.pptx`, `.mp4` y `.svg`). La carga en el portal local sigue **PENDIENTE**: el portal sigue en `374/384` hasta cargarlos, con sesión del dueño y MFA.
+- **Detalle de los `10` archivos físicos rechazados (`140,865,042` bytes; `POST /api/admin/archivos` -> `400 archivo_invalido`) para decisión al retomar:**
+  1. **`.pptx` (`1` archivo, `21,560,541` B):** `archivos/7a3d295a1fd31caa/RENDICION-DE-CUENTA-INVERSIONES-2022.pptx` (`application/vnd.openxmlformats-officedocument.presentationml.presentation`, firma `PK\x03\x04`; rendición de cuentas 2022; la API actual rechaza `.pptx` por extensión no habilitada y firma detectada como `xlsx`).
+  2. **`.mp4` (`8` archivos, `video/mp4`, firma `ftypmp42`, entre `663,114` B y `33,754,078` B):**
+     - `archivos/4628da52d56f05ab/VID-20250617-WA0007.mp4` (`26,856,357` B)
+     - `archivos/5b37188343cbc7d6/Video-de-WhatsApp-2025-06-17-a-las-10.54.10_9c370a45.mp4` (`21,472,878` B)
+     - `archivos/8dc6b2a393e20c0b/WhatsApp-Video-2023-11-17-at-19.33.29.mp4` (`5,512,071` B)
+     - `archivos/903a4dfdf7a40449/Video-de-WhatsApp-2025-06-17-a-las-10.52.09_96dcb949.mp4` (`33,754,078` B)
+     - `archivos/99367bdddb58c937/Video-de-WhatsApp-2025-06-17-a-las-10.52.09_a29dc114.mp4` (`9,794,472` B)
+     - `archivos/9f8cb5ecaadd41d6/Video-de-WhatsApp-2025-06-17-a-las-10.52.11_514b6df7.mp4` (`16,531,192` B)
+     - `archivos/aef1fbfc22d826ad/VID-20250617-WA0005.mp4` (`4,719,830` B)
+     - `archivos/eeddd7e10bc41e05/WhatsApp-Video-2023-11-17-at-19.33.30.mp4` (`663,114` B)
+  3. **`.svg` (`1` archivo, `509` B):** `archivos/48d9aee10b504f95/submit-spin.svg` (`image/svg+xml`, spinner UI de `/buzon-de-quejas-y-sugerencias/`).
+
+## F3-VISOR — Visor de documentos y formatos pptx, mp4 y svg
+
+- **Fecha:** 2026-12-16. **Rama:** `feat/fase-3-nomina`; cambios sin commit al cierre de esta anotación.
+- **Alcance:**
+  - Visor modal responsivo para todo documento publicado (ver y descargar). Lectores diferidos: PDF (`pdfjs-dist`), CSV en tabla, imagen y video. Controles solo de icono pequeño, sin texto visible.
+  - `GET .../archivos/{archivoId}/descargar?disposicion=attachment|inline`: por defecto `attachment`; `inline` solo para pdf, png, jpeg, svg, mp4 y csv; Range `206`; `X-Frame-Options: DENY`.
+  - `GET .../csv?pagina&tamano`: 1 a 200, por defecto 50. Celdas de más de 10.000 caracteres se recortan solo en la vista.
+  - Errores CSV: `413 csv_demasiado_grande` (más de 20 MB), `422 csv_demasiadas_columnas` (más de 500), `503 csv_ocupado` con `Retry-After`, `429` por IP.
+  - Formatos nuevos: `.pptx` (OOXML, sin macros; solo descarga, sin librería de vista previa), `.mp4` (ftyp) y `.svg` (sin contenido activo, máx. 5 MB, profundidad 256, 100.000 elementos).
+  - Migración `20261216180000_ArchivosPptxMp4Svg`: solo amplía el CHECK `ck_archivos_tipo_validado`.
+  - Configuración: `VistaCsv:TamanoMaximoBytes` `20971520`, `MaxCaracteresCelda` `10000`, `MaxColumnas` `500`, `ConcurrenciaMaxima` `4`, `ReintentarDespuesSegundos` `2`, `CacheMaxEntradas` `500`; `RateLimit:Csv:PermitLimit` `60`, `VentanaSegundos` `60`.
+  - Dependencias: `pdfjs-dist` 6.5.438 (Apache-2.0); `@napi-rs/canvas` transitiva opcional (MIT).
+- **Comandos y resultado real (Docker, PostgreSQL real, ZIP real):**
+  - Unitarias `181/181`; integración `135/135`; regresión `12/12`; importer `185/185` (`513` .NET en total); Vitest `140/140`; Playwright `17/17` en dos corridas; `trivy` sin licencias prohibidas.
+  - El entorno E2E efímero usa `RateLimit__Login__PermitLimit=60`, porque la suite agotaba el límite de inicios de sesión.
+- **Revisión `F3-VISOR-SEC`** (`security-qa-reviewer` en `sonnet`, por decisión del dueño; `AGENTS.md` §1.1 lo asigna a `opus`: registro pendiente de actualizar): **APROBADO** sin bloqueantes.
+  - I1 (costo de CSV grandes) e I2 (celdas gigantes): corregidos, con regresión permanente.
+  - M1 (escapes CSS en SVG), M2 (profundidad) y M4 (`DENY`): corregidos.
+  - M3: no aplica; `pdfjs-dist` 6.5.438 ya no tiene la opción `isEvalSupported`.
+  - M5 (objetos embebidos y enlaces externos en pptx): riesgo residual.
+  - M6: la ruta `/descargar` no lleva `Permissions-Policy` ni COOP (impacto bajo); HSTS pendiente de definir en producción.
+  - Las correcciones posteriores al dictamen se verificaron con pruebas, sin una segunda revisión.
+- **Entorno local:** api y web reconstruidos; `374` archivos y `132` publicaciones conservados; respaldo de la base en `archivo-local/respaldos/` (no incluye los archivos físicos).
+- **Conciliación:** en pruebas automáticas la subida acepta `384/384`; en el portal local siguen `374/384`. La carga de los `10` está **PENDIENTE** del inicio de sesión del dueño con MFA.
+- **No comprobado:** Safari, Firefox, celular físico y reproducción de un MP4 real en navegador. PDF con imágenes JBIG2 o JPEG 2000 podrían no verse (los `196` PDF actuales no muestran esos filtros en una búsqueda de texto). El modal no está en administración: faltan sus endpoints.
+- **Siguiente paso exacto:** ver `docs/STATE.md` ("Cómo retomar").
+
+## F3-CIERRE — Cierre de Fase 3: carga de 10 archivos y opción MFA local
+
+- **Fecha:** 2026-12-16. **Rama:** `feat/fase-3-nomina`. Sin merge a `develop` ni PR; pendiente de autorización expresa de Dalvi.
+- **Carga de los 10 archivos pendientes (portal local, no producción):** `374/384` a `384/384` archivos y `132` a `136` publicaciones publicadas, sin borradores, duplicados ni huérfanos.
+  - `1` pptx (`RENDICION-DE-CUENTA-INVERSIONES-2022.pptx`) en la ficha existente de rendición de cuentas 2022.
+  - `4` mp4 en la ficha del 7.º aniversario; `1` mp4 en la de SENEPA; `3` mp4 sin página de origen; `1` svg (`submit-spin.svg`) en `4` fichas nuevas del módulo `noticias-y-actividades`, sin fecha ni año.
+  - SHA-256 de los `10` idéntico al original, comprobado por la ruta pública.
+  - Verificado en el navegador integrado (Chromium de la app): video H.264 real, SVG, aviso y descarga del PPTX, un CSV y un PDF reales.
+- **Opción `Seguridad:MfaObligatorio`** (compose `MFA_OBLIGATORIO`, por defecto `true`): `false` solo en el `.env` local ignorado por git. Con `false` se avisa en el log y la auditoría registra `sin_mfa`; al volver a `true`, las sesiones sin MFA pierden acceso administrativo. Los secretos MFA no se tocaron.
+  - Pruebas: unitarias `181/181`, integración `139/139` (incluye `MfaOpcionalTests.cs`), regresión `12/12`.
+  - **No pasó por revisión de seguridad independiente.** Excepción a la regla 8 de `CLAUDE.md`, limitada al entorno local y decidida por Dalvi.
+- **Riesgo pendiente:** no hay respaldo automático conjunto de la base y del volumen `portal_archivos`; los respaldos hechos cubren solo la base.
+- **Totales de cierre de la ola:** `.NET` `517/517` (unitarias `181`, integración `139`, regresión `12`, importer `185`), Vitest `140/140`, Playwright `17/17` en dos corridas.
+- **Siguiente paso exacto:** merge `--no-ff` a `develop` y `git push origin develop`, solo con autorización expresa de Dalvi.
+
+## F3-MERGE — Dictamen F3-LOGIN-SEC e integración de la Fase 3 a develop
+
+- **Dictamen `F3-LOGIN-SEC`: APROBADO** (`security-qa-reviewer`, sonnet, por lectura de código; también cubrió las correcciones posteriores a `F3-VISOR-SEC`).
+- **Pruebas sobre `8601970`** (informadas por el agente principal): .NET `517/517` (181, 139, 12, importer 185), Vitest `140/140`, E2E `17/17`, trivy sin prohibidas.
+- **Corrección de `tests/e2e/run-e2e.sh`:** E2E completo con `.env` local presente (`MFA_OBLIGATORIO=false`): `17 passed`, `Seguridad__MfaObligatorio=true` dentro de la API efímera; `--down` sin `POSTGRES_PASSWORD` previa termina con código 0 y deja sin contenedores ni volúmenes del stack.
+- **Integración:** Fase 3 a `develop` por autorización de Dalvi del 2026-12-16.
+- **Mejoras de severidad baja pendientes:** (a) `ValidadorSvg`/nodos de texto de `<style>`; (b) `LectorCsv` y comillas escapadas; (c) cupo de concurrencia de `/csv` ante cancelación del cliente.

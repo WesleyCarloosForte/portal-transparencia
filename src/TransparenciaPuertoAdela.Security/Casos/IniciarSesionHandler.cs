@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using Paramore.Brighter;
 using TransparenciaPuertoAdela.Contracts.Auth;
 using TransparenciaPuertoAdela.Domain.Auditoria;
@@ -6,13 +7,15 @@ using TransparenciaPuertoAdela.Domain.Comandos;
 using TransparenciaPuertoAdela.Domain.Resultados;
 using TransparenciaPuertoAdela.Persistence.Identidad;
 using TransparenciaPuertoAdela.Security.Autorizacion;
+using TransparenciaPuertoAdela.Security.Identidad;
 
 namespace TransparenciaPuertoAdela.Security.Casos;
 
 public sealed class IniciarSesionHandler(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
-    IAuditoriaRepositorio auditoria) : RequestHandlerAsync<IniciarSesionCommand>
+    IAuditoriaRepositorio auditoria,
+    IOptions<OpcionesSeguridad> seguridad) : RequestHandlerAsync<IniciarSesionCommand>
 {
     private static readonly ApplicationUser UsuarioFicticio = new() { UserName = "ficticio" };
 
@@ -53,7 +56,8 @@ public sealed class IniciarSesionHandler(
             return await FalloAsync(cmd, user, "password_invalido", ct);
         }
 
-        if (user.TwoFactorEnabled)
+        var mfaObligatorio = seguridad.Value.MfaObligatorio;
+        if (mfaObligatorio && user.TwoFactorEnabled)
         {
             if (string.IsNullOrWhiteSpace(cmd.CodigoMfa))
             {
@@ -74,9 +78,9 @@ public sealed class IniciarSesionHandler(
         await signInManager.SignInAsync(user, isPersistent: false);
 
         var roles = (await userManager.GetRolesAsync(user)).OrderBy(r => r, StringComparer.Ordinal).ToList();
-        var configurarMfa = MapaPermisos.RequiereMfa(roles) && !user.TwoFactorEnabled;
+        var configurarMfa = mfaObligatorio && MapaPermisos.RequiereMfa(roles) && !user.TwoFactorEnabled;
         await RegistrarAsync(cmd, user, AccionesAuditoria.LoginOk, ResultadoAuditoria.Ok,
-            $"mfa={(user.TwoFactorEnabled ? "si" : "no")}", ct);
+            mfaObligatorio ? $"mfa={(user.TwoFactorEnabled ? "si" : "no")}" : "sin_mfa;Seguridad:MfaObligatorio=false", ct);
         return Resultado<LoginResponse>.Ok(new LoginResponse(
             false, configurarMfa, new UsuarioSesionDto(user.Id, user.Email!, user.Nombre, roles)));
     }

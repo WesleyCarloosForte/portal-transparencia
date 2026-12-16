@@ -1,0 +1,251 @@
+<h1>{{ esNueva() ? 'Nueva publicación' : (detalle()?.titulo ?? 'Publicación') }}</h1>
+
+@if (cargando()) {
+  <p role="status">Cargando...</p>
+} @else {
+  @if (detalle(); as d) {
+    <p class="estado-ficha">
+      <strong>Estado: {{ etiquetaEstado(d.estado) }}</strong> · Versión de trabajo {{ d.versionActual }}
+      @if (d.versionPublicada) { · Versión publicada {{ d.versionPublicada }} } @else { · Nunca publicada }
+      · Actualizada {{ d.actualizadoEnUtc | fechaPy }}
+    </p>
+    @if (!editable()) {
+      <p class="alerta alerta-aviso" role="status">Esta ficha no se puede editar en el estado actual.</p>
+    }
+  }
+
+  @if (mensaje()) { <p class="alerta alerta-ok" role="status">{{ mensaje() }}</p> }
+  @if (estadoPublicarAhora()) { <p class="alerta alerta-aviso" role="status">{{ estadoPublicarAhora() }}</p> }
+  @if (error()) {
+    <div class="alerta alerta-error" id="error-publicacion" role="alert" tabindex="-1">
+      <p>{{ error() }}</p>
+      @if (conflicto() && !esNueva()) {
+        <button type="button" class="btn btn-secundario" (click)="recargarConservando()">Recargar versión vigente (conserva lo escrito)</button>
+      }
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <section aria-labelledby="t-datos">
+      <h2 id="t-datos">Datos</h2>
+      <div class="campo">
+        <label for="p-titulo">Título</label>
+        <input id="p-titulo" type="text" formControlName="titulo" required [attr.aria-invalid]="invalido('titulo')" [attr.aria-describedby]="invalido('titulo') ? 'p-titulo-error' : null" />
+        @if (invalido('titulo')) { <p class="error-campo" id="p-titulo-error">Ingrese el título.</p> }
+      </div>
+      <div class="campo">
+        <label for="p-resumen">Resumen (opcional)</label>
+        <textarea id="p-resumen" rows="3" formControlName="resumen"></textarea>
+      </div>
+      <div class="campo">
+        <label for="p-dependencia">Dependencia (opcional)</label>
+        <input id="p-dependencia" type="text" formControlName="dependencia" />
+      </div>
+      <div class="campo">
+        <label for="p-tipodoc">Tipo de documento (opcional)</label>
+        <input id="p-tipodoc" type="text" formControlName="tipoDocumento" />
+      </div>
+      <div class="campo">
+        <label for="p-referencia">Referencia (opcional)</label>
+        <input id="p-referencia" type="text" formControlName="referencia" />
+      </div>
+      <div class="campo">
+        <label for="p-procedencia">Procedencia (opcional)</label>
+        <input id="p-procedencia" type="text" formControlName="procedencia" />
+      </div>
+      <div class="campo">
+        <label for="p-fecha">Fecha del documento (opcional)</label>
+        <input id="p-fecha" type="date" formControlName="fechaDocumento" aria-describedby="p-fecha-ayuda" />
+        <p class="ayuda" id="p-fecha-ayuda">Es solo una fecha, sin hora. No se usa para completar el período.</p>
+      </div>
+    </section>
+
+    <fieldset>
+      <legend>Período</legend>
+      <div class="campo">
+        <label for="p-tipoper">Tipo de período</label>
+        <select id="p-tipoper" formControlName="tipoPeriodo">
+          <option value="">No informado</option>
+          @for (t of tiposPeriodo; track t.valor) { <option [value]="t.valor">{{ t.etiqueta }}</option> }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="p-anio">Año (puede quedar vacío)</label>
+        <input id="p-anio" type="number" inputmode="numeric" min="1" formControlName="anioPeriodo" [attr.aria-invalid]="errorPeriodo() ? true : null" aria-describedby="p-periodo-aviso" />
+      </div>
+      <div class="campo">
+        <label for="p-numper">Número de período (puede quedar vacío)</label>
+        <input id="p-numper" type="number" inputmode="numeric" min="1" [attr.max]="maximoPeriodo()" formControlName="numeroPeriodo" [attr.aria-invalid]="errorPeriodo() ? true : null" aria-describedby="p-periodo-aviso" />
+        @if (maximoPeriodo(); as max) { <p class="ayuda">De 1 a {{ max }}.</p> }
+      </div>
+      <div id="p-periodo-aviso">
+        @if (errorPeriodo(); as e) { <p class="error-campo" role="alert">{{ e }}</p> }
+        @if (avisoPeriodo(); as a) { <p class="alerta alerta-aviso">{{ a }}</p> }
+      </div>
+    </fieldset>
+
+    <fieldset [disabled]="!editable()">
+      <legend>Módulos donde se muestra</legend>
+      @if (modulos().length === 0) {
+        <p class="ayuda">No se pudo obtener la lista de módulos.</p>
+      }
+      @for (m of modulos(); track m.id) {
+        <div class="check">
+          <input type="checkbox" [id]="'mod-' + m.id" [checked]="modulosSel().includes(m.id)" (change)="alternarModulo(m.id, $any($event.target).checked)" />
+          <label [for]="'mod-' + m.id">{{ m.nombre }}</label>
+        </div>
+      }
+      @if (modulosSel().length === 0) {
+        <p class="alerta alerta-aviso">Sin módulo, la publicación no aparecerá en los listados públicos.</p>
+      }
+    </fieldset>
+
+    <section aria-labelledby="t-archivos">
+      <h2 id="t-archivos">Archivos</h2>
+      @if (archivos().length === 0) {
+        <p>Todavía no hay archivos adjuntos.</p>
+      } @else {
+        <ol class="lista-adjuntos">
+          @for (a of archivos(); track a.archivoId; let i = $index; let ultimo = $last) {
+            <li class="tarjeta">
+              <p><strong>{{ a.nombre }}</strong> · {{ a.tipoValidado.toUpperCase() }} · {{ tamano(a.tamanoBytes) }}</p>
+              <div class="campo">
+                <label [for]="'et-' + a.archivoId">Etiqueta (opcional)</label>
+                <input [id]="'et-' + a.archivoId" type="text" [value]="a.etiqueta" [disabled]="!editable()" (input)="etiquetar(a.archivoId, $any($event.target).value)" />
+              </div>
+              <div class="acciones">
+                @if (a.tipoValidado === 'csv') {
+                  <button type="button" class="btn btn-secundario" (click)="verVistaPrevia(a.archivoId)">Ver vista previa</button>
+                }
+                @if (urlDescarga(a.archivoId); as url) { <a class="btn btn-secundario" [href]="url" download>Descargar</a> }
+                @if (editable()) {
+                  <button type="button" class="btn btn-secundario" (click)="mover(i, -1)" [disabled]="i === 0" [attr.aria-label]="'Subir ' + a.nombre">Subir</button>
+                  <button type="button" class="btn btn-secundario" (click)="mover(i, 1)" [disabled]="ultimo" [attr.aria-label]="'Bajar ' + a.nombre">Bajar</button>
+                  <button type="button" class="btn btn-secundario" (click)="quitar(a.archivoId)" [attr.aria-label]="'Quitar ' + a.nombre">Quitar</button>
+                }
+              </div>
+              @if (a.codificacion === 'windows-1252') {
+                <div class="check">
+                  <input type="checkbox" [id]="'rev-' + a.archivoId" [checked]="a.revisado" (change)="marcarRevisado(a.archivoId, $any($event.target).checked)" />
+                  <label [for]="'rev-' + a.archivoId">Revisé la vista previa y los acentos se leen bien (archivo en Windows-1252)</label>
+                </div>
+              }
+            </li>
+          }
+        </ol>
+      }
+
+      @if (vistaPrevia(); as v) {
+        <section aria-label="Vista previa del archivo" class="vista-previa">
+          <h3>Vista previa</h3>
+          <app-vista-previa-csv-tabla [vista]="v" />
+        </section>
+      } @else if (errorVistaPrevia()) {
+        <p class="alerta alerta-error" role="alert">{{ errorVistaPrevia() }}</p>
+      }
+
+      @if (editable()) {
+        <div class="subida" [formGroup]="subida">
+          <h3>Agregar archivo</h3>
+          <div class="campo">
+            <label for="s-archivo">Archivo (PDF, CSV, XLS, XLSX, PNG, JPG, PPTX, MP4 o SVG; máximo 200 MB)</label>
+            <input id="s-archivo" type="file" [accept]="extensionesAceptadas" (change)="elegirArchivo($event)" [disabled]="subiendo()" />
+          </div>
+          @if (esCsvElegido()) {
+            <div class="campo">
+              <label for="s-cod">Codificación del CSV</label>
+              <select id="s-cod" formControlName="codificacion">
+                <option value="">Detectar (UTF-8)</option>
+                <option value="windows-1252">Windows-1252 (Excel antiguo)</option>
+              </select>
+            </div>
+            @if (subida.controls.codificacion.value === 'windows-1252') {
+              <div class="check">
+                <input id="s-conf" type="checkbox" formControlName="confirmarWin" />
+                <label for="s-conf">Confirmo que el archivo está en Windows-1252. Voy a revisar la vista previa.</label>
+              </div>
+            }
+          }
+          <button type="button" class="btn btn-secundario" (click)="subirArchivo()" [disabled]="subiendo() || !archivoElegido()">Subir archivo</button>
+          @if (subiendo()) {
+            <p role="status">Subiendo... {{ progresoSubida() ?? 0 }} %</p>
+            <progress max="100" [value]="progresoSubida() ?? 0" aria-label="Progreso de la carga"></progress>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="barra-acciones" aria-label="Acciones">
+      @if (acciones().guardar) {
+        <button type="submit" class="btn btn-primario" [disabled]="ocupado() || subiendo()">{{ ocupado() ? 'Procesando...' : 'Guardar borrador' }}</button>
+      }
+      @if (acciones().publicarAhora) {
+        <button type="button" class="btn btn-primario" (click)="publicarAhora()" [disabled]="ocupado() || subiendo()">Publicar ahora</button>
+      }
+      @if (acciones().enviar) {
+        <button type="button" class="btn btn-secundario" (click)="enviar()" [disabled]="ocupado()">Enviar a revisión</button>
+      }
+      @if (acciones().aprobar) {
+        <button type="button" class="btn btn-secundario" (click)="transicion('aprobar', 'Ficha aprobada.')" [disabled]="ocupado()">Aprobar</button>
+      }
+      @if (acciones().publicar) {
+        <button type="button" class="btn btn-primario" (click)="transicion('publicar', 'La publicación quedó publicada.')" [disabled]="ocupado()">Publicar</button>
+      }
+      @if (acciones().nuevaVersion) {
+        <button type="button" class="btn btn-secundario" (click)="nuevaVersion()" [disabled]="ocupado()">Nueva versión</button>
+      }
+      @if (acciones().retirar) {
+        <button type="button" class="btn btn-peligro" (click)="pedirRetiro()" [disabled]="ocupado()">Retirar</button>
+      }
+    </section>
+
+    @if (acciones().rechazar) {
+      <div class="campo">
+        <label for="p-motivo">Motivo del rechazo (opcional)</label>
+        <input id="p-motivo" type="text" formControlName="motivo" />
+      </div>
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" (click)="transicion('rechazar', 'Ficha rechazada.')" [disabled]="ocupado()">Rechazar</button>
+      </div>
+    }
+  </form>
+
+  @if (confirmarRetiro()) {
+    <section class="confirmacion" role="alertdialog" aria-labelledby="t-retiro" aria-describedby="d-retiro">
+      <h2 id="t-retiro">¿Retirar esta publicación?</h2>
+      <p id="d-retiro">Dejará de poder descargarse y el sitio público mostrará un aviso de que fue retirada. No se puede deshacer.</p>
+      <div class="acciones acciones-compactas">
+        <button type="button" class="btn btn-peligro" (click)="transicion('archivar', 'La publicación fue retirada.')" [disabled]="ocupado()">Sí, retirar</button>
+        <button type="button" class="btn btn-secundario" (click)="cancelarRetiro()">Cancelar</button>
+      </div>
+    </section>
+  }
+
+  @if (detalle(); as d) {
+    <section aria-labelledby="t-hist">
+      <h2 id="t-hist">Historial</h2>
+      @if (d.revisiones.length === 0) {
+        <p>Todavía no hay movimientos.</p>
+      } @else {
+        <div class="tabla-scroll" tabindex="0" role="region" aria-label="Historial de la ficha">
+          <table>
+            <caption class="solo-lectores">Historial de revisiones</caption>
+            <thead><tr><th scope="col">Fecha</th><th scope="col">Versión</th><th scope="col">Evento</th><th scope="col">Estado</th><th scope="col">Usuario</th><th scope="col">Motivo</th></tr></thead>
+            <tbody>
+              @for (r of d.revisiones; track r.id) {
+                <tr>
+                  <td>{{ r.instanteUtc | fechaPy }}</td>
+                  <td>{{ r.version }}</td>
+                  <td>{{ r.evento }}</td>
+                  <td>{{ etiquetaEstado(r.estadoNuevo) }}</td>
+                  <td>{{ r.actorEmail || '-' }}</td>
+                  <td>{{ r.motivo || '-' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+}

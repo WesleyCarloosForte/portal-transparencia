@@ -23,7 +23,7 @@ public sealed class CsrfEndpointFilter(IAntiforgery antiforgery) : IEndpointFilt
         catch (AntiforgeryValidationException)
         {
             return Respuestas.Problema(StatusCodes.Status400BadRequest, "Token CSRF invalido o ausente",
-                "Obtenga un token con GET /api/auth/csrf y envielo en el header X-XSRF-TOKEN.");
+                "Obtenga un token con GET /api/auth/csrf y envielo en el header X-XSRF-TOKEN.", "csrf_invalido");
         }
 
         return await next(context);

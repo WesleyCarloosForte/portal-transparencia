@@ -10,7 +10,8 @@ namespace TransparenciaPuertoAdela.Security.Identidad;
 public sealed class PortalClaimsPrincipalFactory(
     UserManager<ApplicationUser> userManager,
     RoleManager<ApplicationRole> roleManager,
-    IOptions<IdentityOptions> options)
+    IOptions<IdentityOptions> options,
+    IOptions<OpcionesSeguridad> seguridad)
     : UserClaimsPrincipalFactory<ApplicationUser, ApplicationRole>(userManager, roleManager, options)
 {
     protected override async Task<ClaimsIdentity> GenerateClaimsAsync(ApplicationUser user)
@@ -24,7 +25,11 @@ public sealed class PortalClaimsPrincipalFactory(
             identidad.AddClaim(new Claim(ClaimsPortal.Permiso, permiso));
         }
 
-        if (MapaPermisos.RequiereMfa(roles) && !user.TwoFactorEnabled)
+        if (!seguridad.Value.MfaObligatorio)
+        {
+            identidad.AddClaim(new Claim(ClaimsPortal.SesionSinMfa, "true"));
+        }
+        else if (MapaPermisos.RequiereMfa(roles) && !user.TwoFactorEnabled)
         {
             identidad.AddClaim(new Claim(ClaimsPortal.MfaPendiente, "true"));
         }

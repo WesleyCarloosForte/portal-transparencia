@@ -40,7 +40,8 @@ public class MigracionesTests
             await Task.WhenAll(tareas);
 
             var n = await BaseDatosPrueba.EscalarAsync(cadena, "SELECT count(*) FROM \"__EFMigrationsHistory\"");
-            Assert.Equal(1L, n);
+            await using var contexto = new PortalDbContext(new DbContextOptionsBuilder<PortalDbContext>().UseNpgsql(cadena).Options);
+            Assert.Equal((long)contexto.Database.GetMigrations().Count(), n);
         }
         finally
         {

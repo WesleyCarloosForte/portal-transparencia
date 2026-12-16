@@ -4,7 +4,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using TransparenciaPuertoAdela.Domain.Archivos;
 using TransparenciaPuertoAdela.Domain.Auditoria;
+using TransparenciaPuertoAdela.Domain.Modulos;
+using TransparenciaPuertoAdela.Domain.Publicaciones;
+using TransparenciaPuertoAdela.Persistence.Funciones;
 using TransparenciaPuertoAdela.Persistence.Identidad;
 
 namespace TransparenciaPuertoAdela.Persistence;
@@ -13,6 +17,18 @@ public sealed partial class PortalDbContext(DbContextOptions<PortalDbContext> op
     : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options), IDataProtectionKeyContext
 {
     public DbSet<AuditoriaEvento> AuditoriaEventos => Set<AuditoriaEvento>();
+
+    public DbSet<Modulo> Modulos => Set<Modulo>();
+
+    public DbSet<Archivo> Archivos => Set<Archivo>();
+
+    public DbSet<Publicacion> Publicaciones => Set<Publicacion>();
+
+    public DbSet<PublicacionModulo> PublicacionesModulos => Set<PublicacionModulo>();
+
+    public DbSet<PublicacionArchivo> PublicacionesArchivos => Set<PublicacionArchivo>();
+
+    public DbSet<PublicacionRevision> PublicacionesRevisiones => Set<PublicacionRevision>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
@@ -34,6 +50,9 @@ public sealed partial class PortalDbContext(DbContextOptions<PortalDbContext> op
         builder.Entity<IdentityUserToken<Guid>>().ToTable("usuarios_tokens");
         builder.Entity<IdentityRoleClaim<Guid>>().ToTable("roles_claims");
         builder.Entity<DataProtectionKey>().ToTable("claves_proteccion_datos");
+
+        builder.HasDbFunction(typeof(FuncionesBd).GetMethod(nameof(FuncionesBd.Normalizar), [typeof(string)])!)
+            .HasName("normalizar_busqueda");
 
         AplicarSnakeCase(builder);
     }
@@ -58,6 +77,13 @@ public sealed partial class PortalDbContext(DbContextOptions<PortalDbContext> op
         if (violacion)
         {
             throw new InvalidOperationException("La auditoria es de solo insercion.");
+        }
+
+        var violacionRevisiones = ChangeTracker.Entries<PublicacionRevision>()
+            .Any(e => e.State is EntityState.Modified or EntityState.Deleted);
+        if (violacionRevisiones)
+        {
+            throw new InvalidOperationException("El historial de revisiones es de solo insercion.");
         }
     }
 

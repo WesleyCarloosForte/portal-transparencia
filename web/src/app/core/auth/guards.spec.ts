@@ -61,3 +61,11 @@ describe('permissionGuard', () => {
     expect(TestBed.inject(Router).serializeUrl(r)).toBe('/admin/ingresar');
   });
 });
+
+describe('permisos de Fase 3', () => {
+  it('permissionGuard exige publications.read para las pantallas de nominas', () => {
+    crear({ ...base, permisos: ['modules.read'] });
+    const r = ejecutar(() => permissionGuard('publications.read')(ruta, estado('/admin/publicaciones'))) as UrlTree;
+    expect(TestBed.inject(Router).serializeUrl(r)).toBe('/admin/acceso-denegado');
+  });
+});

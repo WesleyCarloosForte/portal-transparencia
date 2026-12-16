@@ -5,6 +5,10 @@ services:
       - "127.0.0.1:15432:5432"
 
   api:
+    environment:
+      # Solo del entorno E2E efimero: tres specs inician sesion admin y dos corridas seguidas comparten la ventana de 60 s.
+      # El limite real de login se prueba en integracion (LimiteLoginTests); el compose oficial no se toca.
+      RateLimit__Login__PermitLimit: "60"
     ports: !override
       - "127.0.0.1:15080:8080"
 
