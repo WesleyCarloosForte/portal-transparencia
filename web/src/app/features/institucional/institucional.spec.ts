@@ -32,14 +32,14 @@ const SERVICIOS = [
 ];
 
 describe('ServiciosPage', () => {
-  it('categorías sacadas de los datos, aviso una sola vez, marca por ítem y texto plano', () => {
+  it('categorías sacadas de los datos, aviso una sola vez (sin repetir por ítem) y texto plano', () => {
     const { fixture, pedir, el } = crear(ServiciosPage);
     pedir('servicio').flush(SERVICIOS);
     fixture.detectChanges();
     const botones = Array.from(el.querySelectorAll('.categorias button')).map((b) => b.textContent?.trim());
     expect(botones).toEqual(['Todas', 'Ciudadanía', 'Tránsito', 'Tributos']);
     expect(el.querySelectorAll('.aviso').length).toBe(1);
-    expect(el.querySelectorAll('.marca').length).toBe(2);
+    expect(el.querySelectorAll('.marca').length).toBe(0);
     expect(el.querySelectorAll('article').length).toBe(4);
     expect(el.querySelector('article b')).toBeNull();
     expect(el.textContent).toContain('Texto <b>1</b>');

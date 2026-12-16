@@ -4,6 +4,7 @@ import { mensajeDeError } from '../../core/http/mensaje-de-error';
 import { PublicacionPublicaResumen } from '../../shared/models/publicacion-publica-resumen';
 import { IconoSitio } from '../../shared/ui/icono-sitio';
 import { descripcionPeriodo } from '../../shared/util/periodo';
+import { NombreIconoSitio } from '../../shared/ui/iconos-sitio';
 import { PublicoService } from '../publico/publico.service';
 import { SECCION_NOTICIAS } from './portada-noticias';
 
@@ -18,9 +19,16 @@ import { SECCION_NOTICIAS } from './portada-noticias';
     h2, h3 { color: #fff; margin: 0 0 .75rem; }
     h3 { font-size: 1.15rem; }
     p { margin: 0 0 1.25rem; max-width: 36rem; }
-    .entradas { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: .5rem; }
-    .entradas a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; padding: .5rem 1rem; color: #fff; font-weight: 600; text-decoration: none; border: 2px solid rgba(225, 214, 168, .55); border-radius: var(--radio); }
-    .entradas a:hover { background: rgba(255, 255, 255, .08); border-color: var(--color-arena); }
+    .ultimos { grid-column: 1 / -1; }
+    .entradas { list-style: none; margin: 0 0 1.25rem; padding: 0; }
+    .entradas li { border-top: 1px solid rgba(225, 214, 168, .35); }
+    .entradas a { display: flex; align-items: center; gap: .9rem; min-height: 3.5rem; padding: .8rem .25rem; color: #fff; text-decoration: none; }
+    .entradas a:hover .nombre { text-decoration: underline; }
+    .entradas .ico { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgba(255, 255, 255, .1); color: var(--color-arena); }
+    .entradas .texto { flex: 1; min-width: 0; }
+    .entradas .nombre { display: block; font-weight: 700; }
+    .entradas .sub { display: block; font-size: var(--texto-chico); color: rgba(255, 255, 255, .8); }
+    .portal { margin: 0; padding-top: 1rem; border-top: 1px solid rgba(225, 214, 168, .35); }
     .acciones-bloque { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; }
     .btn-arena { background: var(--color-arena); color: var(--color-profundo); border-color: var(--color-arena); }
     .btn-arena:hover { background: #fff; border-color: #fff; color: var(--color-profundo); }
@@ -41,19 +49,29 @@ import { SECCION_NOTICIAS } from './portada-noticias';
       <div>
         <h2 id="t-transp">Transparencia</h2>
         <p>Consulte y descargue la información pública de la Municipalidad de Puerto Adela.</p>
-        <ul class="entradas">
-          <li><a routerLink="/nominas">Nóminas <app-icono-sitio nombre="flecha" /></a></li>
-          <li><a routerLink="/transparencia/ordenanzas-y-presupuesto">Presupuesto <app-icono-sitio nombre="flecha" /></a></li>
-          <li><a routerLink="/transparencia/rendicion-de-cuentas-cgr">Rendición de cuentas <app-icono-sitio nombre="flecha" /></a></li>
-        </ul>
         <div class="acciones-bloque">
           <a class="btn btn-arena" routerLink="/transparencia">Ver toda la transparencia</a>
-          <a class="externo" href="https://informacionpublica.paraguay.gov.py/" target="_blank" rel="noopener noreferrer">
-            Portal nacional de información pública <app-icono-sitio nombre="externo" /><span class="solo-lectores">(se abre en otra pestaña)</span>
-          </a>
         </div>
       </div>
       <div>
+        <ul class="entradas">
+          @for (e of entradas; track e.ruta) {
+            <li>
+              <a [routerLink]="e.ruta">
+                <span class="ico"><app-icono-sitio [nombre]="e.icono" /></span>
+                <span class="texto"><span class="nombre">{{ e.nombre }}</span><span class="sub">{{ e.sub }}</span></span>
+                <app-icono-sitio nombre="flecha" />
+              </a>
+            </li>
+          }
+        </ul>
+        <p class="portal">
+          <a class="externo" href="https://informacionpublica.paraguay.gov.py/" target="_blank" rel="noopener noreferrer">
+            Portal nacional de información pública <app-icono-sitio nombre="externo" /><span class="solo-lectores">(se abre en otra pestaña)</span>
+          </a>
+        </p>
+      </div>
+      <div class="ultimos">
         <h3 id="t-ultimos">Últimos documentos</h3>
         @if (cargando()) {
           <p role="status">Cargando documentos...</p>
@@ -81,6 +99,11 @@ import { SECCION_NOTICIAS } from './portada-noticias';
 export class PortadaTransparencia implements OnInit {
   private readonly servicio = inject(PublicoService);
 
+  protected readonly entradas: { nombre: string; sub: string; ruta: string; icono: NombreIconoSitio }[] = [
+    { nombre: 'Nóminas', sub: 'Nóminas mensuales de funcionarios (SICCA)', ruta: '/nominas', icono: 'nominas' },
+    { nombre: 'Presupuesto', sub: 'Ordenanzas y presupuesto', ruta: '/transparencia/ordenanzas-y-presupuesto', icono: 'presupuesto' },
+    { nombre: 'Rendición de cuentas', sub: 'Rendición de cuentas y CGR', ruta: '/transparencia/rendicion-de-cuentas-cgr', icono: 'rendicion' },
+  ];
   protected readonly items = signal<PublicacionPublicaResumen[]>([]);
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);

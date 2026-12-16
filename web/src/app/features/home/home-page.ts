@@ -5,6 +5,7 @@ import { IconoSitio } from '../../shared/ui/icono-sitio';
 import { NombreIconoSitio } from '../../shared/ui/iconos-sitio';
 import { PortadaAutoridades } from './portada-autoridades';
 import { PortadaCiudad } from './portada-ciudad';
+import { PortadaContacto } from './portada-contacto';
 import { PortadaNoticias } from './portada-noticias';
 import { PortadaServicios } from './portada-servicios';
 import { PortadaTransparencia } from './portada-transparencia';
@@ -16,12 +17,12 @@ interface Acceso {
 }
 
 /**
- * Portada: foto con velo verde y buscador, cuatro accesos solapados, noticias, bloque de transparencia y franja de la ciudad.
+ * Portada: foto con velo verde y buscador, cuatro accesos solapados, servicios, noticias, bloque de transparencia, autoridades, franja de la ciudad y cierre de contacto.
  * Cada bloque carga sus datos por su cuenta: si uno falla, los demás siguen.
  */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, ReactiveFormsModule, IconoSitio, PortadaServicios, PortadaAutoridades, PortadaNoticias, PortadaTransparencia, PortadaCiudad],
+  imports: [RouterLink, ReactiveFormsModule, IconoSitio, PortadaServicios, PortadaAutoridades, PortadaNoticias, PortadaTransparencia, PortadaCiudad, PortadaContacto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
@@ -49,7 +50,6 @@ interface Acceso {
     .accesos .nombre { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: 1.15rem; font-weight: 700; }
     .accesos .icono-grande { width: 2.75rem; height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; background: var(--color-superficie); border-radius: 50%; color: var(--color-primario); }
     .bloque { max-width: var(--ancho-publico); margin: 0 auto; padding: 3.5rem var(--espacio) 3rem; }
-    .bloque-compacto { padding-top: 0; }
     @media (max-width: 56rem) { .accesos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 40rem) {
       .hero-interior { padding: 2.5rem var(--espacio) 6.5rem; }
@@ -109,11 +109,12 @@ interface Acceso {
       </nav>
 
       <div class="bloque"><app-portada-servicios /></div>
-      <div class="bloque bloque-compacto"><app-portada-autoridades /></div>
 
       <div class="bloque"><app-portada-noticias /></div>
       <app-portada-transparencia />
+      <div class="bloque"><app-portada-autoridades /></div>
       <app-portada-ciudad />
+      <app-portada-contacto />
     </main>
   `,
 })

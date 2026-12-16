@@ -35,6 +35,7 @@ describe('HomePage', () => {
     expect(rapidos).toContain('/transparencia/ordenanzas-y-presupuesto');
     expect(rapidos).toContain('/transparencia/rendicion-de-cuentas-cgr');
     expect(el.querySelector('app-portada-ciudad a[href="/ciudad"]')).not.toBeNull();
+    expect(el.querySelector('app-portada-contacto a[href="/contacto"]')).not.toBeNull();
     expect(el.querySelector('a[href="https://informacionpublica.paraguay.gov.py/"]')).not.toBeNull();
   });
 

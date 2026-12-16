@@ -26,7 +26,7 @@ const ORDEN = ['contacto-direccion', 'contacto-correo', 'contacto-telefono', 'co
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .cuerpo { max-width: var(--ancho-publico); margin: 0 auto; padding: 1.5rem var(--espacio) 3rem; display: grid; gap: 2rem; }
-    dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 1rem; }
+    dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1rem; }
     dl > div { padding: 1rem 1.1rem; background: #fff; border: 1px solid var(--color-borde-suave); border-radius: var(--radio); min-width: 0; }
     dt { font-size: var(--texto-chico); font-weight: 600; color: var(--color-texto-suave); }
     dd { margin: .25rem 0 0; font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }

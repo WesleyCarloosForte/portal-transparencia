@@ -23,10 +23,10 @@ import { ContenidosPublicosService } from './contenidos-publicos.service';
     <main id="contenido" tabindex="-1" class="cuerpo">
       <div class="fotos">
         <figure>
-          <img src="/imagenes/portada-1280.webp" srcset="/imagenes/portada-movil-720.webp 720w, /imagenes/portada-1280.webp 1280w" sizes="(max-width: 48rem) 100vw, 50vw" width="1280" height="575" alt="Avenida con árboles en el centro y vegetación a los costados, en Puerto Adela" loading="lazy" decoding="async" />
+          <img src="/imagenes/portada-1280.webp" srcset="/imagenes/portada-movil-720.webp 720w, /imagenes/portada-1280.webp 1280w" sizes="(max-width: 48rem) 100vw, 50vw" width="1280" height="575" alt="Avenida con árboles en el centro y vegetación a los costados, en Puerto Adela" loading="eager" decoding="async" />
         </figure>
         <figure>
-          <img src="/imagenes/ciudad-calle-1280.webp" srcset="/imagenes/ciudad-calle-720.webp 720w, /imagenes/ciudad-calle-1280.webp 1280w" sizes="(max-width: 48rem) 100vw, 50vw" width="1280" height="575" alt="Calle asfaltada con senda peatonal y canteros con flores, en Puerto Adela" loading="lazy" decoding="async" />
+          <img src="/imagenes/ciudad-calle-1280.webp" srcset="/imagenes/ciudad-calle-720.webp 720w, /imagenes/ciudad-calle-1280.webp 1280w" sizes="(max-width: 48rem) 100vw, 50vw" width="1280" height="575" alt="Calle asfaltada con senda peatonal y canteros con flores, en Puerto Adela" loading="eager" decoding="async" />
         </figure>
       </div>
       <app-estado-carga [cargando]="carga.cargando()" [error]="carga.error()" [vacio]="carga.items().length === 0" textoCarga="Cargando datos de la ciudad..." textoVacio="Todavía no hay datos de la ciudad publicados." (reintentar)="carga.cargar()">
