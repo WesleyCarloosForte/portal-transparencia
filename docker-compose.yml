@@ -33,7 +33,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ForwardedHeaders__Habilitar: "true"
       Almacenamiento__RutaRaiz: /var/lib/portal/archivos
-      Almacenamiento__TamanoMaximoBytes: ${ARCHIVO_TAMANO_MAXIMO_BYTES:-26214400}
+      Almacenamiento__TamanoMaximoBytes: ${ARCHIVO_TAMANO_MAXIMO_BYTES:-209715200}
       RateLimit__Publico__PermitLimit: ${LIMITE_PUBLICO_PETICIONES:-120}
       RateLimit__Publico__VentanaSegundos: ${LIMITE_PUBLICO_VENTANA_SEGUNDOS:-60}
       TZ: UTC

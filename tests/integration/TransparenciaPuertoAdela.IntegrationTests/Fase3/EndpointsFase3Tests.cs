@@ -393,24 +393,45 @@ public class EndpointsFase3Tests(PortalFactory fabrica) : IClassFixture<PortalFa
     // ---------- Archivos: validacion y limites ----------
 
     [Fact]
-    public async Task Carga_de_25MB_exactos_pasa_y_un_byte_mas_es_413_y_no_deja_restos()
+    public async Task Carga_acepta_mas_de_25MB_por_defecto_y_corte_exacto_da_413_sin_dejar_restos()
     {
-        using var c = await Ayudas.EditorAsync(fabrica);
-        var tope = 25 * 1024 * 1024;
-        var exacto = CsvDeTamano(tope);
-        var ok = await c.SubirAsync(exacto, "grande.csv");
-        Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
-        Assert.Equal(tope, (await ok.LeerAsync()).GetProperty("tamanoBytes").GetInt64());
+        Assert.Equal(200L * 1024 * 1024, new TransparenciaPuertoAdela.Api.Almacenamiento.OpcionesAlmacenamiento().TamanoMaximoBytes);
 
-        var exceso = await c.SubirAsync(CsvDeTamano(tope + 1), "grande.csv");
-        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, exceso.StatusCode);
+        // El tope por defecto (200 MB) acepta archivos mayores a 25 MB.
+        using var cDefecto = await Ayudas.EditorAsync(fabrica);
+        var mayorA25Mb = 26 * 1024 * 1024;
+        var okDefecto = await cDefecto.SubirAsync(CsvDeTamano(mayorA25Mb), "mayor-25mb.csv");
+        Assert.Equal(HttpStatusCode.Created, okDefecto.StatusCode);
+        Assert.Equal(mayorA25Mb, (await okDefecto.LeerAsync()).GetProperty("tamanoBytes").GetInt64());
+        Assert.Empty(Directory.GetFiles(Path.Combine(fabrica.RutaArchivos, "tmp")));
 
-        var enorme = await c.SubirAsync(new byte[tope + 3 * 1024 * 1024], "enorme.csv");
-        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, enorme.StatusCode);
+        // Corte exacto configurable: tope pasa (201) y tope + 1 da 413 con codigo estable y sin restos en tmp/.
+        BaseDatosPrueba.Crear(out var nombre);
+        try
+        {
+            const int tope = 2 * 1024 * 1024;
+            using var limitada = PortalFactory.Con(nombre, 1000, tamanoMaximoArchivo: tope);
+            using var c = await Ayudas.EditorAsync(limitada);
 
-        // El temporal se limpia: tmp/ vacio.
-        var tmp = Path.Combine(fabrica.RutaArchivos, "tmp");
-        Assert.Empty(Directory.GetFiles(tmp));
+            var exacto = CsvDeTamano(tope);
+            var ok = await c.SubirAsync(exacto, "exacto.csv");
+            Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
+            Assert.Equal(tope, (await ok.LeerAsync()).GetProperty("tamanoBytes").GetInt64());
+
+            var exceso = await c.SubirAsync(CsvDeTamano(tope + 1), "exceso.csv");
+            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, exceso.StatusCode);
+            Assert.Equal("archivo_demasiado_grande", (await exceso.LeerAsync()).GetProperty("codigo").GetString());
+
+            var enorme = await c.SubirAsync(new byte[tope + 3 * 1024 * 1024], "enorme.csv");
+            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, enorme.StatusCode);
+
+            var tmp = Path.Combine(limitada.RutaArchivos, "tmp");
+            Assert.Empty(Directory.GetFiles(tmp));
+        }
+        finally
+        {
+            BaseDatosPrueba.Eliminar(nombre);
+        }
     }
 
     [Fact]
@@ -622,6 +643,43 @@ public class EndpointsFase3Tests(PortalFactory fabrica) : IClassFixture<PortalFa
                 Directory.Delete(ruta, true);
             }
         }
+    }
+
+    [Fact]
+    public async Task Publicar_v2_emite_auditoria_publicaciones_reemplazada_y_v1_inicial_no()
+    {
+        using var editor = await Ayudas.EditorAsync(fabrica);
+        using var auditor = await Ayudas.EditorAsync(fabrica, Roles.AuditorUta);
+        var f = await Ayudas.PublicadaAsync(editor, "Ficha reemplazo auditoria");
+        var id = f.GetProperty("id").GetGuid();
+
+        // Publicacion inicial v1: solo publicaciones.publicada, sin publicaciones.reemplazada.
+        Assert.Equal(1L, await BaseDatosPrueba.EscalarAsync(fabrica.CadenaConexion,
+            $"SELECT count(*) FROM auditoria_eventos WHERE entidad = 'publicaciones' AND entidad_id = '{id}' AND accion = 'publicaciones.publicada'"));
+        Assert.Equal(0L, await BaseDatosPrueba.EscalarAsync(fabrica.CadenaConexion,
+            $"SELECT count(*) FROM auditoria_eventos WHERE entidad = 'publicaciones' AND entidad_id = '{id}' AND accion = 'publicaciones.reemplazada'"));
+
+        // Segunda version publicada (v2): emite publicaciones.publicada y publicaciones.reemplazada en la misma transaccion.
+        f = await Ayudas.TransicionAsync(editor, f, "nueva-version");
+        f = await Ayudas.TransicionAsync(editor, f, "enviar-revision");
+        f = await Ayudas.TransicionAsync(editor, f, "aprobar");
+        f = await Ayudas.TransicionAsync(editor, f, "publicar");
+        Assert.Equal(2, f.GetProperty("versionPublicada").GetInt32());
+
+        Assert.Equal(2L, await BaseDatosPrueba.EscalarAsync(fabrica.CadenaConexion,
+            $"SELECT count(*) FROM auditoria_eventos WHERE entidad = 'publicaciones' AND entidad_id = '{id}' AND accion = 'publicaciones.publicada'"));
+        Assert.Equal(1L, await BaseDatosPrueba.EscalarAsync(fabrica.CadenaConexion,
+            $"SELECT count(*) FROM auditoria_eventos WHERE entidad = 'publicaciones' AND entidad_id = '{id}' AND accion = 'publicaciones.reemplazada'"));
+        var detalle = (string)(await BaseDatosPrueba.EscalarAsync(fabrica.CadenaConexion,
+            $"SELECT detalle FROM auditoria_eventos WHERE entidad = 'publicaciones' AND entidad_id = '{id}' AND accion = 'publicaciones.reemplazada' LIMIT 1"))!;
+        Assert.Equal("version=1; reemplazada_por=2", detalle);
+
+        var consulta = await auditor.GetAsync("/api/auditoria?accion=publicaciones.reemplazada&tamano=50");
+        Assert.Equal(HttpStatusCode.OK, consulta.StatusCode);
+        var items = (await consulta.LeerAsync()).GetProperty("items").EnumerateArray().ToList();
+        Assert.Contains(items, x =>
+            x.GetProperty("entidadId").GetString() == id.ToString()
+            && x.GetProperty("detalle").GetString() == "version=1; reemplazada_por=2");
     }
 
     private static byte[] CsvDeTamano(int bytes)

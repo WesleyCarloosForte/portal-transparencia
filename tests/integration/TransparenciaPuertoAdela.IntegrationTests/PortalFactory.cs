@@ -14,16 +14,19 @@ public sealed class PortalFactory : WebApplicationFactory<Program>
     private readonly int _limiteLogin;
     private readonly int _limitePublico;
     private readonly bool _eliminarArchivos;
+    private readonly long? _tamanoMaximoArchivo;
 
-    public PortalFactory() : this(null, 100_000, 100_000, null)
+    public PortalFactory() : this(null, 100_000, 100_000, null, null)
     {
     }
 
-    private PortalFactory(string? nombreBdExistente, int limiteLogin, int limitePublico, string? rutaArchivos)
+    private PortalFactory(string? nombreBdExistente, int limiteLogin, int limitePublico, string? rutaArchivos,
+        long? tamanoMaximoArchivo)
     {
         _limiteLogin = limiteLogin;
         _limitePublico = limitePublico;
         _eliminarArchivos = rutaArchivos is null;
+        _tamanoMaximoArchivo = tamanoMaximoArchivo;
         RutaArchivos = rutaArchivos ?? Path.Combine(Path.GetTempPath(), "portal-test-" + Guid.NewGuid().ToString("N"));
         if (nombreBdExistente is null)
         {
@@ -39,8 +42,8 @@ public sealed class PortalFactory : WebApplicationFactory<Program>
     }
 
     public static PortalFactory Con(string? nombreBdExistente = null, int limiteLogin = 100_000,
-        int limitePublico = 100_000, string? rutaArchivos = null) =>
-        new(nombreBdExistente, limiteLogin, limitePublico, rutaArchivos);
+        int limitePublico = 100_000, string? rutaArchivos = null, long? tamanoMaximoArchivo = null) =>
+        new(nombreBdExistente, limiteLogin, limitePublico, rutaArchivos, tamanoMaximoArchivo);
 
     /// <summary>Carpeta privada de archivos de esta instancia (se borra al terminar salvo que se haya compartido).</summary>
     public string RutaArchivos { get; }
@@ -58,6 +61,10 @@ public sealed class PortalFactory : WebApplicationFactory<Program>
         builder.UseSetting("RateLimit:Login:PermitLimit", _limiteLogin.ToString());
         builder.UseSetting("RateLimit:Publico:PermitLimit", _limitePublico.ToString());
         builder.UseSetting("Almacenamiento:RutaRaiz", RutaArchivos);
+        if (_tamanoMaximoArchivo is { } tope)
+        {
+            builder.UseSetting("Almacenamiento:TamanoMaximoBytes", tope.ToString());
+        }
     }
 
     protected override void Dispose(bool disposing)

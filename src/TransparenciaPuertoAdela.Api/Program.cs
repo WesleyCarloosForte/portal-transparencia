@@ -29,7 +29,11 @@ var tamanoMaximoArchivo = builder.Configuration.GetValue("Almacenamiento:TamanoM
 // Cuerpo pequeno por defecto; solo la carga de archivos lo amplia (IHttpMaxRequestBodySizeFeature en su endpoint).
 builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 1024 * 1024);
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o =>
-    o.MultipartBodyLengthLimit = tamanoMaximoArchivo + AdminArchivosEndpoints.SobranteMultipartBytes);
+{
+    o.BufferBody = false;
+    o.MemoryBufferThreshold = 64 * 1024;
+    o.MultipartBodyLengthLimit = tamanoMaximoArchivo + AdminArchivosEndpoints.SobranteMultipartBytes;
+});
 builder.Services.Configure<JsonOptions>(o => o.SerializerOptions.Converters.Add(
     new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
