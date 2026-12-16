@@ -2,6 +2,24 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-16 — Fase 3: vertical de nómina (EN CURSO, PAUSADA; no terminada)
+### Agregado
+- Código de Fase 3 en `feat/fase-3-nomina`: permisos (`9020cb1`), contratos (`cd2556d`), dominio (`676cc85`), persistencia y migración `20261216025831_Fase3Nomina` (`cab0239`), validación de archivos y handlers Brighter (`785bbf0`), endpoints admin y públicos, almacén privado de archivos, nginx y compose (`5a8e2c4`).
+- Pantallas públicas y admin en `web/src` (`e5d37a0`, `bc143f6`, `9cd6d59`).
+- Variables nuevas: `ARCHIVO_TAMANO_MAXIMO_BYTES`, `LIMITE_PUBLICO_PETICIONES` (120), `LIMITE_PUBLICO_VENTANA_SEGUNDOS` (60).
+- Pruebas de endpoints en WIP (`e691755`).
+### Corregido
+- Siembra de módulos concurrente bajo advisory lock, con prueba de regresión (`37138ab`).
+### Verificado
+- Corrida Docker con PostgreSQL 17: unitarias `130/130`, regresión `5/5`, integración `113/115` (2 fallan en `EndpointsFase3Tests`); Angular build sin errores y `73/73`. Detalle en `docs/RESULTADOS_QA.md` (F3-PAUSA).
+### Decisiones
+- Sin cambios en D1-D9 (`docs/PLAN_FASE_3.md` §11; resumen en `docs/STATE.md`).
+### Pendiente
+- Arreglar las 2 pruebas fallando (causa sin confirmar).
+- Auditar `publicacion_reemplazada` como evento propio.
+- No ejecutado: E2E, accesibilidad, `trivy`, compose completo, nóminas reales del zip, dictamen de seguridad. Sin dictamen APROBADO.
+- Siguiente paso exacto: `backend-implementer` (sonnet) corre `EndpointsFase3Tests` completa y corrige las 2 fallas (ver `docs/STATE.md`, "Cómo retomar").
+
 ## [Unreleased] — 2026-12-15 — Fase 3: plan de nómina (aprobado con cambios)
 ### Agregado
 - `docs/PLAN_FASE_3.md`: plan del vertical de una nómina (modelo de datos, máquina de estados, contrato HTTP, pantallas, plan de pruebas, tareas por rol y orden, supuestos provisorios, fallos L01-L32 y R-C1 a R-C22). Estado APROBADO por Dalvi con cambios, sin código.

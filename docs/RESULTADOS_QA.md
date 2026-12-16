@@ -102,3 +102,29 @@ Registro de evidencia **real** de build, pruebas, escaneos y revisiones. No se r
 - **E2E navegador (stack real):** `2/2` corridas idempotentes en Chromium (login, activación MFA TOTP, re-login con MFA, alta de usuario y visualización de auditoría).
 - **Licencias (`trivy fs --scanners license .`):** Exit `0` (`UNKNOWN: 0, MEDIUM: 0, HIGH: 0, CRITICAL: 0`). Auditoría `.nuspec` NuGet: `100 %` `MIT`/`Apache-2.0` + `Npgsql` (`PostgreSQL`).
 - **Dictamen `security-qa-reviewer` (`F2-SEC`):** **APROBADO** (Orden 001 + Fase 2). Observación informativa: `web/package-lock.json` contiene `45` paquetes `devDependencies` de build de Angular CLI (`MPL-2.0` `lightningcss`, `ISC`, `BSD-*`, `CC-BY-4.0`, `BlueOak-1.0.0`) que **no entran al runtime de Nginx**; pendiente de eventual registro informativo en `AGENTS.md` §4 si el dueño lo requiere.
+
+---
+
+## F3-PAUSA — Fase 3 vertical de nómina (corrida al pausar; NO cerrada)
+
+- **Fecha:** 2026-12-16 (hora de Paraguay).
+- **Rama / commit:** `feat/fase-3-nomina`, último commit de código `e691755` (wip). No hay merge.
+- **Entorno:** Docker `mcr.microsoft.com/dotnet/sdk:10.0`, `postgres:17` propio en red de Docker, `node:24-alpine`.
+- **Comandos ejecutados y resultado real:**
+  - `dotnet test TransparenciaPuertoAdela.slnx --nologo` (Docker `sdk:10.0` + `postgres:17`): unitarias **130/130**; regresión **5/5**; integración **113/115**, **2 fallan**.
+  - `npm run build` y `npm test -- --watch=false` (Docker `node:24-alpine`): build sin errores; Vitest **73/73**.
+- **Unitarias:** `130/130`.
+- **Integración (PostgreSQL 17 real):** `113/115`. Fallas en `EndpointsFase3Tests`:
+  1. `Modulos_slug_repetido_ciclo_y_token_viejo...`: PUT de módulo con ciclo responde **500** en lugar de **409**.
+  2. `Conflictos_409_version_vieja...`: PUT de ficha con `versionEsperada` vieja responde **500** en lugar de **409**.
+  - Las 2 pasan cuando se corren aisladas; en la clase o en la suite completa fallan. Resultados no del todo consistentes.
+  - Causa **sin confirmar**. Hipótesis: excepción no capturada en el PUT que `UseExceptionHandler` no registra en el log.
+- **Regresión:** `5/5`.
+- **Angular contra API real:** no probado.
+- **Servicios externos reales:** no ejecutado.
+- **Licencias (`trivy fs --scanners license .`):** no ejecutado en esta fase.
+- **Dictamen `security-qa-reviewer`:** **PENDIENTE**. No es APROBADO.
+- **Pendientes / no verificado:**
+  - Arreglar las 2 fallas y confirmar la causa con la excepción real.
+  - No ejecutado: E2E, `trivy`, accesibilidad, compose completo, nóminas reales del zip, dictamen de seguridad.
+  - Siguiente paso exacto: ver `docs/STATE.md`, sección "Cómo retomar".
