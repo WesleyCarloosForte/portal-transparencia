@@ -56,13 +56,13 @@ Ordenado por las fases del plan detallado (§10) y las olas de `PLAN_MAESTRO.md`
 
 | ID | Historia | Resp. | Criterio de aceptación | Estado |
 |---|---|---|---|---|
-| W1-01 | ASP.NET Core Identity con cookies HTTP-only, CSRF, bloqueo por intentos y caducidad de sesión. | be | Pruebas de integración de login/logout/CSRF con PostgreSQL real. | Pendiente |
-| W1-02 | MFA obligatorio para administradores (configurable por entorno). | be | Prueba: admin sin MFA no accede al panel en modo producción. | Pendiente |
-| W1-03 | Roles y permisos finos (`modules.*`, `publications.*`, `imports.*`, `audit.view`, `users.manage`) verificados en la API. | be | Pruebas negativas de RBAC por endpoint. | Pendiente |
-| W1-04 | `audit_events` append-only sin secretos ni payloads. | be | Prueba: la aplicación no puede actualizar/borrar eventos; no se registran contraseñas/tokens. | Pendiente |
-| W1-05 | Catálogo `modules` configurable (jerarquía sin ciclos, slug único, ocultar ≠ borrar). | be | Pruebas unitarias de ciclos/slug e integración de persistencia. | Pendiente |
+| W1-01 | ASP.NET Core Identity con cookies HTTP-only, CSRF, bloqueo por intentos y caducidad de sesión. | be | Pruebas de integración de login/logout/CSRF con PostgreSQL real. | En curso (F2-CLOSE: login y MFA en E2E 2/2; prueba explícita de CSRF y bloqueo no consta) |
+| W1-02 | MFA obligatorio para administradores (configurable por entorno). | be | Prueba: admin sin MFA no accede al panel en modo producción. | En curso (F2-CLOSE: activación y re-login MFA en E2E 2/2; prueba admin sin MFA no consta) |
+| W1-03 | Roles y permisos finos (`modules.*`, `publications.*`, `imports.*`, `audit.view`, `users.manage`) verificados en la API. | be | Pruebas negativas de RBAC por endpoint. | En curso (F2-CLOSE: permisos como claims y guards Vitest; pruebas negativas por endpoint no constan) |
+| W1-04 | `audit_events` append-only sin secretos ni payloads. | be | Prueba: la aplicación no puede actualizar/borrar eventos; no se registran contraseñas/tokens. | En curso (F2-CLOSE: trigger de inmutabilidad en migración; prueba de UPDATE/DELETE no consta) |
+| W1-05 | Catálogo `modules` configurable (jerarquía sin ciclos, slug único, ocultar ≠ borrar). | be | Pruebas unitarias de ciclos/slug e integración de persistencia. | Pendiente — sumado a Fase 3 (W1-05 en la tabla de Fase 3; `docs/PLAN_FASE_3.md` §7) |
 | W1-06 | Catálogo `legal_requirements` (solo datos verificados; `verified_at` NULL si no). | be | Ningún registro sembrado con datos no verificados. | Pendiente |
-| W1-07 | Login y shell del panel `/admin` en Angular. | fe | E2E de login; rutas admin protegidas también por la API. | Pendiente |
+| W1-07 | Login y shell del panel `/admin` en Angular. | fe | E2E de login; rutas admin protegidas también por la API. | En curso (F2-CLOSE: E2E de login 2/2 y guards Vitest; protección por API no consta explícitamente) |
 | W1-08 | Revisión y cierre. | secqa / docs | `APROBADO` + docs actualizados. | Pendiente |
 
 ---
@@ -73,6 +73,7 @@ Ordenado por las fases del plan detallado (§10) y las olas de `PLAN_MAESTRO.md`
 
 | ID | Historia | Resp. | Criterio de aceptación | Estado |
 |---|---|---|---|---|
+| W1-05 | Catálogo `modules` configurable (jerarquía sin ciclos, slug único, ocultar ≠ borrar). Reasignado desde Ola 1 (L30). | be | Pruebas unitarias de ciclos/slug e integración de persistencia; token de concurrencia en `PUT` y archivar (C14). | Pendiente |
 | W2-01 | Modelo `publications`, `files` (SHA-256, fuera del webroot), `publication_files`, `publication_modules`, `publication_revisions`; migración. | be | Integración: archivo duplicado por hash no se duplica; fechas desconocidas = NULL. | Pendiente |
 | W2-02 | Carga de archivo: whitelist por firma real, tamaño máximo, nombre de almacenamiento aleatorio, `original_name` conservado. | be | Pruebas: archivo con extensión falsa rechazado; bytes guardados = bytes recibidos (hash). | Pendiente |
 | W2-03 | Máquina de estados `draft → in_review → approved → published → archived` + rechazo/corrección. | be | Unitarias de transiciones válidas/ inválidas; cada cambio crea revisión y evento de auditoría. | Pendiente |

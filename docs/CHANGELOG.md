@@ -2,6 +2,18 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-15 — Fase 3: plan de nómina (propuesta)
+### Agregado
+- `docs/PLAN_FASE_3.md`: plan del vertical de una nómina (modelo de datos, máquina de estados, contrato HTTP, pantallas, plan de pruebas, tareas por rol y orden, supuestos provisorios, fallos L01-L32 y R-C1 a R-C22). Estado PROPUESTA, sin código.
+- `docs/BACKLOG.md`: W1-05 sumado a la tabla de Fase 3; estados de la Ola 1 actualizados solo donde `docs/RESULTADOS_QA.md` (F2-CLOSE) da respaldo.
+### Decisiones
+- Pendientes de Dalvi, ninguno resuelto: D1-D9 (`docs/PLAN_FASE_3.md` §11). Preguntas abiertas P1-P11.
+### Corregido
+- `docs/STATE.md`: estado de Fase 2 actualizado (cerrada e integrada en `develop`), la pausa anterior queda superada, y pendientes provisorios registrados (L29).
+### Pendiente
+- Marcar Brighter como PROVISORIO en `PLAN_MAESTRO_PORTAL_TRANSPARENCIA_PUERTO_ADELA.md` y `docs/PLAN_FASE_2.md` (L31): no ejecutado.
+- Siguiente paso exacto: Dalvi decide D1-D9; luego `backend-implementer` arranca el núcleo de Fase 3 (tarea 3a de `docs/PLAN_FASE_3.md` §7).
+
 ## [0.2.0] — 2026-12-16 — Cierre de Fase 2 (Base técnica)
 ### Agregado
 - Pruebas de integración adicionales (expiración deslizante de sesión 30 min con `TimeProvider` y filtro `desde`/`hasta` en auditoría): `60/60` en verde contra PostgreSQL 17 real.
