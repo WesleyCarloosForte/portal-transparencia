@@ -197,6 +197,7 @@ Verificación matemática y HTTP real contra el stack local activo (`docker comp
     2. `uta-patip-plan-anticorrupci-n-y-seguimiento-2025-ce4305e3` (`RIMNo46_2025-DESIGNACION-RESP.-OAIF-MPA.pdf`): agregado módulo `ley-5282-2014` (queda en `control-interno-mecip-uta`, `ley-5282-2014`).
   - Conteos finales en el portal local activo: **11** módulos públicos activos/visibles, **132** publicaciones `published` (`0` en otros estados), **374** `publicaciones_archivos` (`0` huérfanos en `archivos`) y **254** `publicaciones_modulos` (`252` + `2` referencias temáticas agregadas).
 
+- **Actualización `F3-VISOR` (2026-12-16):** la causa del rechazo de estos `10` archivos ya está resuelta en código (validadores de `.pptx`, `.mp4` y `.svg`). La carga en el portal local sigue **PENDIENTE**: el portal sigue en `374/384` hasta cargarlos, con sesión del dueño y MFA.
 - **Detalle de los `10` archivos físicos rechazados (`140,865,042` bytes; `POST /api/admin/archivos` -> `400 archivo_invalido`) para decisión al retomar:**
   1. **`.pptx` (`1` archivo, `21,560,541` B):** `archivos/7a3d295a1fd31caa/RENDICION-DE-CUENTA-INVERSIONES-2022.pptx` (`application/vnd.openxmlformats-officedocument.presentationml.presentation`, firma `PK\x03\x04`; rendición de cuentas 2022; la API actual rechaza `.pptx` por extensión no habilitada y firma detectada como `xlsx`).
   2. **`.mp4` (`8` archivos, `video/mp4`, firma `ftypmp42`, entre `663,114` B y `33,754,078` B):**
@@ -209,3 +210,30 @@ Verificación matemática y HTTP real contra el stack local activo (`docker comp
      - `archivos/aef1fbfc22d826ad/VID-20250617-WA0005.mp4` (`4,719,830` B)
      - `archivos/eeddd7e10bc41e05/WhatsApp-Video-2023-11-17-at-19.33.30.mp4` (`663,114` B)
   3. **`.svg` (`1` archivo, `509` B):** `archivos/48d9aee10b504f95/submit-spin.svg` (`image/svg+xml`, spinner UI de `/buzon-de-quejas-y-sugerencias/`).
+
+## F3-VISOR — Visor de documentos y formatos pptx, mp4 y svg
+
+- **Fecha:** 2026-12-16. **Rama:** `feat/fase-3-nomina`; cambios sin commit al cierre de esta anotación.
+- **Alcance:**
+  - Visor modal responsivo para todo documento publicado (ver y descargar). Lectores diferidos: PDF (`pdfjs-dist`), CSV en tabla, imagen y video. Controles solo de icono pequeño, sin texto visible.
+  - `GET .../archivos/{archivoId}/descargar?disposicion=attachment|inline`: por defecto `attachment`; `inline` solo para pdf, png, jpeg, svg, mp4 y csv; Range `206`; `X-Frame-Options: DENY`.
+  - `GET .../csv?pagina&tamano`: 1 a 200, por defecto 50. Celdas de más de 10.000 caracteres se recortan solo en la vista.
+  - Errores CSV: `413 csv_demasiado_grande` (más de 20 MB), `422 csv_demasiadas_columnas` (más de 500), `503 csv_ocupado` con `Retry-After`, `429` por IP.
+  - Formatos nuevos: `.pptx` (OOXML, sin macros; solo descarga, sin librería de vista previa), `.mp4` (ftyp) y `.svg` (sin contenido activo, máx. 5 MB, profundidad 256, 100.000 elementos).
+  - Migración `20261216180000_ArchivosPptxMp4Svg`: solo amplía el CHECK `ck_archivos_tipo_validado`.
+  - Configuración: `VistaCsv:TamanoMaximoBytes` `20971520`, `MaxCaracteresCelda` `10000`, `MaxColumnas` `500`, `ConcurrenciaMaxima` `4`, `ReintentarDespuesSegundos` `2`, `CacheMaxEntradas` `500`; `RateLimit:Csv:PermitLimit` `60`, `VentanaSegundos` `60`.
+  - Dependencias: `pdfjs-dist` 6.5.438 (Apache-2.0); `@napi-rs/canvas` transitiva opcional (MIT).
+- **Comandos y resultado real (Docker, PostgreSQL real, ZIP real):**
+  - Unitarias `181/181`; integración `135/135`; regresión `12/12`; importer `185/185` (`513` .NET en total); Vitest `140/140`; Playwright `17/17` en dos corridas; `trivy` sin licencias prohibidas.
+  - El entorno E2E efímero usa `RateLimit__Login__PermitLimit=60`, porque la suite agotaba el límite de inicios de sesión.
+- **Revisión `F3-VISOR-SEC`** (`security-qa-reviewer` en `sonnet`, por decisión del dueño; `AGENTS.md` §1.1 lo asigna a `opus`: registro pendiente de actualizar): **APROBADO** sin bloqueantes.
+  - I1 (costo de CSV grandes) e I2 (celdas gigantes): corregidos, con regresión permanente.
+  - M1 (escapes CSS en SVG), M2 (profundidad) y M4 (`DENY`): corregidos.
+  - M3: no aplica; `pdfjs-dist` 6.5.438 ya no tiene la opción `isEvalSupported`.
+  - M5 (objetos embebidos y enlaces externos en pptx): riesgo residual.
+  - M6: la ruta `/descargar` no lleva `Permissions-Policy` ni COOP (impacto bajo); HSTS pendiente de definir en producción.
+  - Las correcciones posteriores al dictamen se verificaron con pruebas, sin una segunda revisión.
+- **Entorno local:** api y web reconstruidos; `374` archivos y `132` publicaciones conservados; respaldo de la base en `archivo-local/respaldos/` (no incluye los archivos físicos).
+- **Conciliación:** en pruebas automáticas la subida acepta `384/384`; en el portal local siguen `374/384`. La carga de los `10` está **PENDIENTE** del inicio de sesión del dueño con MFA.
+- **No comprobado:** Safari, Firefox, celular físico y reproducción de un MP4 real en navegador. PDF con imágenes JBIG2 o JPEG 2000 podrían no verse (los `196` PDF actuales no muestran esos filtros en una búsqueda de texto). El modal no está en administración: faltan sus endpoints.
+- **Siguiente paso exacto:** ver `docs/STATE.md` ("Cómo retomar").

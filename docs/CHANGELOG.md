@@ -2,6 +2,23 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-16 — F3-VISOR: visor de documentos y formatos pptx, mp4 y svg (sin commit; carga de 10 archivos PENDIENTE)
+### Agregado
+- Visor modal responsivo en `web/src/app/shared/visor/` (lectores diferidos PDF, CSV en tabla, imagen y video) y controles de icono en `web/src/app/shared/ui/` (`boton-icono`, `iconos-visor`). Dependencias: `pdfjs-dist` 6.5.438 (Apache-2.0) y `@napi-rs/canvas` transitiva opcional (MIT).
+- Endpoints públicos: `GET /api/publico/publicaciones/{pubId}/archivos/{archivoId}/descargar?disposicion=attachment|inline` (Range 206, `X-Frame-Options: DENY`) y `GET .../csv?pagina&tamano` (1 a 200; por defecto 50).
+- Validadores de `.pptx` (OOXML, sin macros), `.mp4` (ftyp) y `.svg` (sin contenido activo, máx. 5 MB, profundidad 256, 100.000 elementos).
+### Cambiado
+- Migración `20261216180000_ArchivosPptxMp4Svg`: solo amplía el CHECK `ck_archivos_tipo_validado`.
+- Configuración `VistaCsv` (20 MB, 10.000 caracteres por celda, 500 columnas, concurrencia 4, caché 500) y `RateLimit:Csv` (60 por 60 s).
+### Corregido
+- Revisión `F3-VISOR-SEC`: costo de CSV grandes (I1) y celdas gigantes (I2), con regresión permanente; escapes CSS en SVG (M1), profundidad (M2) y `X-Frame-Options: DENY` (M4).
+### Verificado
+- Unitarias `181/181`, integración `135/135`, regresión `12/12`, importer `185/185`, Vitest `140/140`, Playwright `17/17` en dos corridas, `trivy` sin licencias prohibidas. Detalle en `docs/RESULTADOS_QA.md` (`F3-VISOR`).
+### Decisiones
+- **D11 (2026-12-16):** visor y formatos según decisión de Dalvi (`docs/STATE.md`, "Decisiones de Dalvi — Fase 3").
+### Pendiente
+- Siguiente paso exacto: ver `docs/STATE.md` ("Cómo retomar").
+
 ## [Unreleased] — 2026-12-16 — Cierre de Fase 3 (PAUSADA POR DALVI ANTES DEL MERGE; portal local activo 374/384)
 ### Agregado
 - Ciclo de vida estable del `ILoggerFactory` de Paramore.Brighter (`LoggerFactoryBrighterEstable`, `LoggerEstableBrighter`, `CicloVidaLoggerBrighter`, `ProveedorServiciosBrighter`) en `SeguridadServiceCollectionExtensions.cs` y prueba de regresión permanente `BrighterInstanciasMultiplesRegressionTests.cs`.
