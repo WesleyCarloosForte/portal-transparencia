@@ -132,9 +132,10 @@ describe('PublicacionFormPage', () => {
     expect(r.request.body).toEqual({ versionEsperada: 12 });
   });
 
-  it('un archivo mayor de 25 MB se rechaza antes de subir', () => {
+  it('un archivo mayor de 200 MB se rechaza antes de subir', () => {
     const { fixture, http } = preparar(TODOS);
-    const grande = new File([new ArrayBuffer(26 * 1024 * 1024)], 'grande.pdf');
+    const grande = new File(['x'], 'grande.pdf');
+    Object.defineProperty(grande, 'size', { value: 201 * 1024 * 1024 });
     const input = html(fixture).querySelector<HTMLInputElement>('#s-archivo')!;
     Object.defineProperty(input, 'files', { value: [grande] });
     input.dispatchEvent(new Event('change'));
@@ -142,6 +143,91 @@ describe('PublicacionFormPage', () => {
     Array.from(html(fixture).querySelectorAll('button')).find((b) => b.textContent?.includes('Subir archivo'))!.click();
     fixture.detectChanges();
     http.expectNone('/api/admin/archivos');
-    expect(html(fixture).querySelector('#error-publicacion')?.textContent).toContain('25 MB');
+    expect(html(fixture).querySelector('#error-publicacion')?.textContent).toContain('200 MB');
+  });
+
+  it('si subir CSV falla con codificacion_no_confirmada preselecciona windows-1252, muestra confirmacion y permite reintentar', () => {
+    const { fixture, http } = preparar(TODOS);
+    const csv = new File(['nombre;cargo\nJosé;Intendente'], 'nomina.csv', { type: 'text/csv' });
+    const input = html(fixture).querySelector<HTMLInputElement>('#s-archivo')!;
+    Object.defineProperty(input, 'files', { value: [csv] });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const btnSubir = () => Array.from(html(fixture).querySelectorAll('button')).find((b) => b.textContent?.includes('Subir archivo'))!;
+    btnSubir().click();
+
+    const r1 = http.expectOne('/api/admin/archivos');
+    const fd1 = r1.request.body as FormData;
+    expect(fd1.has('codificacion')).toBe(false);
+    expect(fd1.has('confirmarCodificacion')).toBe(false);
+    r1.flush({ status: 400, codigo: 'codificacion_no_confirmada', detail: 'Confirme Windows-1252.' }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+
+    expect(html(fixture).querySelector('#error-publicacion')?.textContent).toContain('Windows-1252');
+    expect((html(fixture).querySelector('#s-cod') as HTMLSelectElement).value).toBe('windows-1252');
+    const chk = html(fixture).querySelector<HTMLInputElement>('#s-conf')!;
+    expect(chk).not.toBeNull();
+    expect(chk.checked).toBe(false);
+
+    chk.checked = true;
+    chk.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    btnSubir().click();
+
+    const r2 = http.expectOne('/api/admin/archivos');
+    const fd2 = r2.request.body as FormData;
+    expect(fd2.get('codificacion')).toBe('windows-1252');
+    expect(fd2.get('confirmarCodificacion')).toBe('true');
+    r2.flush({
+      id: 'a-win',
+      sha256: 'abc',
+      nombreOriginal: 'nomina.csv',
+      mimeType: 'text/csv',
+      tipoValidado: 'csv',
+      tamanoBytes: 32,
+      codificacion: 'windows-1252',
+      scanStatus: 'no_escaneado',
+      creadoEnUtc: '2026-01-01T00:00:00Z',
+    });
+    http.expectOne('/api/admin/archivos/a-win/vista-previa').flush({
+      codificacion: 'windows-1252',
+      separador: ';',
+      encabezado: ['nombre', 'cargo'],
+      filas: [['José', 'Intendente']],
+      advertenciaFormulas: false,
+      celdasConFormula: 0,
+    });
+    fixture.detectChanges();
+
+    expect(html(fixture).querySelector('#rev-a-win')).not.toBeNull();
+  });
+
+  it('409 version_desactualizada muestra mensaje especifico y recargarConservando actualiza token y estado sin perder lo escrito', () => {
+    const { fixture, http } = preparar(TODOS, 'p-1');
+    http.expectOne('/api/admin/publicaciones/p-1').flush(detallePrueba({ tokenConcurrencia: 5, estado: 'draft' }));
+    fixture.detectChanges();
+
+    escribir(fixture, 'p-titulo', 'Nómina actualizada local');
+    escribir(fixture, 'p-resumen', 'Resumen escrito por el usuario');
+    (html(fixture).querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+
+    const put1 = http.expectOne((x) => x.method === 'PUT');
+    expect(put1.request.body.versionEsperada).toBe(5);
+    put1.flush({ status: 409, codigo: 'version_desactualizada' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+
+    expect(html(fixture).querySelector('#error-publicacion')?.textContent).toContain('Recargue la versión vigente sin perder lo que escribió');
+
+    (html(fixture).querySelector('#error-publicacion button') as HTMLButtonElement).click();
+    http.expectOne('/api/admin/publicaciones/p-1').flush(
+      detallePrueba({ tokenConcurrencia: 11, estado: 'in_review', titulo: 'Título remoto', resumen: 'Resumen remoto' }),
+    );
+    fixture.detectChanges();
+
+    expect((html(fixture).querySelector('#p-titulo') as HTMLInputElement).value).toBe('Nómina actualizada local');
+    expect((html(fixture).querySelector('#p-resumen') as HTMLTextAreaElement).value).toBe('Resumen escrito por el usuario');
+    expect(html(fixture).textContent).toContain('En revisión');
+    expect((html(fixture).querySelector('#p-titulo') as HTMLInputElement).disabled).toBe(true);
   });
 });

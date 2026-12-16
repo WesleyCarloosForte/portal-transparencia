@@ -46,8 +46,10 @@ import { ModulosAdminService } from './modulos-admin.service';
                   <td>{{ !m.activo ? 'Archivado' : m.visible ? 'Visible' : 'Oculto' }}</td>
                   <td>
                     @if (puedeEscribir() && m.activo) {
-                      <button type="button" class="btn btn-secundario" (click)="editar(m)" [attr.aria-label]="'Editar ' + m.nombre">Editar</button>
-                      <button type="button" class="btn btn-secundario" (click)="pedirArchivar(m)" [attr.aria-label]="'Archivar ' + m.nombre">Archivar</button>
+                      <div class="acciones acciones-compactas">
+                        <button type="button" class="btn btn-secundario" (click)="editar(m)" [attr.aria-label]="'Editar ' + m.nombre">Editar</button>
+                        <button type="button" class="btn btn-secundario" (click)="pedirArchivar(m)" [attr.aria-label]="'Archivar ' + m.nombre">Archivar</button>
+                      </div>
                     }
                   </td>
                 </tr>
@@ -62,8 +64,10 @@ import { ModulosAdminService } from './modulos-admin.service';
       <section class="confirmacion" role="alertdialog" aria-labelledby="t-conf" aria-describedby="d-conf">
         <h2 id="t-conf">¿Archivar el módulo "{{ m.nombre }}"?</h2>
         <p id="d-conf">El módulo deja de mostrarse. No se borra ningún dato.</p>
-        <button type="button" class="btn btn-primario" (click)="archivar(m)" [disabled]="guardando()">Sí, archivar</button>
-        <button type="button" class="btn btn-secundario" (click)="porArchivar.set(null)">Cancelar</button>
+        <div class="acciones acciones-compactas">
+          <button type="button" class="btn btn-primario" (click)="archivar(m)" [disabled]="guardando()">Sí, archivar</button>
+          <button type="button" class="btn btn-secundario" (click)="porArchivar.set(null)">Cancelar</button>
+        </div>
       </section>
     }
 
@@ -78,9 +82,9 @@ import { ModulosAdminService } from './modulos-admin.service';
           </div>
           <div class="campo">
             <label for="m-slug">Identificador en la dirección web</label>
-            <input id="m-slug" type="text" formControlName="slug" autocomplete="off" aria-describedby="m-slug-ayuda" [attr.aria-invalid]="invalido('slug')" />
+            <input id="m-slug" type="text" formControlName="slug" autocomplete="off" [attr.aria-describedby]="invalido('slug') ? 'm-slug-ayuda m-slug-error' : 'm-slug-ayuda'" [attr.aria-invalid]="invalido('slug')" />
             <p class="ayuda" id="m-slug-ayuda">Solo minúsculas, números y guiones. Si lo deja vacío se genera desde el nombre.</p>
-            @if (invalido('slug')) { <p class="error-campo">Use solo minúsculas, números y guiones.</p> }
+            @if (invalido('slug')) { <p class="error-campo" id="m-slug-error">Use solo minúsculas, números y guiones.</p> }
           </div>
           <div class="campo">
             <label for="m-desc">Descripción (opcional)</label>
@@ -101,8 +105,10 @@ import { ModulosAdminService } from './modulos-admin.service';
             <input id="m-visible" type="checkbox" formControlName="visible" />
             <label for="m-visible">Visible en el portal</label>
           </div>
-          <button type="submit" class="btn btn-primario" [disabled]="guardando()">{{ guardando() ? 'Guardando...' : editando() ? 'Guardar cambios' : 'Crear módulo' }}</button>
-          @if (editando()) { <button type="button" class="btn btn-secundario" (click)="cancelarEdicion()">Cancelar edición</button> }
+          <div class="acciones acciones-compactas">
+            <button type="submit" class="btn btn-primario" [disabled]="guardando()">{{ guardando() ? 'Guardando...' : editando() ? 'Guardar cambios' : 'Crear módulo' }}</button>
+            @if (editando()) { <button type="button" class="btn btn-secundario" (click)="cancelarEdicion()">Cancelar edición</button> }
+          </div>
         </form>
       </section>
     }
@@ -157,7 +163,12 @@ export class ModulosPage implements OnInit {
     this.cargando.set(true);
     this.limpiarAvisos();
     this.servicio.listar(this.inactivos()).subscribe({
-      next: (m) => { this.modulos.set([...m].sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'))); this.cargando.set(false); },
+      next: (m) => {
+        this.modulos.set([...m].sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es')));
+        // Si estaba editando, refresca tokenConcurrencia manteniendo los cambios escritos en el formulario.
+        this.editando.update((ed) => (ed ? (m.find((x) => x.id === ed.id) ?? ed) : null));
+        this.cargando.set(false);
+      },
       error: (e) => { this.cargando.set(false); this.fallo(e); },
     });
   }

@@ -6,8 +6,8 @@ import { ArchivoSubido } from '../../../shared/models/archivo-subido';
 import { VistaPreviaCsv } from '../../../shared/models/vista-previa-csv';
 import { ProgresoSubida } from './progreso-subida';
 
-/** Tope de la carga: el mismo valor que la API y nginx (docs/PLAN_FASE_3.md, 1.3). */
-export const TOPE_BYTES = 25 * 1024 * 1024;
+/** Tope de la carga: 200 MB, el mismo valor por defecto que la API y nginx (D10). */
+export const TOPE_BYTES = 200 * 1024 * 1024;
 
 export interface OpcionesSubida {
   /** `windows-1252` solo con confirmación explícita. */

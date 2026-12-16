@@ -79,7 +79,7 @@ describe('interceptores HTTP', () => {
   it('409, 413, 429 y 400 tienen mensajes claros', () => {
     const casos: [number, unknown, string][] = [
       [409, null, 'Alguien modificó'],
-      [413, null, '25 MB'],
+      [413, null, '200 MB'],
       [429, null, 'Demasiados'],
       [400, { title: 'Bad Request' }, 'no son válidos'],
     ];

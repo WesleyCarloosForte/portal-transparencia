@@ -148,7 +148,7 @@
         <div class="subida" [formGroup]="subida">
           <h3>Agregar archivo</h3>
           <div class="campo">
-            <label for="s-archivo">Archivo (PDF, CSV, XLS, XLSX, PNG o JPG; máximo 25 MB)</label>
+            <label for="s-archivo">Archivo (PDF, CSV, XLS, XLSX, PNG o JPG; máximo 200 MB)</label>
             <input id="s-archivo" type="file" [accept]="extensionesAceptadas" (change)="elegirArchivo($event)" [disabled]="subiendo()" />
           </div>
           @if (esCsvElegido()) {
@@ -203,6 +203,8 @@
       <div class="campo">
         <label for="p-motivo">Motivo del rechazo (opcional)</label>
         <input id="p-motivo" type="text" formControlName="motivo" />
+      </div>
+      <div class="acciones">
         <button type="button" class="btn btn-secundario" (click)="transicion('rechazar', 'Ficha rechazada.')" [disabled]="ocupado()">Rechazar</button>
       </div>
     }
@@ -212,8 +214,10 @@
     <section class="confirmacion" role="alertdialog" aria-labelledby="t-retiro" aria-describedby="d-retiro">
       <h2 id="t-retiro">¿Retirar esta publicación?</h2>
       <p id="d-retiro">Dejará de poder descargarse y el sitio público mostrará un aviso de que fue retirada. No se puede deshacer.</p>
-      <button type="button" class="btn btn-peligro" (click)="transicion('archivar', 'La publicación fue retirada.')" [disabled]="ocupado()">Sí, retirar</button>
-      <button type="button" class="btn btn-secundario" (click)="cancelarRetiro()">Cancelar</button>
+      <div class="acciones acciones-compactas">
+        <button type="button" class="btn btn-peligro" (click)="transicion('archivar', 'La publicación fue retirada.')" [disabled]="ocupado()">Sí, retirar</button>
+        <button type="button" class="btn btn-secundario" (click)="cancelarRetiro()">Cancelar</button>
+      </div>
     </section>
   }
 

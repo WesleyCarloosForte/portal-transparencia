@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
-import { mensajeDeError } from '../../../core/http/mensaje-de-error';
+import { codigoDeError, mensajeDeError } from '../../../core/http/mensaje-de-error';
 import { etiquetaEstado } from '../../../shared/models/estado-publicacion';
 import { Modulo } from '../../../shared/models/modulo';
 import { PublicacionDetalle } from '../../../shared/models/publicacion-detalle';
@@ -139,12 +139,17 @@ export class PublicacionFormPage implements OnInit {
     const id = this.id();
     if (!id) return;
     this.limpiarAvisos();
+    this.ocupado.set(true);
     this.servicio.obtener(id).subscribe({
       next: (d) => {
+        this.ocupado.set(false);
         this.aplicarDetalle(d, false);
         this.mensaje.set('Se actualizó la ficha con la versión vigente. Lo que escribió sigue en el formulario: revíselo y guarde de nuevo.');
       },
-      error: (e) => this.fallo(e),
+      error: (e) => {
+        this.ocupado.set(false);
+        this.fallo(e);
+      },
     });
   }
 
@@ -187,6 +192,7 @@ export class PublicacionFormPage implements OnInit {
     const f = (ev.target as HTMLInputElement).files?.[0] ?? null;
     this.archivoElegido.set(f);
     this.error.set(null);
+    this.subida.reset({ codificacion: '', confirmarWin: false });
   }
 
   protected esCsvElegido(): boolean {
@@ -198,7 +204,7 @@ export class PublicacionFormPage implements OnInit {
     if (!f) { this.fallo(null, 'Elija un archivo para subir.'); return; }
     const ext = f.name.split('.').pop()?.toLowerCase() ?? '';
     if (!EXTENSIONES.includes(ext)) { this.fallo(null, 'Tipo de archivo no permitido. Se aceptan PDF, CSV, XLS, XLSX, PNG y JPG.'); return; }
-    if (f.size > TOPE_BYTES) { this.fallo(null, 'El archivo supera el máximo de 25 MB.'); return; }
+    if (f.size > TOPE_BYTES) { this.fallo(null, 'El archivo supera el máximo de 200 MB.'); return; }
     const win = this.subida.getRawValue().codificacion === 'windows-1252' && ext === 'csv';
     if (win && !this.subida.getRawValue().confirmarWin) { this.fallo(null, 'Confirme que el archivo está en Windows-1252 para poder subirlo.'); return; }
     this.limpiarAvisos();
@@ -219,7 +225,14 @@ export class PublicacionFormPage implements OnInit {
           this.mensaje.set(`Archivo "${a.nombreOriginal}" subido.`);
           if (a.tipoValidado === 'csv') this.verVistaPrevia(a.id);
         },
-        error: (e) => { this.subiendo.set(false); this.progresoSubida.set(null); this.fallo(e); },
+        error: (e) => {
+          this.subiendo.set(false);
+          this.progresoSubida.set(null);
+          if (codigoDeError(e) === 'codificacion_no_confirmada') {
+            this.subida.patchValue({ codificacion: 'windows-1252', confirmarWin: false });
+          }
+          this.fallo(e);
+        },
       });
   }
 

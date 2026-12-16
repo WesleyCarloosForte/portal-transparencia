@@ -4,5 +4,7 @@ export interface ProblemDetails {
   title?: string;
   status?: number;
   detail?: string;
+  codigo?: string;
+  extensions?: Record<string, unknown>;
   errors?: Record<string, string[]>;
 }
