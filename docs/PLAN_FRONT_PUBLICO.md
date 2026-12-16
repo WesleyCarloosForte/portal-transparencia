@@ -1,6 +1,16 @@
 # Plan de conversión del front público
 
-**Estado:** PROPUESTO (2026-12-16), sin implementar. No se toca código hasta que Dalvi lo apruebe.
+**Estado:** PAUSADO (2026-12-16) por pedido de Dalvi, en la rama `feat/front-publico`. Plan aprobado para ejecución por etapas.
+
+**Avance al corte:**
+- Hecho y guardado: E0; E1 base visual (`75798f0`); E2 orden por período, filtros y archivos en la API (`12359bd`, migración `PublicacionesOrdenPeriodo`, 87 pruebas relacionadas más 2 de migración; la regresión falla con el orden viejo y pasa con el nuevo); E3 portada y E5 noticias (`e13df8c`, 36 specs).
+- Portal local `http://localhost:4202` corre hasta `e13df8c`, con 136 publicaciones. Respaldo previo: `archivo-local/respaldos/transparencia-puerto-adela_dev-20261216-110130.dump`.
+- A medias, sin verificar: E4 Transparencia (escritos `/transparencia`, filtros, lista por año y visores desde la lista). Falta: ficha (migas, parámetro "desde", secciones; sigue "Volver a Nóminas"), specs nuevos, reescribir `listado-publico-page.spec.ts` (va a fallar), correr specs de `agrupar-publicaciones` y `tipo-documento`, build limpio con `npm ci` (`web/node_modules` no trae `pdfjs-dist`; el único intento falló por eso), revisión en pantalla a 1280 y 360 px, y un parámetro en la API para que las noticias no se mezclen con los documentos en `/transparencia`.
+- A medias, sin verificar: E6 API de textos institucionales (`ContenidoInstitucional`, siembra, `GET /api/publico/contenidos`, panel con permisos `contenidos.leer` y `contenidos.escribir`). El agente se detuvo a mitad, sin informe. Archivos existentes: `src/TransparenciaPuertoAdela.Contracts/Contenidos/`, `src/TransparenciaPuertoAdela.Domain/Contenidos/`, `src/TransparenciaPuertoAdela.Domain/Casos/` (`CrearContenidoHandler`, `ActualizarContenidoHandler`, `CambiarVisibilidadContenidoHandler`, `ContenidoMapeo`), `src/TransparenciaPuertoAdela.Persistence/Contenidos/ContenidoRepositorio.cs`, `src/TransparenciaPuertoAdela.Persistence/Siembra/SembradorContenidos.cs`, `src/TransparenciaPuertoAdela.Api/Endpoints/AdminContenidosEndpoints.cs`. No se afirma que compile. **Advertencia:** no reconstruir la API local hasta verificar build y que la migración, el modelo y el snapshot coincidan, porque las migraciones se aplican solas al arrancar.
+- Sin empezar: páginas `/servicios`, `/autoridades`, `/ciudad` y `/contacto` (hoy dan 404 desde el menú; `/transparencia` también en el portal local), panel de textos, E7 (en espera) y E8 (pruebas completas, revisión de seguridad con sonnet, actualizar `tests/e2e/fase3-nomina.spec.ts` porque el buscador de portada ahora va a `/transparencia`).
+- Pendiente de Dalvi: autorizar el escudo (existe la publicación de 2019 "Logo aprobado por la Junta Municipal"); dirección, correo, teléfono y horario (no están en el archivo). Letra: quedó la del sistema por licencias.
+
+**Próximo paso exacto:** 1) sonnet verifica build y migración de E6 y la termina; 2) sonnet termina E4; 3) páginas de E6; 4) E8. Integrar a `develop` solo con permiso de Dalvi. Frase para retomar: "seguí con el front".
 
 **Referencia visual:** prototipo https://puerto-adela-prototipo.zany-newt-3072.chatgpt.site/ (referencia de diseño y estructura; no se copia su código).
 

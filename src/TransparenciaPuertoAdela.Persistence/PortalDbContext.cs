@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using TransparenciaPuertoAdela.Domain.Archivos;
 using TransparenciaPuertoAdela.Domain.Auditoria;
+using TransparenciaPuertoAdela.Domain.Contenidos;
 using TransparenciaPuertoAdela.Domain.Modulos;
 using TransparenciaPuertoAdela.Domain.Publicaciones;
 using TransparenciaPuertoAdela.Persistence.Funciones;
@@ -19,6 +20,8 @@ public sealed partial class PortalDbContext(DbContextOptions<PortalDbContext> op
     public DbSet<AuditoriaEvento> AuditoriaEventos => Set<AuditoriaEvento>();
 
     public DbSet<Modulo> Modulos => Set<Modulo>();
+
+    public DbSet<ContenidoInstitucional> ContenidosInstitucionales => Set<ContenidoInstitucional>();
 
     public DbSet<Archivo> Archivos => Set<Archivo>();
 

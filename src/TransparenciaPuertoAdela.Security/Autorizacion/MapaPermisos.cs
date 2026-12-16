@@ -26,6 +26,7 @@ public static class MapaPermisos
             [Roles.AdministradorInstitucional] = new HashSet<string>
             {
                 Permisos.ModulesRead, Permisos.ModulesWrite,
+                Permisos.ContenidosRead, Permisos.ContenidosWrite,
                 Permisos.PublicationsRead, Permisos.PublicationsWrite,
                 Permisos.ImportsRead, Permisos.ImportsWrite, Permisos.ImportsApprove,
                 Permisos.AuditView, Permisos.UsersManage,
@@ -33,17 +34,18 @@ public static class MapaPermisos
             [Roles.EditorPublicador] = new HashSet<string>
             {
                 Permisos.ModulesRead, Permisos.ModulesWrite,
+                Permisos.ContenidosRead, Permisos.ContenidosWrite,
                 Permisos.PublicationsRead, Permisos.PublicationsWrite,
                 Permisos.ImportsRead, Permisos.ImportsWrite,
             },
             [Roles.ResponsableArea] = new HashSet<string>
             {
-                Permisos.ModulesRead,
+                Permisos.ModulesRead, Permisos.ContenidosRead,
                 Permisos.PublicationsRead, Permisos.PublicationsWrite,
             },
             [Roles.AuditorUta] = new HashSet<string>
             {
-                Permisos.ModulesRead, Permisos.PublicationsRead, Permisos.ImportsRead,
+                Permisos.ModulesRead, Permisos.ContenidosRead, Permisos.PublicationsRead, Permisos.ImportsRead,
                 Permisos.AuditView,
             },
         });

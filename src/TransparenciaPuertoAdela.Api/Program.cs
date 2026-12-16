@@ -149,6 +149,8 @@ if (builder.Configuration.GetValue("Inicio:AplicarMigraciones", true))
     {
         await SembradorModulos.EjecutarAsync(scope.ServiceProvider.GetRequiredService<PortalDbContext>(),
             scope.ServiceProvider.GetRequiredService<TimeProvider>());
+        await SembradorContenidos.EjecutarAsync(scope.ServiceProvider.GetRequiredService<PortalDbContext>(),
+            scope.ServiceProvider.GetRequiredService<TimeProvider>());
     }
 }
 
@@ -185,6 +187,7 @@ api.MapAuth();
 api.MapAdminUsuarios();
 api.MapAuditoria();
 api.MapAdminModulos();
+api.MapAdminContenidos();
 api.MapAdminArchivos();
 api.MapAdminPublicaciones();
 api.MapPublico();

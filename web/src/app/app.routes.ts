@@ -76,6 +76,12 @@ export const routes: Routes = [
     // La sección de noticias vive en /noticias; debe ir antes de transparencia/:slug.
     { path: 'transparencia/noticias-y-actividades', pathMatch: 'full', redirectTo: 'noticias' },
     {
+      path: 'transparencia',
+      pathMatch: 'full',
+      title: `Transparencia - ${TITULO}`,
+      loadComponent: () => import('./features/publico/listado-publico-page').then((m) => m.ListadoPublicoPage),
+    },
+    {
       path: 'transparencia/:slug',
       title: `Transparencia - ${TITULO}`,
       loadComponent: () => import('./features/publico/listado-publico-page').then((m) => m.ListadoPublicoPage),

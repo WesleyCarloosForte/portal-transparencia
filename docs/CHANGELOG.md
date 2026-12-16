@@ -2,6 +2,19 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-16 — FRONT-PAUSA: front público pausado y documentado (feat/front-publico, sin verificar)
+### Agregado
+- Estado de avance del front público en `docs/PLAN_FRONT_PUBLICO.md` y `docs/STATE.md`: pausa por pedido de Dalvi.
+### Hecho y guardado
+- E0; E1 base visual (`75798f0`); E2 orden por período, filtros y archivos en la API (`12359bd`, migración `PublicacionesOrdenPeriodo`, 87 pruebas relacionadas más 2 de migración; regresión verificada con el orden viejo y el nuevo); E3 portada y E5 noticias (`e13df8c`, 36 specs).
+### Sin verificar (a medias)
+- E4 Transparencia: falta ficha, specs nuevos, reescribir `listado-publico-page.spec.ts`, build limpio con `npm ci` (falta `pdfjs-dist`), revisión 1280 y 360 px, y parámetro en la API para separar noticias de documentos.
+- E6 API de textos institucionales: agente detenido sin informe; no se afirma que compile. Migración, modelo y snapshot sin verificar.
+### Pendiente
+- Sin empezar: `/servicios`, `/autoridades`, `/ciudad`, `/contacto`, panel de textos, E7 (en espera) y E8.
+- Pendiente de Dalvi: escudo y datos de contacto.
+- Siguiente paso exacto: sonnet verifica build y migración de E6; luego termina E4; luego páginas E6; luego E8. Frase para retomar: "seguí con el front".
+
 ## [Unreleased] — 2026-12-16 — F3-MERGE: Fase 3 integrada a develop y corrección de run-e2e.sh
 ### Cambiado
 - `tests/e2e/run-e2e.sh`: fuerza `MFA_OBLIGATORIO=true` tras cargar el `.env` local (el stack efímero debe exigir MFA) y `--down` ya no falla sin `POSTGRES_PASSWORD`.

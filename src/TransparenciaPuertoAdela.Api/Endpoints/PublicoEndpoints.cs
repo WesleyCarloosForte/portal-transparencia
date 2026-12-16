@@ -3,6 +3,7 @@ using TransparenciaPuertoAdela.Api.Infraestructura;
 using TransparenciaPuertoAdela.Domain.Archivos;
 using TransparenciaPuertoAdela.Domain.Archivos.Csv;
 using TransparenciaPuertoAdela.Domain.Casos;
+using TransparenciaPuertoAdela.Domain.Contenidos;
 using TransparenciaPuertoAdela.Domain.Modulos;
 using TransparenciaPuertoAdela.Domain.Publicaciones;
 
@@ -25,6 +26,16 @@ public static class PublicoEndpoints
             await repo.ObtenerPublicoPorSlugAsync(slug, ct) is { } m
                 ? Results.Ok(ModuloMapeo.ADtoPublico(m))
                 : Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado"));
+
+        g.MapGet("/contenidos", async (IContenidoRepositorio repo, CancellationToken ct, string? grupo = null) =>
+        {
+            if (grupo is not null && !GruposContenido.EsValido(grupo))
+            {
+                return Respuestas.Problema(StatusCodes.Status400BadRequest, "Grupo invalido");
+            }
+
+            return Results.Ok((await repo.ListarPublicosAsync(grupo, ct)).Select(ContenidoMapeo.ADtoPublico).ToList());
+        });
 
         g.MapGet("/publicaciones", async (IPublicacionRepositorio repo, CancellationToken ct,
             int pagina = 1, int tamano = 20, string? moduloSlug = null, string? tipoDocumento = null,

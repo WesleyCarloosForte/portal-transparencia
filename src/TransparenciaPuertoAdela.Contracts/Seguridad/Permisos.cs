@@ -5,6 +5,8 @@ public static class Permisos
 {
     public const string ModulesRead = "modules.read";
     public const string ModulesWrite = "modules.write";
+    public const string ContenidosRead = "contenidos.leer";
+    public const string ContenidosWrite = "contenidos.escribir";
     public const string PublicationsRead = "publications.read";
     public const string PublicationsWrite = "publications.write";
     public const string PublicationsApprove = "publications.approve";
@@ -19,6 +21,7 @@ public static class Permisos
     public static readonly IReadOnlyList<string> Todos =
     [
         ModulesRead, ModulesWrite,
+        ContenidosRead, ContenidosWrite,
         PublicationsRead, PublicationsWrite, PublicationsApprove, PublicationsPublish, PublicationsRetire,
         ImportsRead, ImportsWrite, ImportsApprove,
         AuditView, UsersManage,
