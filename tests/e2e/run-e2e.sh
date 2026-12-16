@@ -12,6 +12,8 @@ COMPOSE_ARGS=(
 )
 
 if [[ "${1:-}" == "--down" ]]; then
+  # compose exige POSTGRES_PASSWORD para interpolar; el valor no importa al bajar.
+  export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-down-placeholder}"
   docker compose "${COMPOSE_ARGS[@]}" down -v
   rm -f "$EPHEMERAL_ENV" "$SCRIPT_DIR"/.admin-totp*
   exit 0
@@ -56,6 +58,8 @@ ADMIN_EMAIL=${ADMIN_EMAIL}
 ADMIN_PASSWORD=${ADMIN_PASSWORD}
 EOF
 
+# El stack efimero debe exigir MFA aunque el .env local lo desactive.
+export MFA_OBLIGATORIO=true
 export POSTGRES_PASSWORD ADMIN_EMAIL ADMIN_PASSWORD
 export ASPNETCORE_ENVIRONMENT="${ASPNETCORE_ENVIRONMENT:-Development}"
 
