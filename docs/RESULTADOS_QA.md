@@ -237,3 +237,18 @@ Verificación matemática y HTTP real contra el stack local activo (`docker comp
 - **Conciliación:** en pruebas automáticas la subida acepta `384/384`; en el portal local siguen `374/384`. La carga de los `10` está **PENDIENTE** del inicio de sesión del dueño con MFA.
 - **No comprobado:** Safari, Firefox, celular físico y reproducción de un MP4 real en navegador. PDF con imágenes JBIG2 o JPEG 2000 podrían no verse (los `196` PDF actuales no muestran esos filtros en una búsqueda de texto). El modal no está en administración: faltan sus endpoints.
 - **Siguiente paso exacto:** ver `docs/STATE.md` ("Cómo retomar").
+
+## F3-CIERRE — Cierre de Fase 3: carga de 10 archivos y opción MFA local
+
+- **Fecha:** 2026-12-16. **Rama:** `feat/fase-3-nomina`. Sin merge a `develop` ni PR; pendiente de autorización expresa de Dalvi.
+- **Carga de los 10 archivos pendientes (portal local, no producción):** `374/384` a `384/384` archivos y `132` a `136` publicaciones publicadas, sin borradores, duplicados ni huérfanos.
+  - `1` pptx (`RENDICION-DE-CUENTA-INVERSIONES-2022.pptx`) en la ficha existente de rendición de cuentas 2022.
+  - `4` mp4 en la ficha del 7.º aniversario; `1` mp4 en la de SENEPA; `3` mp4 sin página de origen; `1` svg (`submit-spin.svg`) en `4` fichas nuevas del módulo `noticias-y-actividades`, sin fecha ni año.
+  - SHA-256 de los `10` idéntico al original, comprobado por la ruta pública.
+  - Verificado en el navegador integrado (Chromium de la app): video H.264 real, SVG, aviso y descarga del PPTX, un CSV y un PDF reales.
+- **Opción `Seguridad:MfaObligatorio`** (compose `MFA_OBLIGATORIO`, por defecto `true`): `false` solo en el `.env` local ignorado por git. Con `false` se avisa en el log y la auditoría registra `sin_mfa`; al volver a `true`, las sesiones sin MFA pierden acceso administrativo. Los secretos MFA no se tocaron.
+  - Pruebas: unitarias `181/181`, integración `139/139` (incluye `MfaOpcionalTests.cs`), regresión `12/12`.
+  - **No pasó por revisión de seguridad independiente.** Excepción a la regla 8 de `CLAUDE.md`, limitada al entorno local y decidida por Dalvi.
+- **Riesgo pendiente:** no hay respaldo automático conjunto de la base y del volumen `portal_archivos`; los respaldos hechos cubren solo la base.
+- **Totales de cierre de la ola:** `.NET` `517/517` (unitarias `181`, integración `139`, regresión `12`, importer `185`), Vitest `140/140`, Playwright `17/17` en dos corridas.
+- **Siguiente paso exacto:** merge `--no-ff` a `develop` y `git push origin develop`, solo con autorización expresa de Dalvi.

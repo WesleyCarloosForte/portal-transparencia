@@ -2,7 +2,21 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
-## [Unreleased] — 2026-12-16 — F3-VISOR: visor de documentos y formatos pptx, mp4 y svg (sin commit; carga de 10 archivos PENDIENTE)
+## [Unreleased] — 2026-12-16 — F3-CIERRE: cierre de Fase 3 con los 384 archivos publicados en el portal local (pendiente merge a develop)
+### Agregado
+- Opción `Seguridad:MfaObligatorio` (compose: `MFA_OBLIGATORIO`, por defecto `true`; `.env.example` documentado). Con `false` (solo entorno local) el login termina con usuario y contraseña, el log avisa y la auditoría registra `sin_mfa`. Claim `sesion_sin_mfa` y prueba `MfaOpcionalTests.cs`.
+### Cambiado
+- Al volver a `MfaObligatorio=true`, las sesiones iniciadas sin MFA dejan de tener acceso administrativo. No se modifican `two_factor_enabled` ni los secretos MFA.
+- Excepción a la regla 8 de `CLAUDE.md`, limitada al entorno local y decidida expresamente por Dalvi. **No pasó por revisión de seguridad independiente.**
+### Verificado
+- Unitarias `181/181`, integración `139/139`, regresión `12/12`, importer `185/185` (`.NET` `517` en total), Vitest `140/140`, Playwright `17/17` en dos corridas.
+### Datos
+- Carga de los 10 archivos pendientes: `374` a `384` archivos y `132` a `136` publicaciones publicadas en el portal local, sin borradores, duplicados ni huérfanos. SHA-256 verificado por la ruta pública. No se hizo en producción.
+### Pendiente
+- Riesgo: no hay respaldo automático conjunto de la base y del volumen `portal_archivos`.
+- Siguiente paso exacto: merge `--no-ff` a `develop` y `git push origin develop`, solo con autorización expresa de Dalvi.
+
+## [Unreleased] — 2026-12-16 — F3-VISOR: visor de documentos y formatos pptx, mp4 y svg (carga de 10 archivos completada en F3-CIERRE)
 ### Agregado
 - Visor modal responsivo en `web/src/app/shared/visor/` (lectores diferidos PDF, CSV en tabla, imagen y video) y controles de icono en `web/src/app/shared/ui/` (`boton-icono`, `iconos-visor`). Dependencias: `pdfjs-dist` 6.5.438 (Apache-2.0) y `@napi-rs/canvas` transitiva opcional (MIT).
 - Endpoints públicos: `GET /api/publico/publicaciones/{pubId}/archivos/{archivoId}/descargar?disposicion=attachment|inline` (Range 206, `X-Frame-Options: DENY`) y `GET .../csv?pagina&tamano` (1 a 200; por defecto 50).
