@@ -21,6 +21,12 @@ public enum CodigoError
     /// <summary>La relacion padre-hijo de modulos formaria un ciclo (409).</summary>
     CicloModulos,
 
+    /// <summary>El CSV no es UTF-8 (o se declaro Windows-1252) y falta confirmar la codificacion (400).</summary>
+    CodificacionNoConfirmada,
+
+    /// <summary>El archivo no pasa la validacion por contenido (400).</summary>
+    ArchivoInvalido,
+
     /// <summary>La entidad ya esta archivada o dada de baja (409).</summary>
     YaArchivado,
 }

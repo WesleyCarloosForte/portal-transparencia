@@ -9,4 +9,5 @@ public enum EstadoResultado
     NoEncontrado,
     Conflicto,
     Bloqueado,
+    DemasiadoGrande,
 }

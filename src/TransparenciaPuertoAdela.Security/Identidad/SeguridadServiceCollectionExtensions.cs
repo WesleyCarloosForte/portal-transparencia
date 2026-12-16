@@ -89,7 +89,7 @@ public static class SeguridadServiceCollectionExtensions
         });
 
         services.AddBrighter(o => o.HandlerLifetime = ServiceLifetime.Scoped)
-            .AutoFromAssemblies([typeof(IniciarSesionHandler).Assembly]);
+            .AutoFromAssemblies([typeof(IniciarSesionHandler).Assembly, typeof(TransparenciaPuertoAdela.Domain.Casos.CrearModuloHandler).Assembly]);
 
         services.AddScoped<ConsultaUsuarios>();
         return services;

@@ -160,6 +160,12 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
         return snapshot?.Archivos.Any(a => a.ArchivoId == archivoId) == true;
     }
 
+    public Task<bool> ArchivoPerteneceAFichasDeAsync(Guid archivoId, Guid usuarioId, CancellationToken ct = default) =>
+        (from pa in db.PublicacionesArchivos
+         join p in db.Publicaciones on pa.PublicacionId equals p.Id
+         where pa.ArchivoId == archivoId && p.CreadoPor == usuarioId
+         select pa.ArchivoId).AnyAsync(ct);
+
     public async Task<PagedResult<PublicacionPublicaResumenDto>> BuscarPublicasAsync(
         FiltroPublicacionesPublicas f, CancellationToken ct = default)
     {

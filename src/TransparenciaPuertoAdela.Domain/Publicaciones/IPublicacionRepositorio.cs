@@ -25,6 +25,9 @@ public interface IPublicacionRepositorio
     /// <summary>El archivo esta en la version de trabajo o en el snapshot publicado de ESA ficha.</summary>
     Task<bool> ArchivoPerteneceAFichaAsync(Guid publicacionId, Guid archivoId, CancellationToken ct = default);
 
+    /// <summary>El archivo esta adjunto (version de trabajo) a alguna ficha creada por el usuario.</summary>
+    Task<bool> ArchivoPerteneceAFichasDeAsync(Guid archivoId, Guid usuarioId, CancellationToken ct = default);
+
     Task<PagedResult<PublicacionPublicaResumenDto>> BuscarPublicasAsync(FiltroPublicacionesPublicas filtro, CancellationToken ct = default);
 
     /// <summary>
