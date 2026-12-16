@@ -1,3 +1,4 @@
+import { ArchivoPublico } from './archivo-publico';
 import { ModuloReferencia } from './modulo-referencia';
 
 export interface PublicacionPublicaResumen {
@@ -14,4 +15,5 @@ export interface PublicacionPublicaResumen {
   version: number;
   publicadoEnUtc: string;
   modulos: ModuloReferencia[];
+  archivos: ArchivoPublico[];
 }

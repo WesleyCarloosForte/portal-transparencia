@@ -2,7 +2,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE } from '../../core/http/api-config';
+import { ConsultaFiltrosPublicos } from '../../shared/models/consulta-filtros-publicos';
 import { FiltrosPublicacionesPublicas } from '../../shared/models/filtros-publicaciones-publicas';
+import { FiltrosPublicos } from '../../shared/models/filtros-publicos';
 import { ModuloPublico } from '../../shared/models/modulo-publico';
 import { PaginaCsvPublica } from '../../shared/models/pagina-csv-publica';
 import { PagedResult } from '../../shared/models/paged-result';
@@ -29,7 +31,21 @@ export class PublicoService {
     if (f.anioPeriodo != null) params = params.set('anioPeriodo', f.anioPeriodo);
     if (f.numeroPeriodo != null) params = params.set('numeroPeriodo', f.numeroPeriodo);
     if (f.q?.trim()) params = params.set('q', f.q.trim());
+    if (f.mes != null) params = params.set('mes', f.mes);
+    if (f.orden) params = params.set('orden', f.orden);
     return this.http.get<PagedResult<PublicacionPublicaResumen>>(`${BASE}/publicaciones`, { params });
+  }
+
+  /** Opciones de filtro con documentos; cada lista ignora su propio filtro. */
+  filtros(c: ConsultaFiltrosPublicos): Observable<FiltrosPublicos> {
+    let params = new HttpParams();
+    if (c.q?.trim()) params = params.set('q', c.q.trim());
+    if (c.moduloSlug) params = params.set('moduloSlug', c.moduloSlug);
+    if (c.anioPeriodo != null) params = params.set('anioPeriodo', c.anioPeriodo);
+    if (c.mes != null) params = params.set('mes', c.mes);
+    if (c.tipoDocumento) params = params.set('tipoDocumento', c.tipoDocumento);
+    if (c.dependencia) params = params.set('dependencia', c.dependencia);
+    return this.http.get<FiltrosPublicos>(`${BASE}/publicaciones/filtros`, { params });
   }
 
   publicacion(slugId: string): Observable<PublicacionPublicaDetalle> {
