@@ -10,6 +10,12 @@ describe('agruparPorAnio', () => {
     expect(g.map((x) => [x.anio, x.items.map((i) => i.id)])).toEqual([[2026, ['a', 'b']], [2025, ['c']], [null, ['d']]]);
   });
 
+  it('los documentos sin año forman un único grupo final "sin período" (anio null)', () => {
+    const g = agruparPorAnio([pub('a', 2026, 'mensual', 1), pub('b', null, null, null), pub('c', null, null, null)]);
+    expect(g.map((x) => x.anio)).toEqual([2026, null]);
+    expect(g[1].items).toHaveLength(2);
+  });
+
   it('lista vacía no genera grupos', () => {
     expect(agruparPorAnio([])).toEqual([]);
   });

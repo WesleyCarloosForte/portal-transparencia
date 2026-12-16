@@ -96,11 +96,10 @@ export class PortadaTransparencia implements OnInit {
   protected cargar(): void {
     this.cargando.set(true);
     this.error.set(null);
-    // Las noticias tienen su propio bloque: aquí solo documentos de transparencia.
-    this.servicio.publicaciones({ pagina: 1, tamano: 8, orden: 'periodo' }).subscribe({
+    // Las noticias tienen su propio bloque: la API las deja fuera de este listado.
+    this.servicio.publicaciones({ pagina: 1, tamano: 5, orden: 'periodo', excluirModuloSlug: SECCION_NOTICIAS }).subscribe({
       next: (d) => {
-        const docs = d.items.filter((p) => !(p.modulos.length > 0 && p.modulos.every((m) => m.slug === SECCION_NOTICIAS)));
-        this.items.set(docs.slice(0, 5));
+        this.items.set(d.items);
         this.cargando.set(false);
       },
       error: (e) => { this.error.set(mensajeDeError(e, 'No se pudieron cargar los últimos documentos.')); this.cargando.set(false); },

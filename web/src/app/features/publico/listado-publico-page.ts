@@ -10,6 +10,7 @@ import { FiltrosDocumentos } from '../../shared/ui/filtros-documentos';
 import { ListaDocumentos } from '../../shared/ui/lista-documentos';
 import { Paginador } from '../../shared/ui/paginador';
 import { rutaSeccion } from '../../shared/util/ruta-seccion';
+import { SECCION_NOTICIAS } from '../home/portada-noticias';
 import { PublicoService } from './publico.service';
 
 const TAMANO = 20;
@@ -125,6 +126,8 @@ export class ListadoPublicoPage {
   protected readonly hayFiltros = computed(() => Object.values(this.valores()).some((v) => v.trim() !== ''));
   /** Sección que se consulta: la fija o, en el índice, la elegida. */
   private readonly moduloConsulta = computed(() => this.slug() || this.valores().seccion || undefined);
+  /** En el índice sin sección elegida, las noticias quedan fuera (tienen su propia página). */
+  private readonly excluirConsulta = computed(() => (this.moduloConsulta() ? undefined : SECCION_NOTICIAS));
   /** Ruta con filtros (sin página) a la que la ficha vuelve. */
   protected readonly desde = computed(() => {
     const base = this.esIndice() ? '/transparencia' : rutaSeccion(this.slug());
@@ -169,7 +172,7 @@ export class ListadoPublicoPage {
       const v = this.valores();
       this.errorOpciones.set(false);
       this.servicio
-        .filtros({ q: v.q, moduloSlug: this.moduloConsulta(), anioPeriodo: aNumero(v.anio), mes: aNumero(v.mes), tipoDocumento: v.tipo || undefined })
+        .filtros({ q: v.q, moduloSlug: this.moduloConsulta(), excluirModuloSlug: this.excluirConsulta(), anioPeriodo: aNumero(v.anio), mes: aNumero(v.mes), tipoDocumento: v.tipo || undefined })
         .subscribe({
           next: (f) => this.opciones.set(f),
           error: () => { this.opciones.set(null); this.errorOpciones.set(true); },
@@ -191,6 +194,7 @@ export class ListadoPublicoPage {
         pagina: this.paginaActual(),
         tamano: TAMANO,
         moduloSlug: this.moduloConsulta(),
+        excluirModuloSlug: this.excluirConsulta(),
         q: v.q,
         anioPeriodo: aNumero(v.anio),
         mes: aNumero(v.mes),

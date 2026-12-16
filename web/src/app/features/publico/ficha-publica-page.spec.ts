@@ -6,15 +6,16 @@ import { FichaPublicaPage, tamanoLegible } from './ficha-publica-page';
 
 const ficha = (estado: string) => ({
   id: 'p-1', slugId: 'nomina-1', estado, titulo: 'Nómina de prueba', resumen: 'Resumen inventado', referencia: null, procedencia: null, tipoDocumento: null, dependencia: null,
-  fechaDocumento: '2026-03-01', tipoPeriodo: 'mensual', anioPeriodo: 2026, numeroPeriodo: 3, version: 2, publicadoEnUtc: '2026-03-02T15:00:00Z', modulos: [],
+  fechaDocumento: '2026-03-01', tipoPeriodo: 'mensual', anioPeriodo: 2026, numeroPeriodo: 3, version: 2, publicadoEnUtc: '2026-03-02T15:00:00Z', modulos: [{ id: 'm1', slug: 'nominas', nombre: 'Nóminas' }, { id: 'm2', slug: 'rendicion-de-cuentas', nombre: 'Rendición de cuentas' }],
   archivos: [{ archivoId: 'a-1', orden: 1, etiqueta: null, nombre: 'datos.csv', tipoValidado: 'csv', tamanoBytes: 2048, sha256: 'x' }],
   historial: [{ version: 1, publicadoEnUtc: '2026-02-01T12:00:00Z' }, { version: 2, publicadoEnUtc: '2026-03-02T15:00:00Z' }],
 });
 
-function crear(slugId: string) {
+function crear(slugId: string, desde?: string) {
   TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
   const fixture = TestBed.createComponent(FichaPublicaPage);
   fixture.componentRef.setInput('slugId', slugId);
+  if (desde !== undefined) fixture.componentRef.setInput('desde', desde);
   fixture.detectChanges();
   return { fixture, http: TestBed.inject(HttpTestingController) };
 }
@@ -77,6 +78,63 @@ describe('FichaPublicaPage', () => {
     http.expectOne('/api/publico/publicaciones/nada').flush(null, { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No encontramos esta publicación');
+  });
+
+  const enlaces = (el: HTMLElement) => Array.from(el.querySelectorAll('a')).map((a) => [a.textContent!.trim(), a.getAttribute('href')]);
+
+  it('migas y volver según la sección real, sin "Nóminas" fijo', () => {
+    const { fixture, http } = crear('nomina-1');
+    http.expectOne('/api/publico/publicaciones/nomina-1').flush({ ...ficha('publicada'), modulos: [{ id: 'm2', slug: 'rendicion-de-cuentas', nombre: 'Rendición de cuentas' }] });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const migas = Array.from(el.querySelectorAll('nav[aria-label="Ubicación"] li')).map((l) => l.textContent!.trim());
+    expect(migas).toEqual(['Inicio', 'Transparencia', 'Rendición de cuentas', 'Nómina de prueba']);
+    expect(el.querySelector('p.volver a')!.getAttribute('href')).toBe('/transparencia/rendicion-de-cuentas');
+    expect(el.querySelector('p.volver')!.textContent).toContain('Volver a Rendición de cuentas');
+    expect(el.textContent).not.toContain('Volver a Nóminas');
+  });
+
+  it('desde válido: vuelve conservando los filtros', () => {
+    const { fixture, http } = crear('nomina-1', '/nominas?anio=2026&mes=3&pagina=2');
+    http.expectOne('/api/publico/publicaciones/nomina-1').flush(ficha('publicada'));
+    fixture.detectChanges();
+    const volver = (fixture.nativeElement as HTMLElement).querySelector('p.volver a')!;
+    expect(volver.getAttribute('href')).toBe('/nominas?anio=2026&mes=3&pagina=2');
+    expect(volver.textContent).toContain('Volver a Nóminas');
+  });
+
+  it.each(['https://malo.example/robo', '//malo.example', '/\\malo.example', 'javascript:alert(1)', '/admin'])('desde no permitido (%s) se ignora', (desde) => {
+    const { fixture, http } = crear('nomina-1', desde);
+    http.expectOne('/api/publico/publicaciones/nomina-1').flush(ficha('publicada'));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('p.volver a')!.getAttribute('href')).toBe('/nominas');
+    expect(enlaces(el).some(([, h]) => /malo|javascript|admin/.test(h ?? ''))).toBe(false);
+  });
+
+  it('muestra las secciones a las que pertenece', () => {
+    const { fixture, http } = crear('nomina-1');
+    http.expectOne('/api/publico/publicaciones/nomina-1').flush(ficha('publicada'));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(enlaces(el)).toContainEqual(['Rendición de cuentas', '/transparencia/rendicion-de-cuentas']);
+    expect(el.querySelector('dl')!.textContent).toContain('Secciones');
+  });
+
+  it('una noticia vuelve a /noticias aunque venga otro desde', () => {
+    const { fixture, http } = crear('noticia-1', '/nominas?anio=2026');
+    http.expectOne('/api/publico/publicaciones/noticia-1').flush({ ...ficha('publicada'), titulo: 'Una noticia', modulos: [{ id: 'n', slug: 'noticias-y-actividades', nombre: 'Noticias y actividades' }] });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('p.volver a')!.getAttribute('href')).toBe('/noticias');
+    expect(Array.from(el.querySelectorAll('nav[aria-label="Ubicación"] li')).map((l) => l.textContent!.trim())).toEqual(['Inicio', 'Noticias', 'Una noticia']);
+  });
+
+  it('retirada conserva migas y vuelta', () => {
+    const { fixture, http } = crear('nomina-1', '/nominas');
+    http.expectOne('/api/publico/publicaciones/nomina-1').flush(ficha('retirada'));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('p.volver a')!.getAttribute('href')).toBe('/nominas');
   });
 
   it('tamanoLegible', () => {

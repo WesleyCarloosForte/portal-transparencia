@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { mensajeDeError } from '../../core/http/mensaje-de-error';
@@ -7,6 +7,9 @@ import { FechaDocumentoPipe } from '../../shared/pipes/fecha-documento.pipe';
 import { FechaPyPipe } from '../../shared/pipes/fecha-py.pipe';
 import { BotonIcono } from '../../shared/ui/boton-icono';
 import { descripcionPeriodo } from '../../shared/util/periodo';
+import { rutaDesdeSegura } from '../../shared/util/ruta-desde';
+import { rutaSeccion } from '../../shared/util/ruta-seccion';
+import { SECCION_NOTICIAS } from '../home/portada-noticias';
 import { tamanoLegible } from '../../shared/util/tamano';
 import { ContextoVisor } from '../../shared/visor/contexto-visor';
 import { VisorDocumentoModal } from '../../shared/visor/visor-documento-modal';
@@ -19,9 +22,24 @@ export { tamanoLegible };
   selector: 'app-ficha-publica-page',
   imports: [RouterLink, FechaPyPipe, FechaDocumentoPipe, VisorDocumentoModal, BotonIcono],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .migas ol { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin: 0 0 .5rem; padding: 0; font-size: var(--texto-chico); }
+    .migas li + li::before { content: '/'; margin-right: .5rem; color: var(--color-texto-suave); }
+    .migas li[aria-current] { color: var(--color-texto-suave); overflow-wrap: anywhere; }
+    .volver { margin: 0 0 1rem; }
+    .secciones { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem .75rem; }
+  `,
   template: `
     <main id="contenido" tabindex="-1" class="contenedor">
-      <p><a routerLink="/nominas">Volver a Nóminas</a></p>
+      <nav class="migas" aria-label="Ubicación">
+        <ol>
+          <li><a routerLink="/">Inicio</a></li>
+          <li><a [routerLink]="base().ruta">{{ base().nombre }}</a></li>
+          @if (seccionMiga(); as m) { <li><a [routerLink]="m.ruta">{{ m.nombre }}</a></li> }
+          @if (ficha(); as f) { <li aria-current="page">{{ f.titulo }}</li> }
+        </ol>
+      </nav>
+      <p class="volver"><a [routerLink]="volver().ruta" [queryParams]="volver().queryParams">Volver a {{ volver().nombre }}</a></p>
       @if (cargando()) {
         <p role="status">Cargando...</p>
       } @else if (noEncontrada()) {
@@ -43,6 +61,13 @@ export { tamanoLegible };
             <div><dt>Versión</dt><dd>{{ f.version }}</dd></div>
             @if (f.dependencia) { <div><dt>Dependencia</dt><dd>{{ f.dependencia }}</dd></div> }
             @if (f.tipoDocumento) { <div><dt>Tipo de documento</dt><dd>{{ f.tipoDocumento }}</dd></div> }
+            @if (f.modulos.length > 0) {
+              <div><dt>{{ f.modulos.length === 1 ? 'Sección' : 'Secciones' }}</dt><dd>
+                <ul class="secciones">
+                  @for (m of f.modulos; track m.id) { <li><a [routerLink]="ruta(m.slug)">{{ m.nombre }}</a></li> }
+                </ul>
+              </dd></div>
+            }
             @if (f.referencia) { <div><dt>Referencia</dt><dd>{{ f.referencia }}</dd></div> }
             @if (f.procedencia) { <div><dt>Procedencia</dt><dd>{{ f.procedencia }}</dd></div> }
           </dl>
@@ -89,12 +114,47 @@ export class FichaPublicaPage {
   private readonly servicio = inject(PublicoService);
 
   readonly slugId = input.required<string>();
+  /** Lista de origen con sus filtros (ruta interna). Cualquier otro valor se ignora. */
+  readonly desde = input<string | undefined>();
 
   protected readonly ficha = signal<PublicacionPublicaDetalle | null>(null);
   protected readonly cargando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly noEncontrada = signal(false);
   protected readonly visor = signal<{ contexto: ContextoVisor; origen: HTMLElement | null } | null>(null);
+
+  private readonly origen = computed(() => rutaDesdeSegura(this.desde()));
+  private readonly esNoticia = computed(() => {
+    const m = this.ficha()?.modulos ?? [];
+    return m.length > 0 && m.every((x) => x.slug === SECCION_NOTICIAS);
+  });
+  /** Primera sección que no es noticias; la ficha usa esa para ubicarse cuando no viene "desde". */
+  private readonly seccionPrincipal = computed(() => {
+    const m = this.ficha()?.modulos ?? [];
+    return m.find((x) => x.slug !== SECCION_NOTICIAS) ?? m[0] ?? null;
+  });
+  private readonly rutaOrigen = computed(() => {
+    const o = this.origen();
+    if (this.esNoticia()) return o?.ruta === '/noticias' ? o : { ruta: '/noticias', queryParams: {} };
+    if (o) return o;
+    const s = this.seccionPrincipal();
+    return { ruta: s ? rutaSeccion(s.slug) : '/transparencia', queryParams: {} };
+  });
+
+  protected readonly base = computed(() => (this.esNoticia() ? { ruta: '/noticias', nombre: 'Noticias' } : { ruta: '/transparencia', nombre: 'Transparencia' }));
+  /** Tercer nivel de las migas: la sección real, salvo que sea la raíz ya mostrada. */
+  protected readonly seccionMiga = computed(() => {
+    if (this.esNoticia()) return null;
+    const r = this.rutaOrigen().ruta;
+    if (r === '/transparencia') return null;
+    const nombre = this.nombreRuta(r);
+    return nombre ? { ruta: r, nombre } : null;
+  });
+  protected readonly volver = computed(() => {
+    const o = this.rutaOrigen();
+    const nombre = o.ruta === '/transparencia' ? 'Transparencia' : o.ruta === '/noticias' ? 'Noticias' : (this.nombreRuta(o.ruta) ?? 'la lista');
+    return { ruta: o.ruta, queryParams: o.queryParams, nombre };
+  });
 
   constructor() {
     effect(() => {
@@ -116,6 +176,16 @@ export class FichaPublicaPage {
         else this.error.set(mensajeDeError(e, 'No se pudo cargar la publicación. Intente nuevamente.'));
       },
     });
+  }
+
+  private nombreRuta(ruta: string): string | null {
+    if (ruta === '/nominas') return 'Nóminas';
+    const m = this.ficha()?.modulos.find((x) => rutaSeccion(x.slug) === ruta);
+    return m?.nombre ?? null;
+  }
+
+  protected ruta(slug: string): string {
+    return rutaSeccion(slug);
   }
 
   protected periodo(f: PublicacionPublicaDetalle): string {

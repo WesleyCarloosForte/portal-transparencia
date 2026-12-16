@@ -28,6 +28,7 @@ export class PublicoService {
   publicaciones(f: FiltrosPublicacionesPublicas): Observable<PagedResult<PublicacionPublicaResumen>> {
     let params = new HttpParams().set('pagina', f.pagina).set('tamano', f.tamano);
     if (f.moduloSlug) params = params.set('moduloSlug', f.moduloSlug);
+    if (f.excluirModuloSlug) params = params.set('excluirModuloSlug', f.excluirModuloSlug);
     if (f.anioPeriodo != null) params = params.set('anioPeriodo', f.anioPeriodo);
     if (f.numeroPeriodo != null) params = params.set('numeroPeriodo', f.numeroPeriodo);
     if (f.q?.trim()) params = params.set('q', f.q.trim());
@@ -42,6 +43,7 @@ export class PublicoService {
     let params = new HttpParams();
     if (c.q?.trim()) params = params.set('q', c.q.trim());
     if (c.moduloSlug) params = params.set('moduloSlug', c.moduloSlug);
+    if (c.excluirModuloSlug) params = params.set('excluirModuloSlug', c.excluirModuloSlug);
     if (c.anioPeriodo != null) params = params.set('anioPeriodo', c.anioPeriodo);
     if (c.mes != null) params = params.set('mes', c.mes);
     if (c.tipoDocumento) params = params.set('tipoDocumento', c.tipoDocumento);

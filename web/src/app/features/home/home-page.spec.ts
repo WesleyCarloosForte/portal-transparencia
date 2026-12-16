@@ -82,18 +82,14 @@ describe('HomePage', () => {
     expect(el.querySelector('app-portada-transparencia')?.textContent).toContain('marzo de 2026');
   });
 
-  it('los últimos documentos no incluyen noticias', () => {
+  it('los últimos documentos piden a la API dejar fuera las noticias', () => {
     const { fixture, http, el } = crear();
     const reqs = publicaciones(http);
     const docs = reqs.find((r) => r.request.params.get('moduloSlug') === null)!;
-    docs.flush(pagina([
-      pub('n', { modulos: [{ id: 'm', slug: 'noticias-y-actividades', nombre: 'Noticias' }] }),
-      pub('d', { modulos: [{ id: 'm2', slug: 'nominas', nombre: 'Nóminas' }] }),
-    ]));
+    expect(docs.request.params.get('excluirModuloSlug')).toBe('noticias-y-actividades');
+    docs.flush(pagina([pub('d', { modulos: [{ id: 'm2', slug: 'nominas', nombre: 'Nóminas' }] })]));
     reqs.filter((r) => r !== docs).forEach((r) => r.flush(pagina([])));
     fixture.detectChanges();
-    const t = el.querySelector('app-portada-transparencia')!.textContent;
-    expect(t).toContain('Título d');
-    expect(t).not.toContain('Título n');
+    expect(el.querySelector('app-portada-transparencia')!.textContent).toContain('Título d');
   });
 });

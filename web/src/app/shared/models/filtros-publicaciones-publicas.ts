@@ -2,6 +2,8 @@ export interface FiltrosPublicacionesPublicas {
   pagina: number;
   tamano: number;
   moduloSlug?: string;
+  /** Deja fuera las publicaciones que estén en este módulo. */
+  excluirModuloSlug?: string;
   anioPeriodo?: number | null;
   numeroPeriodo?: number | null;
   q?: string;
