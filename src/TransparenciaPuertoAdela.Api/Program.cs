@@ -123,6 +123,13 @@ if (builder.Configuration.GetValue("ForwardedHeaders:Habilitar", false))
 
 var app = builder.Build();
 
+if (!app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<TransparenciaPuertoAdela.Security.Identidad.OpcionesSeguridad>>().Value.MfaObligatorio)
+{
+    app.Logger.LogWarning(
+        "ATENCION: Seguridad:MfaObligatorio=false. El login administrativo NO exige codigo MFA. " +
+        "Uso permitido solo en entorno local; en produccion debe ser true.");
+}
+
 if (builder.Configuration.GetValue("ForwardedHeaders:Habilitar", false))
 {
     app.UseForwardedHeaders();

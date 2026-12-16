@@ -31,6 +31,7 @@ services:
       ConnectionStrings__Portal: "Host=postgres;Port=5432;Database=transparencia-puerto-adela_dev;Username=postgres;Password=${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD en .env}"
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      Seguridad__MfaObligatorio: ${MFA_OBLIGATORIO:-true}
       ForwardedHeaders__Habilitar: "true"
       Almacenamiento__RutaRaiz: /var/lib/portal/archivos
       Almacenamiento__TamanoMaximoBytes: ${ARCHIVO_TAMANO_MAXIMO_BYTES:-209715200}

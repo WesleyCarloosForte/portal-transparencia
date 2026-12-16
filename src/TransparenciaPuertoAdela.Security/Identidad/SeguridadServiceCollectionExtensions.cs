@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Paramore.Brighter;
 using Paramore.Brighter.Extensions.DependencyInjection;
 using TransparenciaPuertoAdela.Contracts.Seguridad;
@@ -26,6 +28,7 @@ public static class SeguridadServiceCollectionExtensions
     public static IServiceCollection AgregarSeguridadPortal(this IServiceCollection services, IConfiguration config)
     {
         services.Configure<OpcionesMfa>(config.GetSection(OpcionesMfa.Seccion));
+        services.Configure<OpcionesSeguridad>(config.GetSection(OpcionesSeguridad.Seccion));
 
         services.AddDataProtection()
             .SetApplicationName("TransparenciaPuertoAdela")
@@ -79,6 +82,24 @@ public static class SeguridadServiceCollectionExtensions
                 return Task.CompletedTask;
             };
         });
+
+        // Una sesion iniciada sin MFA deja de ser valida en cuanto MFA vuelve a ser obligatorio.
+        services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)
+            .PostConfigure<IOptions<OpcionesSeguridad>>((o, seguridad) =>
+            {
+                var previo = o.Events.OnValidatePrincipal;
+                o.Events.OnValidatePrincipal = async ctx =>
+                {
+                    if (seguridad.Value.MfaObligatorio && ctx.Principal?.HasClaim(c => c.Type == ClaimsPortal.SesionSinMfa) == true)
+                    {
+                        ctx.RejectPrincipal();
+                        await ctx.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                        return;
+                    }
+
+                    await previo(ctx);
+                };
+            });
 
         services.AddSingleton<IAuthorizationHandler, PermisoAuthorizationHandler>();
         services.AddAuthorization(o =>
