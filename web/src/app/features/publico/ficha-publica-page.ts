@@ -6,7 +6,6 @@ import { PublicacionPublicaDetalle } from '../../shared/models/publicacion-publi
 import { FechaDocumentoPipe } from '../../shared/pipes/fecha-documento.pipe';
 import { FechaPyPipe } from '../../shared/pipes/fecha-py.pipe';
 import { BotonIcono } from '../../shared/ui/boton-icono';
-import { CabeceraPublica } from '../../shared/ui/cabecera-publica';
 import { descripcionPeriodo } from '../../shared/util/periodo';
 import { tamanoLegible } from '../../shared/util/tamano';
 import { ContextoVisor } from '../../shared/visor/contexto-visor';
@@ -18,10 +17,9 @@ export { tamanoLegible };
 
 @Component({
   selector: 'app-ficha-publica-page',
-  imports: [RouterLink, CabeceraPublica, FechaPyPipe, FechaDocumentoPipe, VisorDocumentoModal, BotonIcono],
+  imports: [RouterLink, FechaPyPipe, FechaDocumentoPipe, VisorDocumentoModal, BotonIcono],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-cabecera-publica />
     <main id="contenido" tabindex="-1" class="contenedor">
       <p><a routerLink="/nominas">Volver a Nóminas</a></p>
       @if (cargando()) {

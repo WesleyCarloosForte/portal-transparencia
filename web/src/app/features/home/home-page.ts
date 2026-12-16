@@ -3,18 +3,16 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { mensajeDeError } from '../../core/http/mensaje-de-error';
 import { ModuloPublico } from '../../shared/models/modulo-publico';
-import { CabeceraPublica } from '../../shared/ui/cabecera-publica';
 import { PublicoService } from '../publico/publico.service';
 
 /** Portada neutral: sin logo, con buscador y acceso a Nóminas. Los módulos salen de la API. */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, ReactiveFormsModule, CabeceraPublica],
+  imports: [RouterLink, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-cabecera-publica />
     <main id="contenido" tabindex="-1" class="contenedor">
-      <h1>Portal de Transparencia</h1>
+      <h1 class="titulo-portada">Portal de Transparencia</h1>
       <p>Aquí puede consultar y descargar la información pública de la institución.</p>
 
       <form class="busqueda-portada" [formGroup]="form" (ngSubmit)="buscar()" role="search" aria-label="Buscar en el portal">
@@ -47,7 +45,6 @@ import { PublicoService } from '../publico/publico.service';
         }
       </section>
     </main>
-    <footer class="pie-publico"><a routerLink="/admin/ingresar">Acceso del personal autorizado</a></footer>
   `,
 })
 export class HomePage implements OnInit {

@@ -1,14 +1,16 @@
-/* Paleta neutral PROVISIONAL (sin marca ni colores de campana). Contraste verificado para texto normal >= 4.5:1. */
+/* Paleta institucional verde (referencia visual del prototipo). Contrastes AA medidos; ver informe E1. Texto base 16 px, nunca menos de 14 px. */
 :root {
   --color-fondo: #ffffff;
-  --color-superficie: #f4f6f8;
-  --color-borde: #6c7885;
-  --color-borde-suave: #d5dbe1;
-  --color-texto: #1b2733;
-  --color-texto-suave: #4a5866;
-  --color-primario: #1f4e79;
-  --color-primario-hover: #163a5a;
+  --color-superficie: #f0f4e9;
+  --color-borde: #5f7a6b;
+  --color-borde-suave: #cfdccb;
+  --color-texto: #243d32;
+  --color-texto-suave: #4a6355;
+  --color-primario: #1c553e;
+  --color-primario-hover: #143d2f;
   --color-sobre-primario: #ffffff;
+  --color-profundo: #143d2f;
+  --color-arena: #e1d6a8;
   --color-error: #a4161a;
   --color-error-fondo: #fdecec;
   --color-ok: #1d6b3a;
@@ -17,6 +19,9 @@
   --fuente: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --radio: 6px;
   --espacio: 1rem;
+  --ancho-publico: 75rem;
+  --texto-chico: .9rem;
+  --texto-portada: clamp(2.25rem, 1.5rem + 3.5vw, 3.5rem);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -38,7 +43,7 @@ a:hover { color: var(--color-primario-hover); }
 .contenedor.estrecho { max-width: 28rem; }
 .contenedor.centrado { text-align: center; padding-top: 4rem; }
 
-.cabecera-publica, .cabecera-admin { background: var(--color-superficie); border-bottom: 1px solid var(--color-borde-suave); padding: .75rem var(--espacio); }
+.cabecera-admin { background: var(--color-superficie); border-bottom: 1px solid var(--color-borde-suave); padding: .75rem var(--espacio); }
 .cabecera-admin { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; }
 .marca { margin: 0; font-weight: 700; }
 .cabecera-admin nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0; padding: 0; }
@@ -106,15 +111,9 @@ a.btn.btn-secundario:hover { color: var(--color-primario-hover); }
 .lista-archivos { list-style: none; padding: 0; display: grid; gap: .75rem; }
 .lista-archivos li { min-width: 0; }
 .lista-archivos .ayuda { display: block; overflow-wrap: anywhere; }
-.cabecera-publica-nav { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; }
-.cabecera-publica-nav a { color: inherit; }
-.cabecera-publica-nav nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 1rem; margin: 0; padding: 0; }
-.cabecera-publica-nav nav a { display: inline-block; padding: .5rem .25rem; }
-.cabecera-publica-nav nav a.activo { font-weight: 700; text-decoration-thickness: 3px; }
 .busqueda-portada { margin: 1.5rem 0; max-width: 40rem; }
 .busqueda-portada .fila { display: flex; gap: .5rem; }
 .busqueda-portada input { flex: 1; min-width: 0; }
-.pie-publico { padding: 1.5rem var(--espacio); text-align: center; border-top: 1px solid var(--color-borde-suave); }
 .vista-previa, .subida { border: 1px solid var(--color-borde-suave); border-radius: var(--radio); padding: .75rem 1rem; margin: 1rem 0; min-width: 0; overflow-wrap: break-word; }
 progress { width: 100%; height: 1rem; }
 @media (max-width: 40rem) { .busqueda-portada .fila { flex-direction: column; } .barra-acciones .btn { flex: 1 1 100%; } th, td { padding: .5rem; } }
@@ -127,3 +126,13 @@ progress { width: 100%; height: 1rem; }
 .lista-archivos .fila-archivo { display: flex; align-items: center; gap: .25rem; min-width: 0; }
 .lista-archivos .fila-archivo .nombre-archivo { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* Sitio publico: layout, cabecera y pie (E1). Los componentes llevan su detalle; aqui solo lo compartido. */
+.pagina-publica { min-height: 100vh; display: flex; flex-direction: column; background: var(--color-fondo); }
+.pagina-publica app-pie-publico { margin-top: auto; }
+.pagina-publica .contenedor { max-width: var(--ancho-publico); margin-left: auto; margin-right: auto; width: 100%; text-align: left; }
+.pagina-publica .contenedor.centrado { text-align: left; }
+.pagina-publica h1 { font-size: 2rem; color: var(--color-profundo); }
+.pagina-publica h1.titulo-portada { font-size: var(--texto-portada); line-height: 1.1; letter-spacing: -.01em; }
+.pagina-publica h2 { font-size: 1.5rem; color: var(--color-profundo); }
+@media (max-width: 40rem) { .pagina-publica h1 { font-size: 1.75rem; } .pagina-publica h1.titulo-portada { font-size: 2.25rem; } }

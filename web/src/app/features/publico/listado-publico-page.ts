@@ -5,7 +5,6 @@ import { mensajeDeError } from '../../core/http/mensaje-de-error';
 import { FechaPyPipe } from '../../shared/pipes/fecha-py.pipe';
 import { PagedResult } from '../../shared/models/paged-result';
 import { PublicacionPublicaResumen } from '../../shared/models/publicacion-publica-resumen';
-import { CabeceraPublica } from '../../shared/ui/cabecera-publica';
 import { Paginador } from '../../shared/ui/paginador';
 import { descripcionPeriodo } from '../../shared/util/periodo';
 import { PublicoService } from './publico.service';
@@ -24,10 +23,9 @@ const aNumero = (v: string | undefined): number | null => {
  */
 @Component({
   selector: 'app-listado-publico-page',
-  imports: [ReactiveFormsModule, RouterLink, Paginador, CabeceraPublica, FechaPyPipe],
+  imports: [ReactiveFormsModule, RouterLink, Paginador, FechaPyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-cabecera-publica />
     <main id="contenido" tabindex="-1" class="contenedor">
       <h1>{{ tituloMostrado() }}</h1>
 
