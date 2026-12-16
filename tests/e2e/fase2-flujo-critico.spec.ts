@@ -4,7 +4,10 @@ import { dirname, resolve } from 'node:path';
 import { generarCodigoTotp } from './totp';
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'admin@puertoadela.gov.py';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'Admin-PuertoAdela-2026!';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+if (!ADMIN_PASSWORD) {
+  throw new Error('Defina ADMIN_PASSWORD en el entorno antes de ejecutar los tests E2E.');
+}
 const RUTA_SECRETO_ADMIN = resolve(__dirname, '.admin-totp');
 
 function guardarSecretoAdmin(secreto: string): void {
