@@ -45,3 +45,4 @@ secrets.json
 # Copias locales del portal viejo (solo lectura, nunca commitear)
 *.zip
 /archivo-local/
+/Puerto Adela - archivo publico/

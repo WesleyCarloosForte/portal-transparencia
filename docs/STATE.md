@@ -2,7 +2,7 @@
 
 - **Última actualización:** `2026-12-16` (hora de Paraguay)
 - **Rama integradora:** `develop`
-- **Estado general:** `FASE 3 COMPLETADA, VERIFICADA Y APROBADA (F3-SEC: APROBADO) en feat/fase-3-nomina — pendiente de merge a develop`
+- **Estado general:** `FASE 3 COMPLETADA Y APROBADA (F3-SEC: APROBADO) EN feat/fase-3-nomina — PAUSADA POR DALVI ANTES DEL MERGE; PORTAL LOCAL ACTIVO CON 374/384 ARCHIVOS REALES`
 - **Ola actual:** Fase 3 (vertical completo de una nómina). Plan: `docs/PLAN_FASE_3.md` (APROBADO por Dalvi con cambios; D1-D9 el 2026-12-15, D10 el 2026-12-16). Rama de trabajo: `feat/fase-3-nomina` desde `develop` `4e5ad8a`; verificación integral en `docs/RESULTADOS_QA.md` (sección `F3-CLOSE`), dictamen **`F3-SEC: APROBADO`**. La pausa anterior queda superada.
 - **Fase 2:** `CERRADA E INTEGRADA` en `develop` (merge `--no-ff` `4e5ad8a`), dictamen `F2-SEC` APROBADO (`docs/RESULTADOS_QA.md`, sección F2-CLOSE). La pausa anterior queda superada.
 
@@ -84,4 +84,15 @@
   - QA real y E2E: `NominasRealesZipTests.cs` verificó **374/374** archivos reales del ZIP autorizado (`0` rechazados, incluidos `28/28` CSV `*SICCA*.csv` en `windows-1252` y los 2 PDF de `41,4 MB` y `175,9 MB`); `tests/e2e/run-e2e.sh` higienizado y `tests/e2e/fase3-nomina.spec.ts` en verde (`8/8` en 2 corridas idempotentes + `--force-recreate api`); `trivy` con `0` hallazgos prohibidos.
   - Dictamen **`F3-SEC: APROBADO`** (0 bloqueantes; 3 observaciones informativas menores registradas en `docs/RESULTADOS_QA.md`, sección `F3-CLOSE`).
 - **Variables de entorno vigentes:** `ARCHIVO_TAMANO_MAXIMO_BYTES` (`209715200`), `LIMITE_PUBLICO_PETICIONES` (`120`), `LIMITE_PUBLICO_VENTANA_SEGUNDOS` (`60`).
-- **Siguiente paso exacto:** ejecutar el merge `--no-ff` de `feat/fase-3-nomina` a `develop` (y `git push origin develop`) **únicamente tras recibir orden explícita de Dalvi**.
+- **Conciliación 1 a 1 del archivo público (`Puerto Adela - archivo publico.zip`):**
+  - Total físico en `archivos/`: **384** archivos (`957,527,475` B = `resumen.json` `bytes_descargados`; `375` SHA-256 únicos), **60** páginas en `paginas.json`, **384** filas en `inventario.json` (`0` con `error`, `4` enlaces externos `fbcdn`, `1` incidencia `404` en `/resumen-anual`).
+  - **374/374** archivos de formatos admitidos (`.pdf` 196, `.jpg` 80, `.jpeg` 49, `.csv` 28, `.png` 12, `.xls` 6, `.xlsx` 3; `816,662,433` B, `365` SHA-256 únicos): **100 % probados en `NominasRealesZipTests` y 100 % cargados, publicados y verificados `200 OK` byte a byte** en el stack local (`11` módulos públicos, `132` publicaciones `published`, `374` `publicaciones_archivos`, `254` `publicaciones_modulos` tras completar `2` referencias temáticas cruzadas, `0` faltantes físicos ni de referencias en formatos admitidos).
+  - **10/384** archivos físicos (`140,865,042` B) rechazados por `POST /api/admin/archivos` con `400 archivo_invalido` por extensión no habilitada en Fase 3: `1` `.pptx` (`RENDICION-DE-CUENTA-INVERSIONES-2022.pptx`, `21,560,541` B), `8` `.mp4` municipales (`video/mp4`, entre `663,114` B y `33,754,078` B) y `1` `.svg` (`submit-spin.svg`, `509` B). Detalle completo en `docs/RESULTADOS_QA.md` (`F3-CLOSE`).
+
+## Cómo retomar
+
+- **Estado de rama y calidad:** `feat/fase-3-nomina` está pusheada en `origin` (sin integrar aún en `develop`), con `.NET` `443/443`, `web` build `0` errores + Vitest `84/84`, Playwright E2E `8/8` x2, `trivy` `0` hallazgos prohibidos y dictamen **`F3-SEC: APROBADO`**.
+- **Stack local activo:** `docker compose` corriendo (`WEB_PORT=4202`, `API_PORT=5081`, Postgres `5432`, configurado en `.env` local no trackeado; `FacturacionPy` usa `4200`/`4201`/`5080`) con `11` módulos, `132` publicaciones `published` y `374/374` archivos admitidos del ZIP cargados. Carpeta local `/Puerto Adela - archivo publico/` ignorada en `.gitignore`.
+- **Siguiente paso exacto al retomar:**
+  1. Definir con Dalvi qué hacer con los `10` archivos restantes del ZIP (`1` `.pptx` rendición 2022, `8` `.mp4` municipales, `1` `.svg` spinner UI): habilitar `.pptx`/`.mp4` para alcanzar `383/384`, habilitar los tres para `384/384`, o mantener `374/384`.
+  2. Tras esa definición, ejecutar `git merge --no-ff feat/fase-3-nomina` en `develop` + `git push origin develop` únicamente con autorización explícita de Dalvi.

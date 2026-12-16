@@ -162,5 +162,50 @@ Registro de evidencia **real** de build, pruebas, escaneos y revisiones. No se r
   2. `GET /api/admin/archivos/{id}/vista-previa` (`AdminArchivosEndpoints.cs:104-106`) copia el CSV a `MemoryStream` (`ms.ToArray()`): aceptable para planillas habituales, aunque un CSV cercano a `200 MB` consumiría memoria equivalente en el request.
   3. `ActualizarModuloHandler.cs:60` y `ArchivarModuloHandler.cs:40` mapean `ConflictoConcurrenciaException` a `codigo: "conflicto"` (HTTP 409) en lugar de `"version_desactualizada"` (el frontend contempla ambos códigos).
 - **Pendientes / no verificado:**
-  - Merge `--no-ff` a `develop` tras orden explícita de Dalvi.
+  - Pausa antes de merge por decisión de Dalvi: definir tratamiento de los `10` archivos no admitidos del ZIP y luego ejecutar merge `--no-ff` a `develop` tras orden explícita de Dalvi.
   - Decisiones de gobierno pendientes fuera de Fase 3: escáner antimalware previo a producción (D7/P9), marca/paleta definitiva (`docs/DESIGN_SYSTEM.md`), validación de `docs/MATRIZ_CUMPLIMIENTO.md`, User-Agent del importador y corrida completa del sitio histórico.
+
+### Conciliación 1 a 1 del archivo público (`Puerto Adela - archivo publico.zip`)
+
+Verificación matemática y HTTP real contra el stack local activo (`docker compose` con `transparencia-puerto-adela-postgres`, API en `http://127.0.0.1:5081` y Nginx en `http://127.0.0.1:4202`):
+
+- **Totales del ZIP en `archivos/`:** **384** archivos físicos (**957,527,475** bytes exactos = `resumen.json` `bytes_descargados`; **375** SHA-256 únicos).
+- **Conciliación física por extensión:**
+
+| Extensión | En `archivos/` ZIP | En BD `archivos` / `published` | Descargables `200 OK` (`/api/publico/...`) | `faltantes_fisicos` | Estado |
+|---|---:|---:|---:|---:|---|
+| `.pdf` | 196 | 196 | 196 | **0** | Admitido |
+| `.jpg` | 80 | 80 | 80 | **0** | Admitido (BD `jpeg`) |
+| `.jpeg` | 49 | 49 | 49 | **0** | Admitido (BD `jpeg`) |
+| `.csv` | 28 | 28 | 28 | **0** | Admitido |
+| `.png` | 12 | 12 | 12 | **0** | Admitido |
+| `.xls` | 6 | 6 | 6 | **0** | Admitido |
+| `.xlsx` | 3 | 3 | 3 | **0** | Admitido |
+| **Subtotal admitidos** | **374** | **374** | **374** (`816,662,433` B, `365` SHA-256) | **0** | **100 % probado (`NominasRealesZipTests`), publicado y verificado `200 OK` byte a byte** |
+| `.mp4` | 8 | 0 | 0 | **8** | Rechazado por API (`400 archivo_invalido`) |
+| `.svg` | 1 | 0 | 0 | **1** | Rechazado por API (`400 archivo_invalido`) |
+| `.pptx` | 1 | 0 | 0 | **1** | Rechazado por API (`400 archivo_invalido`) |
+| **TOTAL ZIP `archivos/`** | **384** | **374** | **374** | **10** (`0` admitidos / `10` no admitidos) | `140,865,042` B pendientes de decisión |
+
+- **Conciliación de `inventario.json`, `paginas.json` y referencias publicadas:**
+  - `paginas.json`: **60** páginas (todas presentes en `inventario.json`).
+  - `inventario.json` (y `inventario.csv`): **384** filas (`384` `ruta` distintas, `375` `ruta_canonica` / SHA-256 únicos; `8` grupos con `ruta_canonica` compartida suman `17` filas = `9` copias adicionales; **0** filas con `error != vacío`).
+  - Registros auxiliares del crawler: `4` enlaces externos (`fbcdn`) en `enlaces-externos.json` y `1` incidencia `404 Not Found` en `/resumen-anual` (`incidencias-de-cobertura.json`).
+  - Descarga pública real (`GET /api/publico/publicaciones/{id}/archivos/{archivoId}/descargar`): **374/374** archivos descargados con `200 OK`, `816,662,433` bytes exactos, `0` fallos, `0` diferencias en los `365` SHA-256 únicos admitidos (incluyendo las `17` filas de los `8` grupos de `ruta_canonica` compartida) y **0** faltantes físicos ni de referencias en formatos admitidos.
+  - Se completaron **2** referencias temáticas cruzadas en `publicaciones_modulos` vía API autenticada (`nueva-version` -> `PUT` -> `enviar-revision` -> `aprobar` -> `publicar`, ahora en `version = 2`):
+    1. `resoluciones-de-intendencia-municipal-rim-2019-405ecb7c` (`RESOLUCIONES-MUNICIPALES..pdf`): agregado módulo `documentos-institucionales` (queda en `contrataciones-y-resoluciones`, `documentos-institucionales`, `ley-5282-2014`).
+    2. `uta-patip-plan-anticorrupci-n-y-seguimiento-2025-ce4305e3` (`RIMNo46_2025-DESIGNACION-RESP.-OAIF-MPA.pdf`): agregado módulo `ley-5282-2014` (queda en `control-interno-mecip-uta`, `ley-5282-2014`).
+  - Conteos finales en el portal local activo: **11** módulos públicos activos/visibles, **132** publicaciones `published` (`0` en otros estados), **374** `publicaciones_archivos` (`0` huérfanos en `archivos`) y **254** `publicaciones_modulos` (`252` + `2` referencias temáticas agregadas).
+
+- **Detalle de los `10` archivos físicos rechazados (`140,865,042` bytes; `POST /api/admin/archivos` -> `400 archivo_invalido`) para decisión al retomar:**
+  1. **`.pptx` (`1` archivo, `21,560,541` B):** `archivos/7a3d295a1fd31caa/RENDICION-DE-CUENTA-INVERSIONES-2022.pptx` (`application/vnd.openxmlformats-officedocument.presentationml.presentation`, firma `PK\x03\x04`; rendición de cuentas 2022; la API actual rechaza `.pptx` por extensión no habilitada y firma detectada como `xlsx`).
+  2. **`.mp4` (`8` archivos, `video/mp4`, firma `ftypmp42`, entre `663,114` B y `33,754,078` B):**
+     - `archivos/4628da52d56f05ab/VID-20250617-WA0007.mp4` (`26,856,357` B)
+     - `archivos/5b37188343cbc7d6/Video-de-WhatsApp-2025-06-17-a-las-10.54.10_9c370a45.mp4` (`21,472,878` B)
+     - `archivos/8dc6b2a393e20c0b/WhatsApp-Video-2023-11-17-at-19.33.29.mp4` (`5,512,071` B)
+     - `archivos/903a4dfdf7a40449/Video-de-WhatsApp-2025-06-17-a-las-10.52.09_96dcb949.mp4` (`33,754,078` B)
+     - `archivos/99367bdddb58c937/Video-de-WhatsApp-2025-06-17-a-las-10.52.09_a29dc114.mp4` (`9,794,472` B)
+     - `archivos/9f8cb5ecaadd41d6/Video-de-WhatsApp-2025-06-17-a-las-10.52.11_514b6df7.mp4` (`16,531,192` B)
+     - `archivos/aef1fbfc22d826ad/VID-20250617-WA0005.mp4` (`4,719,830` B)
+     - `archivos/eeddd7e10bc41e05/WhatsApp-Video-2023-11-17-at-19.33.30.mp4` (`663,114` B)
+  3. **`.svg` (`1` archivo, `509` B):** `archivos/48d9aee10b504f95/submit-spin.svg` (`image/svg+xml`, spinner UI de `/buzon-de-quejas-y-sugerencias/`).

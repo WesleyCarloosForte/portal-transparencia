@@ -2,7 +2,7 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
-## [Unreleased] — 2026-12-16 — Cierre de Fase 3 (Vertical de nómina; pendiente de merge a `develop`)
+## [Unreleased] — 2026-12-16 — Cierre de Fase 3 (PAUSADA POR DALVI ANTES DEL MERGE; portal local activo 374/384)
 ### Agregado
 - Ciclo de vida estable del `ILoggerFactory` de Paramore.Brighter (`LoggerFactoryBrighterEstable`, `LoggerEstableBrighter`, `CicloVidaLoggerBrighter`, `ProveedorServiciosBrighter`) en `SeguridadServiceCollectionExtensions.cs` y prueba de regresión permanente `BrighterInstanciasMultiplesRegressionTests.cs`.
 - Emisión de auditoría propia `publicaciones.reemplazada` (`AccionesAuditoria.PublicacionReemplazada`) en `TransicionPublicacionHandler` dentro de la misma transacción EF Core (`GuardarConAuditoriasAsync`) al publicar una nueva versión sobre una `VersionPublicada` previa, con pruebas unitarias (`TransicionPublicacionHandlerTests.cs`, `PublicacionRepositorioEspia.cs`) y de integración en `EndpointsFase3Tests.cs`.
@@ -19,10 +19,13 @@ Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR)
 - Playwright E2E (Docker Compose): `8/8` en corrida limpia (`27.0 s`) y `8/8` idempotente tras `--force-recreate api` (`25.0 s`, persistencia de `portal_archivos`); WCAG 2.2 AA y `360x800` verificados.
 - `trivy fs --scanners license .`: `0` hallazgos prohibidos (`MIT`, `Apache-2.0`, `0BSD`).
 - Dictamen `security-reviewer` (`F3-SEC`): **APROBADO** (0 bloqueantes; 3 observaciones informativas registradas en `docs/RESULTADOS_QA.md`).
+- Conciliación 1 a 1 de `Puerto Adela - archivo publico.zip` contra el stack local (`WEB_PORT=4202`, `API_PORT=5081`, Postgres `5432`): `384` archivos físicos en `archivos/` (`957,527,475` B, `375` SHA-256 únicos), `60` páginas en `paginas.json`, `384` filas en `inventario.json` (`0` con `error`, `4` enlaces externos `fbcdn`, `1` incidencia `404` en `/resumen-anual`); **374/374** archivos admitidos cargados, publicados y verificados `200 OK` byte a byte (`11` módulos, `132` publicaciones `published`, `374` `publicaciones_archivos`, `254` `publicaciones_modulos` tras completar `2` referencias temáticas cruzadas, `0` faltantes en formatos admitidos); **10/384** rechazados por `POST /api/admin/archivos` (`400 archivo_invalido`: `1` `.pptx`, `8` `.mp4`, `1` `.svg`; `140,865,042` B).
+- Agregado `/Puerto Adela - archivo publico/` en `.gitignore` para ignorar la copia local descomprimida.
 ### Decisiones
 - **D10 (2026-12-16):** tope por defecto de archivo en `200 MB` (`209_715_200` bytes) en API, Nginx, Compose y Angular para admitir los `374/374` archivos reales del archivo histórico autorizado.
+- **Estado general:** `FASE 3 COMPLETADA Y APROBADA (F3-SEC: APROBADO) EN feat/fase-3-nomina — PAUSADA POR DALVI ANTES DEL MERGE; PORTAL LOCAL ACTIVO CON 374/384 ARCHIVOS REALES`.
 ### Pendiente
-- Siguiente paso exacto: ejecutar merge `--no-ff` de `feat/fase-3-nomina` a `develop` (y `git push`) tras orden explícita de Dalvi.
+- Siguiente paso exacto al retomar: (1) definir con Dalvi qué hacer con los `10` archivos restantes del ZIP (`1` `.pptx` rendición 2022, `8` `.mp4` municipales, `1` `.svg` spinner: habilitar `.pptx`/`.mp4` para `383/384`, habilitar los tres para `384/384`, o mantener `374/384`); (2) tras esa definición, ejecutar `git merge --no-ff feat/fase-3-nomina` en `develop` + `git push origin develop` con autorización de Dalvi.
 
 ## [Unreleased] — 2026-12-16 — Fase 3: vertical de nómina (EN CURSO, PAUSADA; no terminada)
 ### Agregado
