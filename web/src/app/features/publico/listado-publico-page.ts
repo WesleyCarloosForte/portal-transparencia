@@ -113,7 +113,7 @@ export class ListadoPublicoPage {
   private peticion = 0;
 
   protected readonly esIndice = computed(() => !this.slug());
-  protected readonly tituloMostrado = computed(() => this.nombreModulo() ?? this.titulo());
+  protected readonly tituloMostrado = computed(() => this.nombreModulo() ?? (this.titulo() || 'Publicaciones'));
   protected readonly descripcion = computed(() => this.descripcionModulo());
   protected readonly paginaActual = computed(() => aNumero(this.pagina()) ?? 1);
   protected readonly valores = computed<ValoresFiltrosDocumentos>(() => ({
@@ -151,7 +151,7 @@ export class ListadoPublicoPage {
       this.descripcionModulo.set(null);
       if (slug) {
         this.servicio.modulo(slug).subscribe({
-          next: (m) => { if (this.titulo() === 'Publicaciones') this.nombreModulo.set(m.nombre); this.descripcionModulo.set(m.descripcion); },
+          next: (m) => { if (!this.titulo() || this.titulo() === 'Publicaciones') this.nombreModulo.set(m.nombre); this.descripcionModulo.set(m.descripcion); },
           error: () => undefined,
         });
       }

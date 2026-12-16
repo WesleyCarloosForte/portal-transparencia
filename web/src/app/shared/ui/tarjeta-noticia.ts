@@ -14,11 +14,11 @@ import { primeraFoto } from '../util/foto-publicacion';
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    :host { display: block; min-width: 0; }
+    :host { display: block; height: 100%; min-width: 0; }
     article { position: relative; height: 100%; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--color-borde-suave); border-radius: var(--radio); overflow: hidden; }
     article.sin-foto { border-top: 5px solid var(--color-primario); background: var(--color-superficie); }
-    .foto { display: block; aspect-ratio: 3 / 2; background: var(--color-superficie); }
-    .foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .foto { display: block; position: relative; overflow: hidden; aspect-ratio: 3 / 2; background: var(--color-superficie); }
+    .foto img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
     .texto { padding: .9rem 1rem 1.1rem; display: flex; flex-direction: column; gap: .35rem; flex: 1; }
     .fecha { margin: 0; color: var(--color-texto-suave); font-size: var(--texto-chico); font-weight: 600; }
     h3 { margin: 0; font-size: 1.1rem; line-height: 1.35; overflow-wrap: anywhere; }

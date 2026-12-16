@@ -10,6 +10,7 @@ import { descripcionPeriodo } from '../../shared/util/periodo';
 import { rutaDesdeSegura } from '../../shared/util/ruta-desde';
 import { rutaSeccion } from '../../shared/util/ruta-seccion';
 import { SECCION_NOTICIAS } from '../home/portada-noticias';
+import { etiquetaTipoDocumento } from '../../shared/util/tipo-documento';
 import { tamanoLegible } from '../../shared/util/tamano';
 import { ContextoVisor } from '../../shared/visor/contexto-visor';
 import { VisorDocumentoModal } from '../../shared/visor/visor-documento-modal';
@@ -60,7 +61,7 @@ export { tamanoLegible };
             <div><dt>Publicada</dt><dd>{{ f.publicadoEnUtc | fechaPy }}</dd></div>
             <div><dt>Versión</dt><dd>{{ f.version }}</dd></div>
             @if (f.dependencia) { <div><dt>Dependencia</dt><dd>{{ f.dependencia }}</dd></div> }
-            @if (f.tipoDocumento) { <div><dt>Tipo de documento</dt><dd>{{ f.tipoDocumento }}</dd></div> }
+            @if (f.tipoDocumento) { <div><dt>Tipo de documento</dt><dd>{{ tipoEtiqueta(f.tipoDocumento) }}</dd></div> }
             @if (f.modulos.length > 0) {
               <div><dt>{{ f.modulos.length === 1 ? 'Sección' : 'Secciones' }}</dt><dd>
                 <ul class="secciones">
@@ -186,6 +187,10 @@ export class FichaPublicaPage {
 
   protected ruta(slug: string): string {
     return rutaSeccion(slug);
+  }
+
+  protected tipoEtiqueta(t: string | null | undefined): string {
+    return etiquetaTipoDocumento(t);
   }
 
   protected periodo(f: PublicacionPublicaDetalle): string {

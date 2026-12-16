@@ -49,6 +49,19 @@ describe('ListadoPublicoPage', () => {
     expect(el.querySelector('#f-seccion')).toBeNull();
   });
 
+  it('regresión: /transparencia/:slug sin título de ruta usa el nombre de la sección en el h1', () => {
+    const { fixture, http, lista, filtros, el } = crear();
+    fixture.componentRef.setInput('slug', 'fonacide');
+    // El router entrega undefined cuando la ruta no define data.titulo.
+    fixture.componentRef.setInput('titulo', undefined);
+    fixture.detectChanges();
+    http.expectOne('/api/publico/modulos/fonacide').flush({ id: '1', parentId: null, slug: 'fonacide', nombre: 'FONACIDE', descripcion: null, orden: 4 });
+    lista().flush(vacio);
+    filtros().flush(opciones);
+    fixture.detectChanges();
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('FONACIDE');
+  });
+
   it('índice sin sección: deja fuera las noticias en el listado y en las opciones', () => {
     const { fixture, http, el } = crear();
     fixture.detectChanges();

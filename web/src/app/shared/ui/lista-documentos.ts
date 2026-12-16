@@ -30,7 +30,7 @@ const VISIBLES = ['pdf', 'csv', 'png', 'jpeg', 'svg', 'mp4'];
     td { padding: .7rem .75rem; vertical-align: top; border-top: 1px solid var(--color-borde-suave); min-width: 0; overflow-wrap: anywhere; }
     td.periodo { white-space: nowrap; font-weight: 600; width: 9rem; }
     td.tipo { width: 11rem; }
-    td.acciones { width: 11rem; }
+    td.col-archivos { width: 11rem; }
     .titulo { display: block; font-weight: 600; font-size: 1.05rem; line-height: 1.35; color: var(--color-profundo); }
     .meta { display: block; margin-top: .2rem; color: var(--color-texto-suave); font-size: var(--texto-chico); }
     .acciones-fila { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; }
@@ -48,7 +48,7 @@ const VISIBLES = ['pdf', 'csv', 'png', 'jpeg', 'svg', 'mp4'];
       td.periodo { white-space: normal; order: 2; }
       td.tipo { order: 3; }
       td.doc { order: 1; }
-      td.acciones { order: 4; }
+      td.col-archivos { order: 4; }
       .etiqueta-movil { display: inline; color: var(--color-texto-suave); font-weight: 400; font-size: var(--texto-chico); }
     }
   `,
@@ -82,7 +82,7 @@ const VISIBLES = ['pdf', 'csv', 'png', 'jpeg', 'svg', 'mp4'];
                 </td>
                 <td class="periodo"><span class="etiqueta-movil">Período: </span>{{ periodo(p) }}</td>
                 <td class="tipo"><span class="etiqueta-movil">Tipo: </span>{{ tipo(p) }}</td>
-                <td class="acciones">
+                <td class="col-archivos">
                   @if (p.archivos.length === 0) {
                     <span class="sin-archivos">Sin archivos</span>
                   } @else if (p.archivos.length === 1) {
