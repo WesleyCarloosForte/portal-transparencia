@@ -10,11 +10,23 @@ export function mensajeDeError(err: unknown, porDefecto = 'No se pudo completar 
     case 401:
       return 'Credenciales inválidas o sesión vencida.';
     case 403:
-      return 'No tiene permiso para realizar esta accion.';
+      return 'No tiene permiso para realizar esta acción. Lo que escribió se conserva.';
+    case 404:
+      return 'No se encontró lo que busca. Puede que ya no exista.';
+    case 409:
+      return 'Alguien modificó este registro o la acción no es válida en su estado actual. Recargue para ver la versión vigente; lo que escribió se conserva.';
+    case 413:
+      return 'El archivo es demasiado grande. El máximo es de 25 MB.';
     case 423:
       return 'La cuenta está bloqueada temporalmente por intentos fallidos. Intente nuevamente más tarde.';
     case 429:
       return 'Demasiados intentos. Espere unos minutos antes de volver a intentar.';
+  }
+  if (err.status === 400) {
+    const pd400 = err.error as ProblemDetails | null;
+    const detalles = pd400?.errors ? Object.values(pd400.errors).flat() : [];
+    if (detalles.length > 0) return detalles.join(' ');
+    return pd400?.detail || 'Los datos enviados no son válidos. Revise el formulario e intente nuevamente.';
   }
   const pd = err.error as ProblemDetails | null;
   if (pd && typeof pd === 'object') {

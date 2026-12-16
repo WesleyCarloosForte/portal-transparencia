@@ -62,10 +62,33 @@ describe('interceptores HTTP', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('403 lleva a acceso denegado', () => {
-    http.get('/api/auditoria').subscribe({ error: () => undefined });
-    ctrl.expectOne('/api/auditoria').flush(null, { status: 403, statusText: 'Forbidden' });
-    expect(router.navigate).toHaveBeenCalledWith(['/admin/acceso-denegado']);
+  it('403 no saca al usuario del formulario y se traduce a mensaje', () => {
+    let err: unknown;
+    http.put('/api/admin/publicaciones/1', {}).subscribe({ error: (e) => (err = e) });
+    ctrl.expectOne('/api/admin/publicaciones/1').flush(null, { status: 403, statusText: 'Forbidden' });
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(mensajeDeError(err)).toContain('No tiene permiso');
+  });
+
+  it('401 en la API publica no redirige al login', () => {
+    http.get('/api/publico/modulos').subscribe({ error: () => undefined });
+    ctrl.expectOne('/api/publico/modulos').flush(null, { status: 401, statusText: 'Unauthorized' });
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('409, 413, 429 y 400 tienen mensajes claros', () => {
+    const casos: [number, unknown, string][] = [
+      [409, null, 'Alguien modificó'],
+      [413, null, '25 MB'],
+      [429, null, 'Demasiados'],
+      [400, { title: 'Bad Request' }, 'no son válidos'],
+    ];
+    for (const [status, cuerpo, texto] of casos) {
+      let err: unknown;
+      http.post('/api/admin/archivos', {}).subscribe({ error: (e) => (err = e) });
+      ctrl.expectOne('/api/admin/archivos').flush(cuerpo as object | null, { status, statusText: 'x' });
+      expect(mensajeDeError(err)).toContain(texto);
+    }
   });
 
   it('423 se propaga sin redireccion y se traduce a mensaje de bloqueo', () => {

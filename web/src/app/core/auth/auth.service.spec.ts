@@ -81,3 +81,17 @@ describe('AuthService', () => {
     expect(auth.autenticado()).toBe(false);
   });
 });
+
+describe('AuthService.tienePermiso (mapa unico de publicaciones)', () => {
+  it('publications.write otorga approve, publish y retire, pero no read ni modules.write', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const auth = TestBed.inject(AuthService);
+    auth.cargarUsuario().subscribe();
+    TestBed.inject(HttpTestingController).expectOne('/api/auth/me').flush({ ...ADMIN, permisos: ['publications.write'] });
+    expect(auth.tienePermiso('publications.write')).toBe(true);
+    expect(auth.tienePermiso('publications.approve')).toBe(true);
+    expect(auth.tienePermiso('publications.publish')).toBe(true);
+    expect(auth.tienePermiso('publications.retire')).toBe(true);
+    expect(auth.tienePermiso('modules.write')).toBe(false);
+  });
+});

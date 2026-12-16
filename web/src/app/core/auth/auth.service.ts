@@ -6,7 +6,7 @@ import { API_BASE } from '../http/api-config';
 import { LoginRequest } from './login-request';
 import { LoginResponse } from './login-response';
 import { MfaConfiguracion } from './mfa-configuracion';
-import { ROLES_CON_MFA_OBLIGATORIO } from './permisos';
+import { ROLES_CON_MFA_OBLIGATORIO, permisosEfectivos } from './permisos';
 import { UsuarioSesion } from './usuario-sesion';
 
 /** Estado de sesion en memoria (signals). La sesion real vive en una cookie HttpOnly del servidor. */
@@ -78,6 +78,7 @@ export class AuthService {
   }
 
   tienePermiso(permiso: string): boolean {
-    return this._usuario()?.permisos.includes(permiso) ?? false;
+    const u = this._usuario();
+    return u ? permisosEfectivos(u.permisos).has(permiso) : false;
   }
 }
