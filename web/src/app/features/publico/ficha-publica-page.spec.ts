@@ -32,6 +32,37 @@ describe('FichaPublicaPage', () => {
     expect(enlace.getAttribute('href')).toBe('/api/publico/publicaciones/p-1/archivos/a-1/descargar');
   });
 
+  it('cada archivo tiene Ver y Descargar; Ver abre el modal y Cerrar devuelve el foco', async () => {
+    const { fixture, http } = crear('nomina-1');
+    http.expectOne('/api/publico/publicaciones/nomina-1').flush(ficha('publicada'));
+    fixture.detectChanges();
+    const ver = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find((b) => b.getAttribute('aria-label')?.startsWith('Ver '))!;
+    expect(fixture.nativeElement.querySelector('a[download]').getAttribute('aria-label')).toBe('Descargar datos.csv');
+    expect(ver.getAttribute('aria-label')).toBe('Ver datos.csv');
+    expect(ver.textContent!.trim()).toBe('');
+    expect(ver.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    ver.focus();
+    ver.click();
+    fixture.detectChanges();
+    for (let i = 0; i < 50 && !fixture.nativeElement.querySelector('app-lector-csv'); i++) {
+      await new Promise((r) => setTimeout(r, 20));
+      fixture.detectChanges();
+    }
+    const dialogo = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialogo).not.toBeNull();
+    expect(dialogo.textContent).toContain('datos.csv');
+    http.expectOne((r) => r.url.endsWith('/archivos/a-1/csv') && r.params.get('pagina') === '1' && r.params.get('tamano') === '50').flush({
+      archivoId: 'a-1', codificacion: 'utf-8', separador: ',', encabezados: ['A'], filas: [['<b>x</b>']], pagina: 1, tamano: 50, totalFilas: 1, totalPaginas: 1,
+    });
+    fixture.detectChanges();
+    expect(dialogo.querySelector('tbody td')?.textContent).toBe('<b>x</b>');
+    expect(dialogo.querySelector('tbody b')).toBeNull();
+    (dialogo.querySelector('header button[aria-label="Cerrar"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(ver);
+  });
+
   it('retirada: solo aviso, sin descarga ni historial', () => {
     const { fixture, http } = crear('nomina-1');
     http.expectOne('/api/publico/publicaciones/nomina-1').flush(ficha('retirada'));

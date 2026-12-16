@@ -21,7 +21,7 @@ import { aEnteroONulo, construirRequest } from './publicacion-formulario';
 import { AccionTransicion, PublicacionesAdminService } from './publicaciones-admin.service';
 
 const ETIQUETA_PASO = { 'enviar-revision': 'enviar a revisión', aprobar: 'aprobar', publicar: 'publicar' } as const;
-const EXTENSIONES = ['pdf', 'csv', 'xls', 'xlsx', 'png', 'jpg', 'jpeg'];
+const EXTENSIONES = ['pdf', 'csv', 'xls', 'xlsx', 'png', 'jpg', 'jpeg', 'pptx', 'mp4', 'svg'];
 const SIN_ACCIONES = accionesDisponibles(null, false, () => false);
 
 @Component({
@@ -203,7 +203,7 @@ export class PublicacionFormPage implements OnInit {
     const f = this.archivoElegido();
     if (!f) { this.fallo(null, 'Elija un archivo para subir.'); return; }
     const ext = f.name.split('.').pop()?.toLowerCase() ?? '';
-    if (!EXTENSIONES.includes(ext)) { this.fallo(null, 'Tipo de archivo no permitido. Se aceptan PDF, CSV, XLS, XLSX, PNG y JPG.'); return; }
+    if (!EXTENSIONES.includes(ext)) { this.fallo(null, 'Tipo de archivo no permitido. Se aceptan PDF, CSV, XLS, XLSX, PNG, JPG, PPTX, MP4 y SVG.'); return; }
     if (f.size > TOPE_BYTES) { this.fallo(null, 'El archivo supera el máximo de 200 MB.'); return; }
     const win = this.subida.getRawValue().codificacion === 'windows-1252' && ext === 'csv';
     if (win && !this.subida.getRawValue().confirmarWin) { this.fallo(null, 'Confirme que el archivo está en Windows-1252 para poder subirlo.'); return; }

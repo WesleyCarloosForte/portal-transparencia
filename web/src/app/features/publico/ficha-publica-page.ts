@@ -5,19 +5,20 @@ import { mensajeDeError } from '../../core/http/mensaje-de-error';
 import { PublicacionPublicaDetalle } from '../../shared/models/publicacion-publica-detalle';
 import { FechaDocumentoPipe } from '../../shared/pipes/fecha-documento.pipe';
 import { FechaPyPipe } from '../../shared/pipes/fecha-py.pipe';
+import { BotonIcono } from '../../shared/ui/boton-icono';
 import { CabeceraPublica } from '../../shared/ui/cabecera-publica';
 import { descripcionPeriodo } from '../../shared/util/periodo';
+import { tamanoLegible } from '../../shared/util/tamano';
+import { ContextoVisor } from '../../shared/visor/contexto-visor';
+import { VisorDocumentoModal } from '../../shared/visor/visor-documento-modal';
+import { ArchivoPublico } from '../../shared/models/archivo-publico';
 import { PublicoService } from './publico.service';
 
-export function tamanoLegible(bytes: number): string {
-  if (bytes < 1024) return `${bytes} bytes`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace('.', ',')} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
-}
+export { tamanoLegible };
 
 @Component({
   selector: 'app-ficha-publica-page',
-  imports: [RouterLink, CabeceraPublica, FechaPyPipe, FechaDocumentoPipe],
+  imports: [RouterLink, CabeceraPublica, FechaPyPipe, FechaDocumentoPipe, VisorDocumentoModal, BotonIcono],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-cabecera-publica />
@@ -56,9 +57,11 @@ export function tamanoLegible(bytes: number): string {
               <ul class="lista-archivos">
                 @for (a of f.archivos; track a.archivoId) {
                   <li>
-                    <a class="btn btn-secundario" [href]="urlDescarga(f, a.archivoId)" download>
-                      Descargar {{ a.etiqueta || a.nombre }}
-                    </a>
+                    <div class="fila-archivo">
+                      <app-boton-icono icono="ver" [etiqueta]="'Ver ' + (a.etiqueta || a.nombre)" titulo="Ver" (pulsado)="ver(f, a, $event)" />
+                      <app-boton-icono icono="descargar" [etiqueta]="'Descargar ' + (a.etiqueta || a.nombre)" titulo="Descargar" [href]="urlDescarga(f, a.archivoId)" [descarga]="true" />
+                      <span class="nombre-archivo">{{ a.etiqueta || a.nombre }}</span>
+                    </div>
                     <span class="ayuda">{{ a.nombre }} · {{ a.tipoValidado.toUpperCase() }} · {{ tamano(a.tamanoBytes) }}</span>
                   </li>
                 }
@@ -79,6 +82,9 @@ export function tamanoLegible(bytes: number): string {
         }
       }
     </main>
+    @if (visor(); as v) {
+      <app-visor-documento [contexto]="v.contexto" [origen]="v.origen" (cerrado)="visor.set(null)" />
+    }
   `,
 })
 export class FichaPublicaPage {
@@ -90,6 +96,7 @@ export class FichaPublicaPage {
   protected readonly cargando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly noEncontrada = signal(false);
+  protected readonly visor = signal<{ contexto: ContextoVisor; origen: HTMLElement | null } | null>(null);
 
   constructor() {
     effect(() => {
@@ -119,6 +126,18 @@ export class FichaPublicaPage {
 
   protected urlDescarga(f: PublicacionPublicaDetalle, archivoId: string): string {
     return this.servicio.urlDescarga(f.id, archivoId);
+  }
+
+  protected ver(f: PublicacionPublicaDetalle, a: ArchivoPublico, ev: Event): void {
+    const contexto: ContextoVisor = {
+      nombre: a.etiqueta || a.nombre,
+      tipoValidado: a.tipoValidado,
+      tamanoBytes: a.tamanoBytes,
+      urlVer: this.servicio.urlVer(f.id, a.archivoId),
+      urlDescarga: this.servicio.urlDescarga(f.id, a.archivoId),
+      cargarPaginaCsv: (pagina, tamano) => this.servicio.paginaCsv(f.id, a.archivoId, pagina, tamano),
+    };
+    this.visor.set({ contexto, origen: ev.currentTarget as HTMLElement });
   }
 
   protected tamano(bytes: number): string {

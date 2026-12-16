@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { API_BASE } from '../../core/http/api-config';
 import { FiltrosPublicacionesPublicas } from '../../shared/models/filtros-publicaciones-publicas';
 import { ModuloPublico } from '../../shared/models/modulo-publico';
+import { PaginaCsvPublica } from '../../shared/models/pagina-csv-publica';
 import { PagedResult } from '../../shared/models/paged-result';
 import { PublicacionPublicaDetalle } from '../../shared/models/publicacion-publica-detalle';
 import { PublicacionPublicaResumen } from '../../shared/models/publicacion-publica-resumen';
@@ -37,5 +38,16 @@ export class PublicoService {
 
   urlDescarga(publicacionId: string, archivoId: string): string {
     return `${BASE}/publicaciones/${publicacionId}/archivos/${archivoId}/descargar`;
+  }
+
+  /** URL para mostrar en línea (solo pdf, png, jpeg, svg, mp4 y csv; la API rechaza el resto). */
+  urlVer(publicacionId: string, archivoId: string): string {
+    return `${this.urlDescarga(publicacionId, archivoId)}?disposicion=inline`;
+  }
+
+  /** Una página del CSV publicado (tamano de 1 a 200). Al desuscribirse se cancela la petición. */
+  paginaCsv(publicacionId: string, archivoId: string, pagina: number, tamano: number): Observable<PaginaCsvPublica> {
+    const params = new HttpParams().set('pagina', pagina).set('tamano', tamano);
+    return this.http.get<PaginaCsvPublica>(`${BASE}/publicaciones/${publicacionId}/archivos/${archivoId}/csv`, { params });
   }
 }

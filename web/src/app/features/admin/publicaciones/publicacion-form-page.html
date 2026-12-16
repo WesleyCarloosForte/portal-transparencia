@@ -148,7 +148,7 @@
         <div class="subida" [formGroup]="subida">
           <h3>Agregar archivo</h3>
           <div class="campo">
-            <label for="s-archivo">Archivo (PDF, CSV, XLS, XLSX, PNG o JPG; máximo 200 MB)</label>
+            <label for="s-archivo">Archivo (PDF, CSV, XLS, XLSX, PNG, JPG, PPTX, MP4 o SVG; máximo 200 MB)</label>
             <input id="s-archivo" type="file" [accept]="extensionesAceptadas" (change)="elegirArchivo($event)" [disabled]="subiendo()" />
           </div>
           @if (esCsvElegido()) {
