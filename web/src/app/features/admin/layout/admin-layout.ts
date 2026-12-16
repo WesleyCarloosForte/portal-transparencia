@@ -13,6 +13,12 @@ import { PERMISOS } from '../../../core/auth/permisos';
       <nav aria-label="Administración">
         <ul>
           <li><a routerLink="/admin" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Inicio</a></li>
+          @if (auth.tienePermiso(permisos.publicacionesLeer)) {
+            <li><a routerLink="/admin/publicaciones" routerLinkActive="activo">Publicaciones</a></li>
+          }
+          @if (auth.tienePermiso(permisos.modulosLeer)) {
+            <li><a routerLink="/admin/modulos" routerLinkActive="activo">Módulos</a></li>
+          }
           @if (auth.tienePermiso(permisos.usuarios)) {
             <li><a routerLink="/admin/usuarios" routerLinkActive="activo">Usuarios</a></li>
           }

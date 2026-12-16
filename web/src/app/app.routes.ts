@@ -8,6 +8,22 @@ const TITULO = 'Portal de Transparencia - Puerto Adela';
 export const routes: Routes = [
   { path: '', title: TITULO, loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage) },
   {
+    path: 'nominas',
+    title: `Nóminas - ${TITULO}`,
+    data: { slug: 'nominas', titulo: 'Nóminas' },
+    loadComponent: () => import('./features/publico/listado-publico-page').then((m) => m.ListadoPublicoPage),
+  },
+  {
+    path: 'transparencia/:slug',
+    title: `Transparencia - ${TITULO}`,
+    loadComponent: () => import('./features/publico/listado-publico-page').then((m) => m.ListadoPublicoPage),
+  },
+  {
+    path: 'publicaciones/:slugId',
+    title: `Publicación - ${TITULO}`,
+    loadComponent: () => import('./features/publico/ficha-publica-page').then((m) => m.FichaPublicaPage),
+  },
+  {
     path: 'admin/ingresar',
     title: `Ingresar - ${TITULO}`,
     loadComponent: () => import('./features/admin/ingresar/login-page').then((m) => m.LoginPage),
@@ -19,6 +35,30 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', title: `Administración - ${TITULO}`, loadComponent: () => import('./features/admin/inicio/admin-inicio-page').then((m) => m.AdminInicioPage) },
       { path: 'mfa', title: `Verificación en dos pasos - ${TITULO}`, loadComponent: () => import('./features/admin/mfa/mfa-page').then((m) => m.MfaPage) },
+      {
+        path: 'modulos',
+        title: `Módulos - ${TITULO}`,
+        canActivate: [permissionGuard(PERMISOS.modulosLeer)],
+        loadComponent: () => import('./features/admin/modulos/modulos-page').then((m) => m.ModulosPage),
+      },
+      {
+        path: 'publicaciones',
+        title: `Publicaciones - ${TITULO}`,
+        canActivate: [permissionGuard(PERMISOS.publicacionesLeer)],
+        loadComponent: () => import('./features/admin/publicaciones/publicaciones-lista-page').then((m) => m.PublicacionesListaPage),
+      },
+      {
+        path: 'publicaciones/nueva',
+        title: `Nueva publicación - ${TITULO}`,
+        canActivate: [permissionGuard(PERMISOS.publicacionesEscribir)],
+        loadComponent: () => import('./features/admin/publicaciones/publicacion-form-page').then((m) => m.PublicacionFormPage),
+      },
+      {
+        path: 'publicaciones/:id',
+        title: `Publicación - ${TITULO}`,
+        canActivate: [permissionGuard(PERMISOS.publicacionesLeer)],
+        loadComponent: () => import('./features/admin/publicaciones/publicacion-form-page').then((m) => m.PublicacionFormPage),
+      },
       {
         path: 'usuarios',
         title: `Usuarios - ${TITULO}`,
