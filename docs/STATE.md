@@ -99,3 +99,10 @@
 - **Visor de documentos (`F3-VISOR`, 2026-12-16):** implementado y verificado (ver `docs/RESULTADOS_QA.md`).
 - **Carga de los 10 archivos (`F3-CIERRE`, 2026-12-16):** hecha en el portal local. De `374` a `384` archivos y de `132` a `136` publicaciones publicadas, sin borradores, duplicados ni huérfanos. SHA-256 de los 10 idéntico por la ruta pública. Ubicación: `1` pptx en la ficha existente de rendición de cuentas 2022; `4` mp4 en la del 7.º aniversario; `1` mp4 en la de SENEPA; `3` mp4 sin página de origen y el svg en `4` fichas nuevas del módulo `noticias-y-actividades`, sin fecha ni año. Verificado en el navegador integrado: video H.264 real, SVG, aviso y descarga del PPTX, un CSV y un PDF reales. No se hizo en producción.
 - **Siguiente paso exacto:** merge `--no-ff` de `feat/fase-3-nomina` a `develop` y `git push origin develop`, **solo con autorización expresa de Dalvi**. No se ha hecho ningún merge ni PR.
+
+## F3-MERGE — Fase 3 integrada a develop (2026-12-16)
+
+- Fase 3 integrada a `develop` por autorización de Dalvi del 2026-12-16. Dictamen `F3-LOGIN-SEC` APROBADO (`security-qa-reviewer`, sonnet, por lectura de código), que cubrió también las correcciones posteriores a `F3-VISOR-SEC`.
+- `tests/e2e/run-e2e.sh` corregido: fuerza `MFA_OBLIGATORIO=true` en el stack efímero y `--down` funciona sin variables previas.
+- Mejoras de severidad baja pendientes: (a) `ValidadorSvg` y nodos de texto de `<style>` (evasión de `url(`/`@import`, mitigado por CSP sandbox); (b) `LectorCsv` sin tope de celda en comillas escapadas (hasta 20 MB por lectura); (c) cupo de concurrencia de `/csv` liberado antes de terminar el hilo si el cliente cancela.
+- **Siguiente paso exacto:** corregir esas tres con regresión y definir con Dalvi la Fase 4 o el respaldo automático de base y documentos.

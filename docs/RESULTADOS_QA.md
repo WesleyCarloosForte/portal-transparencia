@@ -252,3 +252,11 @@ Verificación matemática y HTTP real contra el stack local activo (`docker comp
 - **Riesgo pendiente:** no hay respaldo automático conjunto de la base y del volumen `portal_archivos`; los respaldos hechos cubren solo la base.
 - **Totales de cierre de la ola:** `.NET` `517/517` (unitarias `181`, integración `139`, regresión `12`, importer `185`), Vitest `140/140`, Playwright `17/17` en dos corridas.
 - **Siguiente paso exacto:** merge `--no-ff` a `develop` y `git push origin develop`, solo con autorización expresa de Dalvi.
+
+## F3-MERGE — Dictamen F3-LOGIN-SEC e integración de la Fase 3 a develop
+
+- **Dictamen `F3-LOGIN-SEC`: APROBADO** (`security-qa-reviewer`, sonnet, por lectura de código; también cubrió las correcciones posteriores a `F3-VISOR-SEC`).
+- **Pruebas sobre `8601970`** (informadas por el agente principal): .NET `517/517` (181, 139, 12, importer 185), Vitest `140/140`, E2E `17/17`, trivy sin prohibidas.
+- **Corrección de `tests/e2e/run-e2e.sh`:** E2E completo con `.env` local presente (`MFA_OBLIGATORIO=false`): `17 passed`, `Seguridad__MfaObligatorio=true` dentro de la API efímera; `--down` sin `POSTGRES_PASSWORD` previa termina con código 0 y deja sin contenedores ni volúmenes del stack.
+- **Integración:** Fase 3 a `develop` por autorización de Dalvi del 2026-12-16.
+- **Mejoras de severidad baja pendientes:** (a) `ValidadorSvg`/nodos de texto de `<style>`; (b) `LectorCsv` y comillas escapadas; (c) cupo de concurrencia de `/csv` ante cancelación del cliente.

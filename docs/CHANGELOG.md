@@ -2,6 +2,19 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-16 — F3-MERGE: Fase 3 integrada a develop y corrección de run-e2e.sh
+### Cambiado
+- `tests/e2e/run-e2e.sh`: fuerza `MFA_OBLIGATORIO=true` tras cargar el `.env` local (el stack efímero debe exigir MFA) y `--down` ya no falla sin `POSTGRES_PASSWORD`.
+### Seguridad
+- Dictamen `F3-LOGIN-SEC` APROBADO (`security-qa-reviewer`, sonnet, por lectura de código); cubrió también las correcciones posteriores a `F3-VISOR-SEC`.
+### Integración
+- Fase 3 integrada a `develop` (merge `--no-ff`) por autorización de Dalvi del 2026-12-16.
+### Pendiente (severidad baja)
+- (a) `ValidadorSvg` evalúa por separado los nodos de texto de `<style>` y se puede evadir la detección de `url(` y `@import` (mitigado por la CSP sandbox).
+- (b) `LectorCsv` no aplica el tope de celda a las comillas escapadas (hasta 20 MB por lectura).
+- (c) En `/csv` el cupo de concurrencia puede liberarse antes de que termine el hilo si el cliente cancela.
+- Siguiente paso exacto: corregir esas tres con regresión y definir con Dalvi la Fase 4 o el respaldo automático de base y documentos.
+
 ## [Unreleased] — 2026-12-16 — F3-CIERRE: cierre de Fase 3 con los 384 archivos publicados en el portal local (pendiente merge a develop)
 ### Agregado
 - Opción `Seguridad:MfaObligatorio` (compose: `MFA_OBLIGATORIO`, por defecto `true`; `.env.example` documentado). Con `false` (solo entorno local) el login termina con usuario y contraseña, el log avisa y la auditoría registra `sin_mfa`. Claim `sesion_sin_mfa` y prueba `MfaOpcionalTests.cs`.
