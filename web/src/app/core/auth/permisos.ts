@@ -3,6 +3,8 @@ export const PERMISOS = {
   auditoria: 'audit.view',
   modulosLeer: 'modules.read',
   modulosEscribir: 'modules.write',
+  contenidosLeer: 'contenidos.leer',
+  contenidosEscribir: 'contenidos.escribir',
   publicacionesLeer: 'publications.read',
   publicacionesEscribir: 'publications.write',
   publicacionesAprobar: 'publications.approve',

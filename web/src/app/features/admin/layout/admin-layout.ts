@@ -19,6 +19,9 @@ import { PERMISOS } from '../../../core/auth/permisos';
           @if (auth.tienePermiso(permisos.modulosLeer)) {
             <li><a routerLink="/admin/modulos" routerLinkActive="activo">Módulos</a></li>
           }
+          @if (auth.tienePermiso(permisos.contenidosLeer)) {
+            <li><a routerLink="/admin/contenidos" routerLinkActive="activo">Textos del sitio</a></li>
+          }
           @if (auth.tienePermiso(permisos.usuarios)) {
             <li><a routerLink="/admin/usuarios" routerLinkActive="activo">Usuarios</a></li>
           }
