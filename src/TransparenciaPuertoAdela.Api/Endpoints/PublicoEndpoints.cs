@@ -28,20 +28,36 @@ public static class PublicoEndpoints
 
         g.MapGet("/publicaciones", async (IPublicacionRepositorio repo, CancellationToken ct,
             int pagina = 1, int tamano = 20, string? moduloSlug = null, string? tipoDocumento = null,
-            int? anioPeriodo = null, int? numeroPeriodo = null, string? dependencia = null, string? q = null) =>
+            int? anioPeriodo = null, int? numeroPeriodo = null, string? dependencia = null, string? q = null,
+            int? mes = null, string? orden = null) =>
         {
             if (Paginacion.Validar(pagina, tamano) is { } error)
             {
                 return error;
             }
 
-            if (q is { Length: > 200 } || moduloSlug is { Length: > 100 } || tipoDocumento is { Length: > 100 } || dependencia is { Length: > 200 })
+            if (ValidarFiltros(q, moduloSlug, tipoDocumento, dependencia, mes, orden) is { } invalido)
             {
-                return Respuestas.Problema(StatusCodes.Status400BadRequest, "Parametro demasiado largo");
+                return invalido;
             }
 
             return Results.Ok(await repo.BuscarPublicasAsync(new FiltroPublicacionesPublicas(
-                pagina, tamano, moduloSlug, tipoDocumento, anioPeriodo, numeroPeriodo, dependencia, q), ct));
+                pagina, tamano, moduloSlug, tipoDocumento, anioPeriodo, numeroPeriodo, dependencia, q, mes, orden), ct));
+        });
+
+        // Ruta literal: tiene prioridad sobre /publicaciones/{idOSlugId}.
+        g.MapGet("/publicaciones/filtros", async (IPublicacionRepositorio repo, CancellationToken ct,
+            string? moduloSlug = null, string? tipoDocumento = null, int? anioPeriodo = null, string? dependencia = null,
+            string? q = null, int? mes = null) =>
+        {
+            if (ValidarFiltros(q, moduloSlug, tipoDocumento, dependencia, mes, null) is { } invalido)
+            {
+                return invalido;
+            }
+
+            return Results.Ok(await repo.ObtenerFiltrosPublicosAsync(new FiltroPublicacionesPublicas(
+                ModuloSlug: moduloSlug, TipoDocumento: tipoDocumento, AnioPeriodo: anioPeriodo, Dependencia: dependencia,
+                Q: q, Mes: mes), ct));
         });
 
         g.MapGet("/publicaciones/{idOSlugId}", async (string idOSlugId, IPublicacionRepositorio repo, CancellationToken ct) =>
@@ -144,5 +160,26 @@ public static class PublicoEndpoints
                 return Respuestas.Problema(StatusCodes.Status422UnprocessableEntity, "El CSV no se pudo leer");
             }
         }).RequireRateLimiting(PoliticaLimiteCsv);
+    }
+
+    private static IResult? ValidarFiltros(string? q, string? moduloSlug, string? tipoDocumento, string? dependencia, int? mes, string? orden)
+    {
+        if (q is { Length: > 200 } || moduloSlug is { Length: > 100 } || tipoDocumento is { Length: > 100 } || dependencia is { Length: > 200 })
+        {
+            return Respuestas.Problema(StatusCodes.Status400BadRequest, "Parametro demasiado largo");
+        }
+
+        var errores = new Dictionary<string, string[]>();
+        if (mes is < 1 or > 12)
+        {
+            errores["mes"] = ["Debe estar entre 1 y 12."];
+        }
+
+        if (!OrdenPublicaciones.EsValido(orden))
+        {
+            errores["orden"] = [$"Valores admitidos: {OrdenPublicaciones.Periodo}, {OrdenPublicaciones.Fecha}."];
+        }
+
+        return errores.Count == 0 ? null : Results.ValidationProblem(errores);
     }
 }

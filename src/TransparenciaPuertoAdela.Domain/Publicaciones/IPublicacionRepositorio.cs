@@ -33,6 +33,9 @@ public interface IPublicacionRepositorio
 
     Task<PagedResult<PublicacionPublicaResumenDto>> BuscarPublicasAsync(FiltroPublicacionesPublicas filtro, CancellationToken ct = default);
 
+    /// <summary>Opciones de filtro (con conteos) del listado publico; ignora Pagina, Tamano y Orden.</summary>
+    Task<FiltrosPublicosDto> ObtenerFiltrosPublicosAsync(FiltroPublicacionesPublicas filtro, CancellationToken ct = default);
+
     /// <summary>
     /// Por id o por slugId. Nulo si nunca se publico o esta archivada sin haberse publicado.
     /// Si estuvo publicada y esta archivada: estado "retirada", sin archivos.

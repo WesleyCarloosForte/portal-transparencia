@@ -13,4 +13,5 @@ public sealed record PublicacionPublicaResumenDto(
     int? NumeroPeriodo,
     int Version,
     DateTimeOffset PublicadoEnUtc,
-    IReadOnlyList<ModuloReferenciaDto> Modulos);
+    IReadOnlyList<ModuloReferenciaDto> Modulos,
+    IReadOnlyList<ArchivoPublicoDto> Archivos);

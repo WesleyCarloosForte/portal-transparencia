@@ -27,6 +27,12 @@ public sealed class PublicacionRevision
     public int? NumeroPeriodo { get; set; }
     public string[] ModulosSlugs { get; set; } = [];
 
+    /// <summary>Tipo de periodo del snapshot. Columna generada por la BD (solo lectura): sirve para ordenar y filtrar.</summary>
+    public string? TipoPeriodo { get; private set; }
+
+    /// <summary>Fecha del documento del snapshot como entero aaaammdd (nulo si no tiene). Columna generada por la BD (solo lectura).</summary>
+    public int? FechaDocumentoNum { get; private set; }
+
     /// <summary>Texto normalizado (sin acentos, minusculas) para la busqueda; lo calcula un trigger de BD.</summary>
     public string? TextoBusqueda { get; set; }
 

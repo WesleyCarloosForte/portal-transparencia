@@ -673,6 +673,12 @@ namespace TransparenciaPuertoAdela.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("evento");
 
+                    b.Property<int?>("FechaDocumentoNum")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("integer")
+                        .HasColumnName("fecha_documento_num")
+                        .HasComputedColumnSql("CASE WHEN snapshot->>'fechaDocumento' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN substr(snapshot->>'fechaDocumento', 1, 4)::integer * 10000 + substr(snapshot->>'fechaDocumento', 6, 2)::integer * 100 + substr(snapshot->>'fechaDocumento', 9, 2)::integer END", true);
+
                     b.Property<DateTimeOffset>("InstanteUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("instante_utc");
@@ -709,6 +715,12 @@ namespace TransparenciaPuertoAdela.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("tipo_documento");
+
+                    b.Property<string>("TipoPeriodo")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("tipo_periodo")
+                        .HasComputedColumnSql("snapshot->>'tipoPeriodo'", true);
 
                     b.Property<int>("Version")
                         .HasColumnType("integer")

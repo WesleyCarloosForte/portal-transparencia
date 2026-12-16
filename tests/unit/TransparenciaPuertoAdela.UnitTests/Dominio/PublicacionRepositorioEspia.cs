@@ -50,6 +50,9 @@ internal sealed class PublicacionRepositorioEspia(Publicacion ficha) : IPublicac
     public Task<PagedResult<PublicacionPublicaResumenDto>> BuscarPublicasAsync(FiltroPublicacionesPublicas filtro, CancellationToken ct = default) =>
         throw new NotSupportedException();
 
+    public Task<FiltrosPublicosDto> ObtenerFiltrosPublicosAsync(FiltroPublicacionesPublicas filtro, CancellationToken ct = default) =>
+        throw new NotSupportedException();
+
     public Task<PublicacionPublicaDetalleDto?> ObtenerPublicaAsync(string idOSlugId, CancellationToken ct = default) =>
         throw new NotSupportedException();
 

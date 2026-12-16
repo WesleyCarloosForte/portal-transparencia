@@ -170,29 +170,36 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
          where pa.ArchivoId == archivoId && p.CreadoPor == usuarioId
          select pa.ArchivoId).AnyAsync(ct);
 
-    public async Task<PagedResult<PublicacionPublicaResumenDto>> BuscarPublicasAsync(
-        FiltroPublicacionesPublicas f, CancellationToken ct = default)
-    {
-        var pagina = Math.Max(1, f.Pagina);
-        var tamano = Math.Clamp(f.Tamano, 1, MaxTamano);
-        var q = from p in db.Publicaciones.AsNoTracking()
-                join r in db.PublicacionesRevisiones.AsNoTracking() on p.Id equals r.PublicacionId
-                where p.Activo && p.VersionPublicada != null && r.Evento == EventoPublicada && r.Version == p.VersionPublicada
-                select new { p, r };
+    private IQueryable<FilaPublica> PublicasBase() =>
+        from p in db.Publicaciones.AsNoTracking()
+        join r in db.PublicacionesRevisiones.AsNoTracking() on p.Id equals r.PublicacionId
+        where p.Activo && p.VersionPublicada != null && r.Evento == EventoPublicada && r.Version == p.VersionPublicada
+        select new FilaPublica { p = p, r = r };
 
-        if (!string.IsNullOrWhiteSpace(f.ModuloSlug))
+    private sealed class FilaPublica
+    {
+        public Publicacion p { get; init; } = null!;
+        public PublicacionRevision r { get; init; } = null!;
+    }
+
+    /// <summary>Aplica los filtros del listado publico; cada <c>omitir*</c> deja fuera el filtro propio de esa faceta.</summary>
+    private static IQueryable<FilaPublica> AplicarFiltros(
+        IQueryable<FilaPublica> q, FiltroPublicacionesPublicas f, bool omitirModulo = false, bool omitirAnio = false,
+        bool omitirMes = false, bool omitirTipo = false)
+    {
+        if (!omitirModulo && !string.IsNullOrWhiteSpace(f.ModuloSlug))
         {
             var slug = f.ModuloSlug.Trim();
             q = q.Where(x => x.r.ModulosSlugs.Contains(slug));
         }
 
-        if (!string.IsNullOrWhiteSpace(f.TipoDocumento))
+        if (!omitirTipo && !string.IsNullOrWhiteSpace(f.TipoDocumento))
         {
             var tipo = f.TipoDocumento.Trim();
             q = q.Where(x => x.r.TipoDocumento == tipo);
         }
 
-        if (f.AnioPeriodo is { } anio)
+        if (!omitirAnio && f.AnioPeriodo is { } anio)
         {
             q = q.Where(x => x.r.AnioPeriodo == anio);
         }
@@ -200,6 +207,11 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
         if (f.NumeroPeriodo is { } numero)
         {
             q = q.Where(x => x.r.NumeroPeriodo == numero);
+        }
+
+        if (!omitirMes && f.Mes is { } mes)
+        {
+            q = q.Where(x => x.r.TipoPeriodo == TiposPeriodo.Mensual && x.r.NumeroPeriodo == mes);
         }
 
         if (!string.IsNullOrWhiteSpace(f.Dependencia))
@@ -214,8 +226,41 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
             q = q.Where(x => EF.Functions.Like(x.r.TextoBusqueda!, FuncionesBd.Normalizar(patron), "\\"));
         }
 
+        return q;
+    }
+
+    /// <summary>
+    /// Orden estable y traducido a SQL. "periodo": anio desc (sin anio al final), mes de cierre desc, fecha del documento desc
+    /// (sin fecha al final), publicacion desc, id. "fecha": fecha del documento desc (sin fecha al final), anio desc (sin anio
+    /// al final), publicacion desc, id.
+    /// </summary>
+    private static IQueryable<FilaPublica> Ordenar(IQueryable<FilaPublica> q, string? orden) =>
+        orden == OrdenPublicaciones.Fecha
+            ? q.OrderBy(x => x.r.FechaDocumentoNum == null ? 1 : 0).ThenByDescending(x => x.r.FechaDocumentoNum)
+                .ThenBy(x => x.r.AnioPeriodo == null ? 1 : 0).ThenByDescending(x => x.r.AnioPeriodo)
+                .ThenByDescending(x => x.p.PublicadoEnUtc).ThenBy(x => x.p.Id)
+            : q.OrderBy(x => x.r.AnioPeriodo == null ? 1 : 0).ThenByDescending(x => x.r.AnioPeriodo)
+                .ThenByDescending(x =>
+                    x.r.TipoPeriodo == TiposPeriodo.Mensual ? (x.r.NumeroPeriodo ?? 0)
+                    : x.r.TipoPeriodo == TiposPeriodo.Trimestral ? (x.r.NumeroPeriodo ?? 0) * 3
+                    : x.r.TipoPeriodo == TiposPeriodo.Cuatrimestral ? (x.r.NumeroPeriodo ?? 0) * 4
+                    : x.r.TipoPeriodo == TiposPeriodo.Semestral ? (x.r.NumeroPeriodo ?? 0) * 6
+                    : x.r.TipoPeriodo == TiposPeriodo.Anual ? 12
+                    : x.r.TipoPeriodo == TiposPeriodo.Eventual && x.r.FechaDocumentoNum != null
+                        && x.r.FechaDocumentoNum / 10000 == x.r.AnioPeriodo ? ((x.r.FechaDocumentoNum / 100) % 100) ?? 0
+                    : 0)
+                .ThenBy(x => x.r.FechaDocumentoNum == null ? 1 : 0).ThenByDescending(x => x.r.FechaDocumentoNum)
+                .ThenByDescending(x => x.p.PublicadoEnUtc).ThenBy(x => x.p.Id);
+
+    public async Task<PagedResult<PublicacionPublicaResumenDto>> BuscarPublicasAsync(
+        FiltroPublicacionesPublicas f, CancellationToken ct = default)
+    {
+        var pagina = Math.Max(1, f.Pagina);
+        var tamano = Math.Clamp(f.Tamano, 1, MaxTamano);
+        var q = AplicarFiltros(PublicasBase(), f);
+
         var total = await q.CountAsync(ct);
-        var filas = await q.OrderByDescending(x => x.p.PublicadoEnUtc).ThenBy(x => x.p.Id)
+        var filas = await Ordenar(q, f.Orden)
             .Skip((pagina - 1) * tamano).Take(tamano)
             .Select(x => new { x.p.Id, x.p.SlugId, x.p.PublicadoEnUtc, x.r.Snapshot })
             .ToListAsync(ct);
@@ -226,9 +271,49 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
             return new PublicacionPublicaResumenDto(
                 x.Id, x.SlugId, s.Titulo, s.Resumen, s.TipoDocumento, s.Dependencia, s.FechaDocumento,
                 s.TipoPeriodo, s.AnioPeriodo, s.NumeroPeriodo, s.Version, x.PublicadoEnUtc!.Value,
-                s.Modulos.Select(m => new ModuloReferenciaDto(m.Id, m.Slug, m.Nombre)).ToList());
+                s.Modulos.Select(m => new ModuloReferenciaDto(m.Id, m.Slug, m.Nombre)).ToList(),
+                s.Archivos.OrderBy(a => a.Orden)
+                    .Select(a => new ArchivoPublicoDto(a.ArchivoId, a.Orden, a.Etiqueta, a.NombreEnPublicacion,
+                        a.TipoValidado, a.TamanoBytes, a.Sha256)).ToList());
         }).ToList();
         return new PagedResult<PublicacionPublicaResumenDto>(items, total, pagina, tamano);
+    }
+
+    public async Task<FiltrosPublicosDto> ObtenerFiltrosPublicosAsync(FiltroPublicacionesPublicas f, CancellationToken ct = default)
+    {
+        var anios = await AplicarFiltros(PublicasBase(), f, omitirAnio: true)
+            .Where(x => x.r.AnioPeriodo != null)
+            .GroupBy(x => x.r.AnioPeriodo!.Value)
+            .Select(g => new { Valor = g.Key, Total = g.Count() })
+            .OrderByDescending(o => o.Valor)
+            .ToListAsync(ct);
+
+        var meses = await AplicarFiltros(PublicasBase(), f, omitirMes: true)
+            .Where(x => x.r.TipoPeriodo == TiposPeriodo.Mensual && x.r.NumeroPeriodo != null)
+            .GroupBy(x => x.r.NumeroPeriodo!.Value)
+            .Select(g => new { Valor = g.Key, Total = g.Count() })
+            .OrderBy(o => o.Valor)
+            .ToListAsync(ct);
+
+        var tipos = await AplicarFiltros(PublicasBase(), f, omitirTipo: true)
+            .Where(x => x.r.TipoDocumento != null)
+            .GroupBy(x => x.r.TipoDocumento!)
+            .Select(g => new { Valor = g.Key, Total = g.Count() })
+            .OrderBy(o => o.Valor)
+            .ToListAsync(ct);
+
+        var baseSecciones = AplicarFiltros(PublicasBase(), f, omitirModulo: true);
+        var secciones = await db.Modulos.AsNoTracking()
+            .Where(m => m.Activo && m.Visible)
+            .OrderBy(m => m.Orden).ThenBy(m => m.Nombre)
+            .Select(m => new { m.Slug, m.Nombre, Total = baseSecciones.Count(x => x.r.ModulosSlugs.Contains(m.Slug)) })
+            .ToListAsync(ct);
+
+        return new FiltrosPublicosDto(
+            anios.Select(o => new OpcionFiltroDto<int>(o.Valor, o.Total)).ToList(),
+            meses.Select(o => new OpcionFiltroDto<int>(o.Valor, o.Total)).ToList(),
+            tipos.Select(o => new OpcionFiltroDto<string>(o.Valor, o.Total)).ToList(),
+            secciones.Where(s => s.Total > 0).Select(s => new SeccionFiltroDto(s.Slug, s.Nombre, s.Total)).ToList());
     }
 
     public async Task<PublicacionPublicaDetalleDto?> ObtenerPublicaAsync(string idOSlugId, CancellationToken ct = default)
