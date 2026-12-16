@@ -5,6 +5,7 @@ import { ArchivoPublico } from '../models/archivo-publico';
 import { PublicacionPublicaResumen } from '../models/publicacion-publica-resumen';
 import { ContextoVisor } from '../visor/contexto-visor';
 import { VisorDocumentoModal } from '../visor/visor-documento-modal';
+import { archivosDistintos } from '../util/archivos-distintos';
 import { agruparPorAnio, periodoDentroDelAnio } from '../util/agrupar-publicaciones';
 import { fechaDocumentoTexto } from '../util/fecha-documento';
 import { etiquetaTipoDocumento } from '../util/tipo-documento';
@@ -68,9 +69,9 @@ const VISIBLES = ['pdf', 'csv', 'png', 'jpeg', 'svg', 'mp4'];
                   <a class="titulo" [routerLink]="['/publicaciones', p.slugId]" [queryParams]="desde() ? { desde: desde() } : null">{{ p.titulo }}</a>
                   @if (p.dependencia) { <span class="meta">{{ p.dependencia }}</span> }
                   @if (p.fechaDocumento) { <span class="meta">Fecha del documento: {{ fecha(p) }}</span> }
-                  @if (abiertos().has(p.id) && p.archivos.length > 1) {
+                  @if (abiertos().has(p.id) && distintos(p).length > 1) {
                     <ul class="subarchivos" [id]="'archivos-' + p.id">
-                      @for (a of p.archivos; track a.archivoId) {
+                      @for (a of distintos(p); track a.archivoId) {
                         <li>
                           <span class="nombre">{{ nombre(a) }}</span>
                           @if (visible(a)) { <app-boton-icono icono="ver" [etiqueta]="'Ver ' + nombre(a)" titulo="Ver" (pulsado)="ver(p, a, $event)" /> }
@@ -83,16 +84,16 @@ const VISIBLES = ['pdf', 'csv', 'png', 'jpeg', 'svg', 'mp4'];
                 <td class="periodo"><span class="etiqueta-movil">Período: </span>{{ periodo(p) }}</td>
                 <td class="tipo"><span class="etiqueta-movil">Tipo: </span>{{ tipo(p) }}</td>
                 <td class="col-archivos">
-                  @if (p.archivos.length === 0) {
+                  @if (distintos(p).length === 0) {
                     <span class="sin-archivos">Sin archivos</span>
-                  } @else if (p.archivos.length === 1) {
+                  } @else if (distintos(p).length === 1) {
                     <div class="acciones-fila">
-                      @if (visible(p.archivos[0])) { <app-boton-icono icono="ver" [etiqueta]="'Ver ' + nombre(p.archivos[0])" titulo="Ver" (pulsado)="ver(p, p.archivos[0], $event)" /> }
-                      <app-boton-icono icono="descargar" [etiqueta]="'Descargar ' + nombre(p.archivos[0])" titulo="Descargar" [href]="urlDescarga(p, p.archivos[0])" [descarga]="true" />
+                      @if (visible(distintos(p)[0])) { <app-boton-icono icono="ver" [etiqueta]="'Ver ' + nombre(distintos(p)[0])" titulo="Ver" (pulsado)="ver(p, distintos(p)[0], $event)" /> }
+                      <app-boton-icono icono="descargar" [etiqueta]="'Descargar ' + nombre(distintos(p)[0])" titulo="Descargar" [href]="urlDescarga(p, distintos(p)[0])" [descarga]="true" />
                     </div>
                   } @else {
                     <button type="button" class="btn btn-secundario desplegar" [attr.aria-expanded]="abiertos().has(p.id)" [attr.aria-controls]="'archivos-' + p.id" (click)="alternar(p.id)">
-                      {{ abiertos().has(p.id) ? 'Ocultar archivos' : p.archivos.length + ' archivos' }}
+                      {{ abiertos().has(p.id) ? 'Ocultar archivos' : distintos(p).length + ' archivos' }}
                     </button>
                   }
                 </td>
@@ -108,6 +109,11 @@ const VISIBLES = ['pdf', 'csv', 'png', 'jpeg', 'svg', 'mp4'];
   `,
 })
 export class ListaDocumentos {
+  /** Archivos sin repetir (mismo sha256): se muestran y cuentan una sola vez. */
+  protected distintos(p: PublicacionPublicaResumen): ArchivoPublico[] {
+    return archivosDistintos(p.archivos);
+  }
+
   private readonly servicio = inject(PublicoService);
 
   readonly items = input.required<PublicacionPublicaResumen[]>();

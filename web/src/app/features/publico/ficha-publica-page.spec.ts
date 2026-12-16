@@ -21,6 +21,16 @@ function crear(slugId: string, desde?: string) {
 }
 
 describe('FichaPublicaPage', () => {
+  it('muestra una sola vez el archivo repetido (mismo sha256) y "Publicada" con año de 4 dígitos', () => {
+    const { fixture, http } = crear('nomina-1');
+    const f = ficha('publicada');
+    f.archivos = [f.archivos[0], { ...f.archivos[0], archivoId: 'a-2', orden: 2 }, { ...f.archivos[0], archivoId: 'a-3', orden: 3, sha256: 'y' }];
+    http.expectOne('/api/publico/publicaciones/nomina-1').flush(f);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.lista-archivos li').length).toBe(2);
+    expect(fixture.nativeElement.textContent).toMatch(/Publicada\s*02\/03\/2026/);
+  });
+
   it('publicada: muestra descarga, fecha sin correr el dia e historial', () => {
     const { fixture, http } = crear('nomina-1');
     http.expectOne('/api/publico/publicaciones/nomina-1').flush(ficha('publicada'));

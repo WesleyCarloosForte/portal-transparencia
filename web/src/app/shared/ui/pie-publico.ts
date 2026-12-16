@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ContenidosPublicosService } from '../../features/institucional/contenidos-publicos.service';
+import { correoValido } from '../util/datos-contacto';
 import { IconoSitio } from './icono-sitio';
 import { MENU_PUBLICO } from './menu-publico';
 
-/** Pie del sitio público. Sin dirección, correo ni redes hasta que el municipio los confirme. */
+/** Pie del sitio público. Dirección y correo solo si están cargados; si la carga falla, el pie queda igual que antes. */
 @Component({
   selector: 'app-pie-publico',
   imports: [RouterLink, IconoSitio],
@@ -19,6 +21,7 @@ import { MENU_PUBLICO } from './menu-publico';
     a { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; color: #fff; text-underline-offset: 3px; }
     a:hover { color: var(--color-arena); }
     a:focus-visible { outline-color: var(--color-arena); }
+    .dato { margin-top: .25rem; overflow-wrap: anywhere; }
     .personal { border-top: 1px solid rgba(225, 214, 168, .35); }
     .personal .interior { padding-top: 1rem; padding-bottom: 1rem; display: block; }
     @media (max-width: 48rem) { .interior { grid-template-columns: 1fr; } }
@@ -29,6 +32,8 @@ import { MENU_PUBLICO } from './menu-publico';
         <div>
           <p class="nombre">Municipalidad de Puerto Adela</p>
           <p class="lugar">Canindeyú, República del Paraguay</p>
+          @if (direccion(); as d) { <p class="dato">{{ d }}</p> }
+          @if (correo(); as c) { <p class="dato"><a [href]="'mailto:' + c">{{ c }}</a></p> }
         </div>
         <nav aria-label="Secciones del sitio">
           <h2>Secciones</h2>
@@ -53,6 +58,18 @@ import { MENU_PUBLICO } from './menu-publico';
     </footer>
   `,
 })
-export class PiePublico {
+export class PiePublico implements OnInit {
+  private readonly servicio = inject(ContenidosPublicosService);
+  private readonly datos = signal<Map<string, string>>(new Map());
+
   protected readonly items = MENU_PUBLICO;
+  protected readonly direccion = computed(() => this.datos().get('contacto-direccion') || null);
+  protected readonly correo = computed(() => correoValido(this.datos().get('contacto-correo')));
+
+  ngOnInit(): void {
+    this.servicio.listar('contacto').subscribe({
+      next: (d) => this.datos.set(new Map(d.map((c) => [c.clave, c.texto.trim()]))),
+      error: () => undefined,
+    });
+  }
 }

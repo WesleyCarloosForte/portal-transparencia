@@ -3,8 +3,10 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IconoSitio } from '../../shared/ui/icono-sitio';
 import { NombreIconoSitio } from '../../shared/ui/iconos-sitio';
+import { PortadaAutoridades } from './portada-autoridades';
 import { PortadaCiudad } from './portada-ciudad';
 import { PortadaNoticias } from './portada-noticias';
+import { PortadaServicios } from './portada-servicios';
 import { PortadaTransparencia } from './portada-transparencia';
 
 interface Acceso {
@@ -19,7 +21,7 @@ interface Acceso {
  */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, ReactiveFormsModule, IconoSitio, PortadaNoticias, PortadaTransparencia, PortadaCiudad],
+  imports: [RouterLink, ReactiveFormsModule, IconoSitio, PortadaServicios, PortadaAutoridades, PortadaNoticias, PortadaTransparencia, PortadaCiudad],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
@@ -47,6 +49,7 @@ interface Acceso {
     .accesos .nombre { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: 1.15rem; font-weight: 700; }
     .accesos .icono-grande { width: 2.75rem; height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; background: var(--color-superficie); border-radius: 50%; color: var(--color-primario); }
     .bloque { max-width: var(--ancho-publico); margin: 0 auto; padding: 3.5rem var(--espacio) 3rem; }
+    .bloque-compacto { padding-top: 0; }
     @media (max-width: 56rem) { .accesos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 40rem) {
       .hero-interior { padding: 2.5rem var(--espacio) 6.5rem; }
@@ -105,7 +108,8 @@ interface Acceso {
         </ul>
       </nav>
 
-      <!-- Lugar reservado: Servicios y Autoridades se suman aquí al cerrar la etapa E6 (no mostrar bloques vacíos). -->
+      <div class="bloque"><app-portada-servicios /></div>
+      <div class="bloque bloque-compacto"><app-portada-autoridades /></div>
 
       <div class="bloque"><app-portada-noticias /></div>
       <app-portada-transparencia />

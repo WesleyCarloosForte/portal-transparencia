@@ -25,6 +25,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/modulos/modulos-page').then((m) => m.ModulosPage),
       },
       {
+        path: 'contenidos',
+        title: `Textos del sitio - ${TITULO}`,
+        canActivate: [permissionGuard(PERMISOS.contenidosLeer)],
+        loadComponent: () => import('./features/admin/contenidos/contenidos-page').then((m) => m.ContenidosPage),
+      },
+      {
         path: 'publicaciones',
         title: `Publicaciones - ${TITULO}`,
         canActivate: [permissionGuard(PERMISOS.publicacionesLeer)],
@@ -86,6 +92,10 @@ export const routes: Routes = [
       title: `Transparencia - ${TITULO}`,
       loadComponent: () => import('./features/publico/listado-publico-page').then((m) => m.ListadoPublicoPage),
     },
+    { path: 'servicios', title: `Servicios - ${TITULO}`, loadComponent: () => import('./features/institucional/servicios-page').then((m) => m.ServiciosPage) },
+    { path: 'autoridades', title: `Autoridades - ${TITULO}`, loadComponent: () => import('./features/institucional/autoridades-page').then((m) => m.AutoridadesPage) },
+    { path: 'ciudad', title: `La ciudad - ${TITULO}`, loadComponent: () => import('./features/institucional/ciudad-page').then((m) => m.CiudadPage) },
+    { path: 'contacto', title: `Contacto - ${TITULO}`, loadComponent: () => import('./features/institucional/contacto-page').then((m) => m.ContactoPage) },
     {
       path: 'publicaciones/:slugId',
       title: `Publicación - ${TITULO}`,

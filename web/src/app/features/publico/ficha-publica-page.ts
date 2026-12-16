@@ -4,8 +4,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { mensajeDeError } from '../../core/http/mensaje-de-error';
 import { PublicacionPublicaDetalle } from '../../shared/models/publicacion-publica-detalle';
 import { FechaDocumentoPipe } from '../../shared/pipes/fecha-documento.pipe';
-import { FechaPyPipe } from '../../shared/pipes/fecha-py.pipe';
+import { FechaPyLargaPipe } from '../../shared/pipes/fecha-py-larga.pipe';
 import { BotonIcono } from '../../shared/ui/boton-icono';
+import { archivosDistintos } from '../../shared/util/archivos-distintos';
 import { descripcionPeriodo } from '../../shared/util/periodo';
 import { rutaDesdeSegura } from '../../shared/util/ruta-desde';
 import { rutaSeccion } from '../../shared/util/ruta-seccion';
@@ -21,7 +22,7 @@ export { tamanoLegible };
 
 @Component({
   selector: 'app-ficha-publica-page',
-  imports: [RouterLink, FechaPyPipe, FechaDocumentoPipe, VisorDocumentoModal, BotonIcono],
+  imports: [RouterLink, FechaPyLargaPipe, FechaDocumentoPipe, VisorDocumentoModal, BotonIcono],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .migas ol { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin: 0 0 .5rem; padding: 0; font-size: var(--texto-chico); }
@@ -58,7 +59,7 @@ export { tamanoLegible };
           <dl class="datos">
             <div><dt>Período</dt><dd>{{ periodo(f) }}</dd></div>
             <div><dt>Fecha del documento</dt><dd>{{ f.fechaDocumento | fechaDocumento }}</dd></div>
-            <div><dt>Publicada</dt><dd>{{ f.publicadoEnUtc | fechaPy }}</dd></div>
+            <div><dt>Publicada</dt><dd>{{ f.publicadoEnUtc | fechaPyLarga }}</dd></div>
             <div><dt>Versión</dt><dd>{{ f.version }}</dd></div>
             @if (f.dependencia) { <div><dt>Dependencia</dt><dd>{{ f.dependencia }}</dd></div> }
             @if (f.tipoDocumento) { <div><dt>Tipo de documento</dt><dd>{{ tipoEtiqueta(f.tipoDocumento) }}</dd></div> }
@@ -75,11 +76,11 @@ export { tamanoLegible };
 
           <section aria-labelledby="t-archivos">
             <h2 id="t-archivos">Archivos</h2>
-            @if (f.archivos.length === 0) {
+            @if (archivos().length === 0) {
               <p>Esta publicación no tiene archivos.</p>
             } @else {
               <ul class="lista-archivos">
-                @for (a of f.archivos; track a.archivoId) {
+                @for (a of archivos(); track a.archivoId) {
                   <li>
                     <div class="fila-archivo">
                       <app-boton-icono icono="ver" [etiqueta]="'Ver ' + (a.etiqueta || a.nombre)" titulo="Ver" (pulsado)="ver(f, a, $event)" />
@@ -98,7 +99,7 @@ export { tamanoLegible };
               <h2 id="t-historial">Historial de versiones</h2>
               <ul>
                 @for (h of f.historial; track h.version) {
-                  <li>Versión {{ h.version }}, publicada el {{ h.publicadoEnUtc | fechaPy }}{{ h.version === f.version ? ' (vigente)' : '' }}</li>
+                  <li>Versión {{ h.version }}, publicada el {{ h.publicadoEnUtc | fechaPyLarga }}{{ h.version === f.version ? ' (vigente)' : '' }}</li>
                 }
               </ul>
             </section>
@@ -142,6 +143,8 @@ export class FichaPublicaPage {
     return { ruta: s ? rutaSeccion(s.slug) : '/transparencia', queryParams: {} };
   });
 
+  /** Archivos sin repetir (mismo sha256), mostrados una sola vez. */
+  protected readonly archivos = computed(() => archivosDistintos(this.ficha()?.archivos ?? []));
   protected readonly base = computed(() => (this.esNoticia() ? { ruta: '/noticias', nombre: 'Noticias' } : { ruta: '/transparencia', nombre: 'Transparencia' }));
   /** Tercer nivel de las migas: la sección real, salvo que sea la raíz ya mostrada. */
   protected readonly seccionMiga = computed(() => {

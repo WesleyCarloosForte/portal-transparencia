@@ -6,7 +6,7 @@ import { ArchivoPublico } from '../models/archivo-publico';
 import { PublicacionPublicaResumen } from '../models/publicacion-publica-resumen';
 import { ListaDocumentos } from './lista-documentos';
 
-const archivo = (id: string, tipo: string, nombre = `${id}.${tipo}`): ArchivoPublico => ({ archivoId: id, orden: 1, etiqueta: null, nombre, tipoValidado: tipo, tamanoBytes: 1024, sha256: 'x' });
+const archivo = (id: string, tipo: string, nombre = `${id}.${tipo}`): ArchivoPublico => ({ archivoId: id, orden: 1, etiqueta: null, nombre, tipoValidado: tipo, tamanoBytes: 1024, sha256: `huella-${id}` });
 const pub = (id: string, extra: Partial<PublicacionPublicaResumen> = {}): PublicacionPublicaResumen => ({
   id, slugId: `${id}-s`, titulo: `Título ${id}`, resumen: null, tipoDocumento: 'nomina', dependencia: null, fechaDocumento: null, tipoPeriodo: 'mensual',
   anioPeriodo: 2026, numeroPeriodo: 9, version: 1, publicadoEnUtc: '2026-10-01T00:00:00Z', modulos: [], archivos: [], ...extra,
@@ -78,6 +78,13 @@ describe('ListaDocumentos', () => {
     const { el } = crear([pub('a', { archivos: [archivo('f3', 'pptx', 'presentacion.pptx')] })]);
     expect(botonesVer(el)).toHaveLength(0);
     expect(el.querySelector('a[download]')!.getAttribute('aria-label')).toBe('Descargar presentacion.pptx');
+  });
+
+  it('archivos repetidos (mismo sha256) se muestran y cuentan una sola vez', () => {
+    const rep = { ...archivo('f2', 'pdf', 'copia.pdf'), sha256: 'huella-f1' };
+    const { el } = crear([pub('a', { archivos: [archivo('f1', 'pdf', 'uno.pdf'), rep] })]);
+    expect(el.querySelector('button.desplegar')).toBeNull();
+    expect(el.querySelectorAll('a[download]').length).toBe(1);
   });
 
   it('varios archivos: botón con la cantidad que despliega cada archivo con Ver (si se puede) y Descargar', () => {
