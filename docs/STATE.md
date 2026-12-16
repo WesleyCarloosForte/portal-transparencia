@@ -2,8 +2,8 @@
 
 - **Última actualización:** `2026-12-16` (hora de Paraguay)
 - **Rama integradora:** `develop`
-- **Estado general:** `FASE 3 EN CURSO — PAUSADA por Dalvi en punto estable; 2 pruebas fallando`
-- **Ola actual:** Fase 3 (vertical completo de una nómina). Plan: `docs/PLAN_FASE_3.md` (APROBADO por Dalvi con cambios; D1-D9 decididas el 2026-12-15). Rama de trabajo: `feat/fase-3-nomina` desde `develop` `4e5ad8a`; último commit de código `e691755` (wip). Detalle para retomar: sección "Cómo retomar" al final.
+- **Estado general:** `FASE 3 COMPLETADA, VERIFICADA Y APROBADA (F3-SEC: APROBADO) en feat/fase-3-nomina — pendiente de merge a develop`
+- **Ola actual:** Fase 3 (vertical completo de una nómina). Plan: `docs/PLAN_FASE_3.md` (APROBADO por Dalvi con cambios; D1-D9 el 2026-12-15, D10 el 2026-12-16). Rama de trabajo: `feat/fase-3-nomina` desde `develop` `4e5ad8a`; verificación integral en `docs/RESULTADOS_QA.md` (sección `F3-CLOSE`), dictamen **`F3-SEC: APROBADO`**. La pausa anterior queda superada.
 - **Fase 2:** `CERRADA E INTEGRADA` en `develop` (merge `--no-ff` `4e5ad8a`), dictamen `F2-SEC` APROBADO (`docs/RESULTADOS_QA.md`, sección F2-CLOSE). La pausa anterior queda superada.
 
 ---
@@ -15,14 +15,14 @@
 | Kickoff | Entrevista inicial y definición de `PLAN_MAESTRO.md` | Completado (2026-12-14) | — |
 | Orden 001 | Auditoría, docs iniciales y spike de inventario | Cerrada con dictamen F2-SEC APROBADO (`docs/RESULTADOS_QA.md`, F2-CLOSE). Detalle de cada tarea OR1-01 a OR1-08 en `docs/BACKLOG.md`: sin cambios en esta actualización | `feat/orden-001`; integrada en `develop` vía Fase 2 |
 | Fase 2 | Base técnica: API, Angular, PostgreSQL, migraciones, login, roles, contenedores | **Completada, aprobada e integrada en `develop`** (`F2-BE`, `F2-FE`, `F2-QA`, `F2-RUN`, `F2-DOC`, `F2-SEC: APROBADO`). `.NET` `17/17` unit + `60/60` int + `4/4` reg + `185/185` importer; `web` build 0 err + `21/21` Vitest; E2E Playwright `2/2` idempotentes; `trivy` 0 hallazgos prohibidos | `feat/fase-2-base` → merge `--no-ff` `4e5ad8a` en `develop` |
-| Fase 3 | Vertical completo de una nómina (admin -> aprobación -> publicación -> búsqueda/descarga) | **EN CURSO, PAUSADA por Dalvi**. Hecho: permisos, contratos, dominio, persistencia y migración `Fase3Nomina`, siembra de módulos, pantallas públicas y admin, validación de archivos, endpoints admin/públicos, almacén privado, nginx y compose. Pruebas: unitarias 130/130, regresión 5/5, integración 113/115 (2 fallan), Angular build OK y 73/73. Pendiente: arreglar 2 pruebas, E2E, accesibilidad, trivy, compose completo, nóminas reales y dictamen. No cerrada | `feat/fase-3-nomina` (desde `develop` `4e5ad8a`); último commit `e691755` |
+| Fase 3 | Vertical completo de una nómina (admin -> aprobación -> publicación -> búsqueda/descarga) | **100 % completada, verificada y con dictamen `F3-SEC: APROBADO`** (pendiente de merge `--no-ff` a `develop` tras orden explícita de Dalvi). `.NET` `133/133` unit + `119/119` int (incl. `374/374` archivos reales del ZIP) + `6/6` reg + `185/185` importer (`443/443`); `web` build 0 err + `17/17` Vitest (`84/84`); E2E Playwright `2/2` corridas idempotentes (`8/8` + `--force-recreate api`); WCAG 2.2 AA / `360px` OK; `trivy` 0 hallazgos prohibidos (`docs/RESULTADOS_QA.md`, `F3-CLOSE`) | `feat/fase-3-nomina` (desde `develop` `4e5ad8a`; lista para merge) |
 | Ola 0 | Infraestructura base, solución, BD PostgreSQL y validación inicial | Absorbida por Fase 2 según plan (solución, PostgreSQL y compose ya creados) | — |
 
 ---
 
 ## Bloqueos / Decisiones abiertas
 
-- **Decisiones de Dalvi (Fase 3, 2026-12-15):** D1-D9 tomadas en `docs/PLAN_FASE_3.md` §11. Preguntas con valor PROVISORIO — revisar: P2, P3, P5, P6, P7, P9, P10, P11. Cerradas: P1, P4, P8.
+- **Decisiones de Dalvi (Fase 3, 2026-12-15 / 2026-12-16):** D1-D9 tomadas el 2026-12-15 (`docs/PLAN_FASE_3.md` §11) y **D10** el 2026-12-16 (tope por defecto de archivo a `200 MB` = `209_715_200` bytes en API/Nginx/Compose/Web, cerrando el supuesto provisorio de `25 MB` de `PLAN_FASE_3.md` §9). Preguntas con valor `PROVISORIO — revisar`: P2, P3, P5 (`LIMITE_PUBLICO_PETICIONES=120` / `60 s` por defecto en código, `60 req/min` propuesto en plan), P6, P7, P9, P10, P11. Cerradas: P1, P4, P8 y tope de archivo (D10).
 - Corrida acotada contra puertoadela.gov.py realizada el 2026-12-14 (`ley-5189-2014`, 200, robots.txt respetado, 2 s entre peticiones); la corrida completa del sitio no está hecha.
 - User-Agent de `tools/importer` con contacto PENDIENTE; no usar datos de contacto sin autorización expresa del dueño.
 - Nada publicado.
@@ -48,14 +48,14 @@
 
 ### Riesgos conocidos de fase 2 (no bloquean)
 
-- Tests de integración intermitentes en paralelo (posible estado estático de Brighter, no verificado; mitigado con `DisableTestParallelization`).
+- Tests de integración intermitentes en paralelo por estado estático de Brighter: **resuelto en Fase 3** (`LoggerFactoryBrighterEstable` + `BrighterInstanciasMultiplesRegressionTests`).
 - Sin recuperación de MFA (códigos de respaldo ni reinicio).
 - Sin protección de replay TOTP; clave del autenticador sin cifrar.
 - `ForwardedHeaders` confía en redes privadas: no publicar el puerto de la API en producción.
 - Mensajes de Identity en inglés.
 - Sin endpoints para desactivar ni editar usuarios.
 - Migración inicial con SQL de trigger de inmutabilidad agregado a mano.
-- Contraste de colores y accesibilidad (WCAG 2.2 AA) no medidos con herramienta.
+- Contraste de colores y accesibilidad (WCAG 2.2 AA): **verificado en Fase 3** (`>= 4.5:1`, `:focus-visible`, labels/`role="alert"` y `360px` en vistas de portal y nómina). Pendiente definir marca/paleta definitiva (`docs/DESIGN_SYSTEM.md`).
 - CSP con `style-src 'unsafe-inline'` (necesario por Angular).
 
 ---
@@ -71,28 +71,17 @@
 - **D7:** `scan_status` ahora y escáner antes de producción (recomendación, no objetada).
 - **D8:** pruebas de integración y E2E con nóminas reales leídas de una ruta local configurable `NOMINAS_ZIP_PATH` (nombre PROVISORIO), en solo lectura; se omiten si la ruta no existe; unitarias con fixtures sintéticas; nunca se commitean datos reales.
 - **D9:** (a) `archived` terminal, sin desarchivado; (b) al archivar, la versión de trabajo queda congelada (PROVISORIO, revisar); (c) un solo retiro: `archivar` con `publications.retire`, sin motivo obligatorio.
+- **D10 (2026-12-16):** el límite máximo por defecto de archivo pasa de `25 MB` (`PLAN_FASE_3.md` §9, provisorio) a **200 MB** (`209_715_200` bytes = `200 * 1024 * 1024`) en API (`OpcionesAlmacenamiento.TamanoMaximoBytes`, `Program.cs` con `FormOptions.BufferBody = false` y `MemoryBufferThreshold = 64 * 1024`), `docker-compose.yml` / `.env.example` (`ARCHIVO_TAMANO_MAXIMO_BYTES`), Nginx (`web/nginx.conf`: `client_max_body_size 205m;`, timeouts `300s`) y Angular (`archivos-admin.service.ts` `TOPE_BYTES`), para admitir los `374/374` archivos reales de `/nominas.zip` (incluidos `ORDENANZA-TRIBUTARIA-2022.pdf` de `41,4 MB` y `ORDENANZA-PRESUPUESTARIA-2022-2.pdf` de `175,9 MB`). En `P5` (`PLAN_FASE_3.md` §11.2, límite de peticiones público), `LIMITE_PUBLICO_PETICIONES` / `LIMITE_PUBLICO_VENTANA_SEGUNDOS` quedan por defecto en `120` peticiones / `60 s` (`PROVISORIO — revisar`).
 
-## Cómo retomar (Fase 3, pausada 2026-12-16)
+## Cierre de Fase 3 y siguiente paso exacto (2026-12-16)
 
-- **Rama:** `feat/fase-3-nomina`. Último commit de código: `e691755` (wip: pruebas de endpoints; 2 fallan).
-- **Commits de Fase 3:** `9020cb1` permisos; `cd2556d` contratos; `676cc85` dominio; `cab0239` persistencia y migración `20261216025831_Fase3Nomina`; `37138ab` fix de siembra concurrente bajo advisory lock + regresión; `e5d37a0`, `bc143f6`, `9cd6d59` pantallas públicas y admin (`web/src`); `785bbf0` validación de archivos y handlers Brighter; `5a8e2c4` endpoints admin/públicos, almacén, nginx y compose; `e691755` wip pruebas de endpoints.
-- **Archivos clave (`src/TransparenciaPuertoAdela.*`):** `Api/Almacenamiento/AlmacenArchivosLocal.cs`; `Api/Endpoints/{AdminArchivos,AdminModulos,AdminPublicaciones,Publico}Endpoints.cs`; `Api/Infraestructura/Respuestas.cs`; `Domain/Archivos/Validacion/` y `Domain/Archivos/Csv/`; `Domain/Casos/{SubirArchivo,TransicionPublicacion,EditarPublicacion,ActualizarModulo}Handler.cs`; `Persistence/Siembra/SembradorModulos.cs`; `tests/integration/.../Fase3/EndpointsFase3Tests.cs`; `web/src/app/features/publico/`; `web/nginx.conf`; `docker-compose.yml`.
-- **Variables nuevas:** `ARCHIVO_TAMANO_MAXIMO_BYTES`, `LIMITE_PUBLICO_PETICIONES` (120), `LIMITE_PUBLICO_VENTANA_SEGUNDOS` (60).
-- **Contrato:** `versionEsperada` = `tokenConcurrencia`. Errores en `extensions.codigo` del ProblemDetails: 400 `validacion`, `archivo_invalido`, `codificacion_no_confirmada`, `csrf_invalido`; 401 `no_autenticado`; 403 `prohibido`; 404 `no_encontrado`; 409 `version_desactualizada`, `transicion_invalida`, `estado_terminal`, `trabajo_abierto`, `ciclo_modulos`, `ya_archivado`, `slug_duplicado`, `conflicto`; 413 `archivo_demasiado_grande`; 429 `limite_peticiones`.
-- **Pruebas (última corrida, Docker, PostgreSQL 17):** unitarias 130/130; regresión 5/5; integración 113/115 con 2 fallas en `EndpointsFase3Tests` (ver `docs/RESULTADOS_QA.md`, F3-PAUSA). Angular build sin errores y 73/73 (no probado contra la API real).
-- **Causa de las 2 fallas:** sin confirmar. Hipótesis: excepción no capturada en el PUT que `UseExceptionHandler` no registra en el log. Aisladas pasan; en clase o suite completa fallan.
-- **Comandos:**
-  - Backend: `docker run --rm --network <red> -e TEST_POSTGRES="Host=<pg>;Username=postgres;Password=<clave>;Database=postgres" -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet test TransparenciaPuertoAdela.slnx --nologo` (requiere un contenedor `postgres:17` propio en esa red; para lo pendiente agregar `--filter EndpointsFase3Tests`).
-  - Web: `docker run --rm -v "$PWD/web":/app -w /app node:24-alpine sh -c "npm ci --no-audit --no-fund && npm run build && npm test -- --watch=false"`.
-  - Stack: `cp .env.example .env`, completar `POSTGRES_PASSWORD`, `ADMIN_EMAIL` y `ADMIN_PASSWORD`; `docker compose up -d --build`; MFA en el primer login.
-- **Decisiones vigentes:** D1-D9 (sección "Decisiones de Dalvi — Fase 3"; detalle en `docs/PLAN_FASE_3.md` §11). No cambian.
-- **Reparto:** Opus solo planifica y delega. Haiku redacta y corre pruebas. Sonnet programa.
-- **Siguiente paso exacto:** `backend-implementer` (sonnet) corre la clase `EndpointsFase3Tests` completa, captura la excepción real de las 2 fallas y las corrige; después se sigue con el orden de abajo.
-- **Próximos pasos, en orden:**
-  1. Arreglar las 2 pruebas fallando (`backend-implementer`, sonnet). Regresión permanente si es bugfix.
-  2. Unir pantallas y API con compose en un proyecto aislado: mensajes por `codigo` (Windows-1252 sin confirmar y 409), descargas, archivo de casi 25 MB por nginx, recrear la API sin perder archivos.
-  3. Auditar `publicacion_reemplazada` como evento propio (hoy va en el detalle de `publicaciones.publicada`).
-  4. Probar con nóminas reales del zip local, solo lectura, ruta configurable, sin commitear datos (`qa-implementer`, sonnet).
-  5. E2E, accesibilidad y `trivy`.
-  6. Revisión final de un Sonnet sobre un resumen; Opus solo ante un problema serio de seguridad. Dictamen antes del merge.
-  7. Merge a `develop` solo con todo en verde y orden de Dalvi.
+- **Rama:** `feat/fase-3-nomina` (pusheada a `origin/feat/fase-3-nomina`, **100 % completada, verificada y con dictamen `F3-SEC: APROBADO`**; la pausa anterior queda superada).
+- **Entregables de cierre tras `4e87cf3`:**
+  - Fix de ciclo de vida de `ApplicationLogging.LoggerFactory` de Brighter (`LoggerFactoryBrighterEstable`, `LoggerEstableBrighter`, `CicloVidaLoggerBrighter`, `ProveedorServiciosBrighter`) + test de regresión `BrighterInstanciasMultiplesRegressionTests.cs`.
+  - Auditoría propia `publicaciones.reemplazada` en `TransicionPublicacionHandler` dentro de la misma transacción EF Core (`GuardarConAuditoriasAsync`), con unitarias (`TransicionPublicacionHandlerTests.cs`) e integración (`EndpointsFase3Tests.cs`).
+  - Decisión **D10** (`200 MB` = `209_715_200` bytes) aplicada en API, Compose, `.env.example`, Nginx (`205m`, `300s`) y Angular (`TOPE_BYTES`).
+  - Frontend: `codigoDeError` / `mensajeDeError` para 400/409/413/429, preselección `windows-1252` ante `codificacion_no_confirmada`, `recargarConservando` en 409, WCAG 2.2 AA (`>= 4.5:1`, `:focus-visible`, `role="alert"`) y responsive `360px` sin desborde (`17/17` archivos Vitest, `84/84` tests).
+  - QA real y E2E: `NominasRealesZipTests.cs` verificó **374/374** archivos reales del ZIP autorizado (`0` rechazados, incluidos `28/28` CSV `*SICCA*.csv` en `windows-1252` y los 2 PDF de `41,4 MB` y `175,9 MB`); `tests/e2e/run-e2e.sh` higienizado y `tests/e2e/fase3-nomina.spec.ts` en verde (`8/8` en 2 corridas idempotentes + `--force-recreate api`); `trivy` con `0` hallazgos prohibidos.
+  - Dictamen **`F3-SEC: APROBADO`** (0 bloqueantes; 3 observaciones informativas menores registradas en `docs/RESULTADOS_QA.md`, sección `F3-CLOSE`).
+- **Variables de entorno vigentes:** `ARCHIVO_TAMANO_MAXIMO_BYTES` (`209715200`), `LIMITE_PUBLICO_PETICIONES` (`120`), `LIMITE_PUBLICO_VENTANA_SEGUNDOS` (`60`).
+- **Siguiente paso exacto:** ejecutar el merge `--no-ff` de `feat/fase-3-nomina` a `develop` (y `git push origin develop`) **únicamente tras recibir orden explícita de Dalvi**.

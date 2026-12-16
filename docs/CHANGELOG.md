@@ -2,6 +2,28 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-16 — Cierre de Fase 3 (Vertical de nómina; pendiente de merge a `develop`)
+### Agregado
+- Ciclo de vida estable del `ILoggerFactory` de Paramore.Brighter (`LoggerFactoryBrighterEstable`, `LoggerEstableBrighter`, `CicloVidaLoggerBrighter`, `ProveedorServiciosBrighter`) en `SeguridadServiceCollectionExtensions.cs` y prueba de regresión permanente `BrighterInstanciasMultiplesRegressionTests.cs`.
+- Emisión de auditoría propia `publicaciones.reemplazada` (`AccionesAuditoria.PublicacionReemplazada`) en `TransicionPublicacionHandler` dentro de la misma transacción EF Core (`GuardarConAuditoriasAsync`) al publicar una nueva versión sobre una `VersionPublicada` previa, con pruebas unitarias (`TransicionPublicacionHandlerTests.cs`, `PublicacionRepositorioEspia.cs`) y de integración en `EndpointsFase3Tests.cs`.
+- Suite de integración con nóminas reales `NominasRealesZipTests.cs` (montaje `:ro` de `NOMINAS_ZIP_PATH`): **374/374** archivos reales del ZIP autorizado (incluidos `28/28` CSV `*SICCA*.csv` en `windows-1252`, XLS/XLSX Ley 5189, imágenes y los 2 PDF de `41,4 MB` y `175,9 MB`), publicación y descarga pública byte a byte (`SHA-256`).
+- Suite E2E Playwright `tests/e2e/fase3-nomina.spec.ts` (7 casos de Fase 3) e higienización de `tests/e2e/run-e2e.sh` / `tests/e2e/fase2-flujo-critico.spec.ts` (credenciales aleatorias efímeras en `/tmp`, limpieza en `--down` y montaje `:ro` del ZIP).
+- Manejo de códigos ProblemDetails (`codigoDeError` / `mensajeDeError` para 400/409/413/429), preselección automática `windows-1252` ante `codificacion_no_confirmada`, `recargarConservando` en 409 conservando formulario, mejoras WCAG 2.2 AA (`>= 4.5:1`, `:focus-visible`, labels/`role="alert"`) y responsive `360px` sin desborde en `web/src/**`, con specs Vitest (`mensaje-de-error.spec.ts`, `modulos-page.spec.ts`, `publicacion-form-page.spec.ts`, `interceptors.spec.ts`).
+### Cambiado
+- **Decisión D10:** límite máximo por defecto de archivo ampliado de `25 MB` a **200 MB** (`209_715_200` bytes) en API (`OpcionesAlmacenamiento`, `Program.cs` con `FormOptions.BufferBody = false` y `MemoryBufferThreshold = 64 * 1024`), `docker-compose.yml`, `.env.example`, `web/nginx.conf` (`client_max_body_size 205m;`, `proxy_read_timeout 300s;`, `proxy_send_timeout 300s;`) y Angular (`archivos-admin.service.ts` `TOPE_BYTES`).
+### Corregido
+- Causa raíz de los HTTP `500` intermitentes en `EndpointsFase3Tests` (puntero estático `ApplicationLogging.LoggerFactory` de Brighter apuntando a `LoggerFactory` desechado de instancias `PortalFactory.Con(...)`).
+### Verificado
+- `.NET 10` (Docker `sdk:10.0` + `postgres:17-alpine` + `/nominas.zip:ro`): `UnitTests` `133/133`, `IntegrationTests` `119/119` (incl. `374/374` archivos reales del ZIP), `RegressionTests` `6/6`, `Importer.Tests` `185/185` -> **443/443**.
+- `web` (Docker `node:24-alpine`): `ng build` `0` errores; Vitest `17/17` archivos (`84/84` tests).
+- Playwright E2E (Docker Compose): `8/8` en corrida limpia (`27.0 s`) y `8/8` idempotente tras `--force-recreate api` (`25.0 s`, persistencia de `portal_archivos`); WCAG 2.2 AA y `360x800` verificados.
+- `trivy fs --scanners license .`: `0` hallazgos prohibidos (`MIT`, `Apache-2.0`, `0BSD`).
+- Dictamen `security-reviewer` (`F3-SEC`): **APROBADO** (0 bloqueantes; 3 observaciones informativas registradas en `docs/RESULTADOS_QA.md`).
+### Decisiones
+- **D10 (2026-12-16):** tope por defecto de archivo en `200 MB` (`209_715_200` bytes) en API, Nginx, Compose y Angular para admitir los `374/374` archivos reales del archivo histórico autorizado.
+### Pendiente
+- Siguiente paso exacto: ejecutar merge `--no-ff` de `feat/fase-3-nomina` a `develop` (y `git push`) tras orden explícita de Dalvi.
+
 ## [Unreleased] — 2026-12-16 — Fase 3: vertical de nómina (EN CURSO, PAUSADA; no terminada)
 ### Agregado
 - Código de Fase 3 en `feat/fase-3-nomina`: permisos (`9020cb1`), contratos (`cd2556d`), dominio (`676cc85`), persistencia y migración `20261216025831_Fase3Nomina` (`cab0239`), validación de archivos y handlers Brighter (`785bbf0`), endpoints admin y públicos, almacén privado de archivos, nginx y compose (`5a8e2c4`).

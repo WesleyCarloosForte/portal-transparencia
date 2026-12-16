@@ -128,3 +128,39 @@ Registro de evidencia **real** de build, pruebas, escaneos y revisiones. No se r
   - Arreglar las 2 fallas y confirmar la causa con la excepción real.
   - No ejecutado: E2E, `trivy`, accesibilidad, compose completo, nóminas reales del zip, dictamen de seguridad.
   - Siguiente paso exacto: ver `docs/STATE.md`, sección "Cómo retomar".
+
+---
+
+## F3-CLOSE — Fase 3 vertical de nómina (cierre de ola; supera F3-PAUSA)
+
+- **Fecha (UTC):** 2026-12-16
+- **Rama / commit:** `feat/fase-3-nomina` (cierre verificado; pendiente de merge `--no-ff` a `develop` tras orden explícita de Dalvi). Supera el registro `F3-PAUSA`.
+- **Entorno:** macOS host + contenedores Docker (`mcr.microsoft.com/dotnet/sdk:10.0`, `postgres:17-alpine`, `node:24-alpine`, `nginx-unprivileged:1.28`, `mcr.microsoft.com/playwright:v1.52.0-noble`, `aquasec/trivy:latest`).
+- **Comandos ejecutados y resultado real:**
+  - `dotnet test TransparenciaPuertoAdela.slnx --nologo` (Docker `sdk:10.0` en `/tmp/w` + `postgres:17-alpine` real + montaje `:ro` `/nominas.zip` con `NOMINAS_ZIP_PATH=/nominas.zip`):
+    - `TransparenciaPuertoAdela.UnitTests`: **133/133** (`Passed: 133, Failed: 0, Skipped: 0`, `209 ms`)
+    - `TransparenciaPuertoAdela.IntegrationTests`: **119/119** (`Passed: 119, Failed: 0, Skipped: 0`, `35 s` — incluye `NominasRealesZipTests` **3/3** con **374/374** archivos reales del ZIP autorizado admitidos con `201 Created` y `0` rechazados: **28/28** CSV reales `*SICCA*.csv` confirmados `windows-1252` con `vista-previa` `200 OK`, XLS/XLSX Ley 5189, imágenes y los 2 PDF de `41,4 MB` [`ORDENANZA-TRIBUTARIA-2022.pdf`] y `175,9 MB` [`ORDENANZA-PRESUPUESTARIA-2022-2.pdf`], publicación y descarga SHA-256 idéntica byte a byte)
+    - `TransparenciaPuertoAdela.RegressionTests`: **6/6** (`Passed: 6, Failed: 0, Skipped: 0`, `8 s` — incluye `BrighterInstanciasMultiplesRegressionTests`)
+  - `dotnet test tools/importer/tests/TransparenciaPuertoAdela.Importer.Tests/TransparenciaPuertoAdela.Importer.Tests.csproj --nologo` (Docker `sdk:10.0` en `/tmp/w`): **185/185** (`Passed: 185, Failed: 0, Skipped: 0`, `1 s`)
+  - Total `.NET`: **443/443** (`0` fallas, `0` omitidos).
+  - `npm ci --no-audit --no-fund && npm run build && npm test -- --watch=false` (`node:24-alpine` en `/tmp/web`, montaje `:ro` de `web`):
+    - `ng build`: **0 errores**
+    - Vitest: **17/17 archivos, 84/84 tests en verde** (`0` fallas, `0` omitidos, `2.16 s`)
+  - `./tests/e2e/run-e2e.sh` (Compose `portal-transparencia-e2e` + `playwright:v1.52.0-noble` con `/nominas.zip:ro` y credenciales aleatorias en `/tmp/portal-transparencia-e2e.env` eliminadas en `--down`):
+    - Corrida 1 (volumen limpio): **8/8 en verde** (`27.0 s`) — 1 flujo de Fase 2 + 7 casos de Fase 3 (`*SICCA*.csv` real del ZIP en módulo `Personal`, Windows-1252, búsqueda sin acentos y descarga SHA-256; CSV `windows-1252` sintético sin confirmar + auto-selección; conflicto `409 version_desactualizada` conservando formulario; `Nueva versión` manteniendo v1 pública hasta publicar v2 + auditoría `publicaciones.reemplazada`/`publicaciones.publicada`; retiro D5/D9 sin motivo ni descargas; PDF real `ORDENANZA-TRIBUTARIA-2022.pdf` ~`39,5 MiB` por Nginx `201` + `413` `>200 MB`/`>205m` + persistencia tras recrear `api`; WCAG 2.2 AA y viewport `360x800`).
+    - Corrida 2 (idempotente tras `docker compose ... up -d --force-recreate api`, conservando volumen `portal_archivos`): **8/8 en verde** (`25.0 s`).
+    - `./tests/e2e/run-e2e.sh --down`: contenedores, volúmenes, red y archivo efímero `/tmp/portal-transparencia-e2e.env` eliminados.
+  - Accesibilidad WCAG 2.2 AA y responsive `360px` (`fase3-nomina.spec.ts` + `web/src/styles.css`): contraste `>= 4.5:1` en textos, botones, alertas y badges; `:focus-visible` nítido por teclado (`--color-foco`); asociaciones `<label for>` y `role="alert"`; `360x800` sin desborde horizontal (`scrollWidth <= clientWidth`) en portada, listado público, ficha pública y formulario admin.
+  - `docker run --rm -v "$PWD":/src:ro -w /src aquasec/trivy:latest fs --scanners license .`: **0 hallazgos prohibidos** (`Total: 10 (UNKNOWN: 0, LOW: 10, MEDIUM: 0, HIGH: 0, CRITICAL: 0)` — `MIT`, `Apache-2.0` y `0BSD` en `tslib`).
+- **Unitarias:** `133/133` (.NET) + `185/185` (`Importer.Tests`) + `84/84` (Vitest Angular en `17` archivos).
+- **Integración (PostgreSQL 17 real):** `119/119` (`IntegrationTests`, incluye `374/374` archivos reales del ZIP) + `6/6` (`RegressionTests`).
+- **E2E navegador (stack real):** `2/2` corridas idempotentes (`8/8` casos en cada corrida) + verificación de persistencia de `portal_archivos` tras recrear `api`.
+- **Servicios externos reales:** no aplica en Fase 3 (sin corrida nueva contra `puertoadela.gov.py`; ZIP autorizado montado en `:ro`).
+- **Licencias (`trivy fs --scanners license .`):** `0` hallazgos prohibidos (`MIT`, `Apache-2.0`, `0BSD`).
+- **Dictamen `security-reviewer` (`F3-SEC`):** **APROBADO** (0 bloqueantes). Observaciones informativas (no bloquean merge):
+  1. Regla de 1 tipo por archivo (`AGENTS.md` §5): `ResolucionRelaciones.cs` define `RelacionesResueltas` + `ResolucionRelaciones`, y en `web/src/app/features/admin/publicaciones/` tres archivos (`archivos-admin.service.ts`, `progreso-publicar-ahora.ts`, `publicaciones-admin.service.ts`) exportan un tipo/interfaz auxiliar junto al tipo principal.
+  2. `GET /api/admin/archivos/{id}/vista-previa` (`AdminArchivosEndpoints.cs:104-106`) copia el CSV a `MemoryStream` (`ms.ToArray()`): aceptable para planillas habituales, aunque un CSV cercano a `200 MB` consumiría memoria equivalente en el request.
+  3. `ActualizarModuloHandler.cs:60` y `ArchivarModuloHandler.cs:40` mapean `ConflictoConcurrenciaException` a `codigo: "conflicto"` (HTTP 409) en lugar de `"version_desactualizada"` (el frontend contempla ambos códigos).
+- **Pendientes / no verificado:**
+  - Merge `--no-ff` a `develop` tras orden explícita de Dalvi.
+  - Decisiones de gobierno pendientes fuera de Fase 3: escáner antimalware previo a producción (D7/P9), marca/paleta definitiva (`docs/DESIGN_SYSTEM.md`), validación de `docs/MATRIZ_CUMPLIMIENTO.md`, User-Agent del importador y corrida completa del sitio histórico.
