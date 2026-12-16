@@ -21,6 +21,9 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
     DOTNET_EnableDiagnostics=0 \
     DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=true
 COPY --from=build /app/publish .
+# Almacen privado de archivos (fuera del webroot): el volumen nombrado hereda este dueno no root.
+RUN mkdir -p /var/lib/portal/archivos && chown -R $APP_UID:$APP_UID /var/lib/portal && chmod 700 /var/lib/portal/archivos
+ENV Almacenamiento__RutaRaiz=/var/lib/portal/archivos
 USER $APP_UID
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=5 \

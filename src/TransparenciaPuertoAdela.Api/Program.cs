@@ -3,10 +3,15 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Http.Json;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using TransparenciaPuertoAdela.Api.Almacenamiento;
 using TransparenciaPuertoAdela.Api.Endpoints;
 using TransparenciaPuertoAdela.Api.Infraestructura;
 using TransparenciaPuertoAdela.Persistence;
+using TransparenciaPuertoAdela.Domain.Archivos;
 using TransparenciaPuertoAdela.Persistence.Migracion;
+using TransparenciaPuertoAdela.Persistence.Siembra;
 using TransparenciaPuertoAdela.Security.Identidad;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +22,14 @@ var cadenaConexion = builder.Configuration.GetConnectionString("Portal")
 builder.Services.AgregarPersistencia(cadenaConexion);
 builder.Services.AgregarSeguridadPortal(builder.Configuration);
 builder.Services.AddProblemDetails();
+
+builder.Services.Configure<OpcionesAlmacenamiento>(builder.Configuration.GetSection(OpcionesAlmacenamiento.Seccion));
+builder.Services.AddSingleton<IAlmacenArchivos, AlmacenArchivosLocal>();
+var tamanoMaximoArchivo = builder.Configuration.GetValue("Almacenamiento:TamanoMaximoBytes", new OpcionesAlmacenamiento().TamanoMaximoBytes);
+// Cuerpo pequeno por defecto; solo la carga de archivos lo amplia (IHttpMaxRequestBodySizeFeature en su endpoint).
+builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 1024 * 1024);
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o =>
+    o.MultipartBodyLengthLimit = tamanoMaximoArchivo + AdminArchivosEndpoints.SobranteMultipartBytes);
 builder.Services.Configure<JsonOptions>(o => o.SerializerOptions.Converters.Add(
     new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
@@ -33,9 +46,20 @@ builder.Services.AddAntiforgery(o =>
 
 var limiteLogin = builder.Configuration.GetValue("RateLimit:Login:PermitLimit", 10);
 var ventanaLogin = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimit:Login:VentanaSegundos", 60));
+var limitePublico = builder.Configuration.GetValue("RateLimit:Publico:PermitLimit", 120);
+var ventanaPublico = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimit:Publico:VentanaSegundos", 60));
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(PublicoEndpoints.PoliticaLimite, ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = limitePublico,
+            Window = ventanaPublico,
+            QueueLimit = 0,
+            AutoReplenishment = true,
+        }));
     o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
         _ => new FixedWindowRateLimiterOptions
@@ -56,6 +80,7 @@ builder.Services.AddRateLimiter(o =>
         await ctx.HttpContext.Response.WriteAsJsonAsync(new
         {
             status = 429,
+            codigo = "limite_peticiones",
             title = "Demasiados intentos",
             detail = "Espere antes de volver a intentar.",
         }, ct);
@@ -93,6 +118,12 @@ if (builder.Configuration.GetValue("Inicio:AplicarMigraciones", true))
     }
 
     await SembradorIdentidad.EjecutarAsync(app.Services);
+
+    using (var scope = app.Services.CreateScope())
+    {
+        await SembradorModulos.EjecutarAsync(scope.ServiceProvider.GetRequiredService<PortalDbContext>(),
+            scope.ServiceProvider.GetRequiredService<TimeProvider>());
+    }
 }
 
 app.UseExceptionHandler();
@@ -119,6 +150,10 @@ api.MapHealth();
 api.MapAuth();
 api.MapAdminUsuarios();
 api.MapAuditoria();
+api.MapAdminModulos();
+api.MapAdminArchivos();
+api.MapAdminPublicaciones();
+api.MapPublico();
 
 await app.RunAsync();
 

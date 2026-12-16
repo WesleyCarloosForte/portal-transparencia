@@ -32,7 +32,13 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ForwardedHeaders__Habilitar: "true"
+      Almacenamiento__RutaRaiz: /var/lib/portal/archivos
+      Almacenamiento__TamanoMaximoBytes: ${ARCHIVO_TAMANO_MAXIMO_BYTES:-26214400}
+      RateLimit__Publico__PermitLimit: ${LIMITE_PUBLICO_PETICIONES:-120}
+      RateLimit__Publico__VentanaSegundos: ${LIMITE_PUBLICO_VENTANA_SEGUNDOS:-60}
       TZ: UTC
+    volumes:
+      - portal_archivos:/var/lib/portal/archivos
     ports:
       - "127.0.0.1:${API_PORT:-5080}:8080"
     depends_on:
@@ -64,3 +70,5 @@ services:
 
 volumes:
   transparencia-puerto-adela_pgdata:
+  # Archivos cargados (privados). Incluir en el backup junto con la base de datos.
+  portal_archivos:
