@@ -6,7 +6,7 @@ using TransparenciaPuertoAdela.Contracts.Seguridad;
 namespace TransparenciaPuertoAdela.IntegrationTests.Fase3;
 
 /// <summary>Helpers de las pruebas de la Fase 3. Todos los datos son sinteticos y ficticios.</summary>
-internal static class Ayudas
+public static class Ayudas
 {
     public static byte[] CsvNomina(string marca = "") => Encoding.UTF8.GetBytes(
         "NOMBRE;CEDULA;CORREO ELECTRONICO;MONTO\n" +
@@ -26,9 +26,10 @@ internal static class Ayudas
         return await r.LeerAsync();
     }
 
-    public static async Task<JsonElement> SubirOkAsync(ClienteApi c, byte[]? contenido = null, string nombre = "nomina.csv")
+    public static async Task<JsonElement> SubirOkAsync(ClienteApi c, byte[]? contenido = null, string nombre = "nomina.csv",
+        IDictionary<string, string>? campos = null)
     {
-        var r = await c.SubirAsync(contenido ?? CsvNomina(Guid.NewGuid().ToString("N")), nombre);
+        var r = await c.SubirAsync(contenido ?? CsvNomina(Guid.NewGuid().ToString("N")), nombre, campos: campos);
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return await r.LeerAsync();
     }
@@ -76,10 +77,11 @@ internal static class Ayudas
         return await TransicionAsync(c, f, "publicar");
     }
 
-    public static async Task<(Guid Ficha, Guid Archivo)> PublicadaConArchivoAsync(ClienteApi c, string titulo, byte[] contenido)
+    public static async Task<(Guid Ficha, Guid Archivo)> PublicadaConArchivoAsync(ClienteApi c, string titulo, byte[] contenido,
+        string nombre = "nomina.csv", IDictionary<string, string>? campos = null)
     {
         var m = await ModuloAsync(c);
-        var a = await SubirOkAsync(c, contenido);
+        var a = await SubirOkAsync(c, contenido, nombre, campos);
         var f = await CrearFichaAsync(c, titulo, m.GetProperty("id").GetGuid(), a.GetProperty("id").GetGuid());
         f = await TransicionAsync(c, f, "enviar-revision");
         f = await TransicionAsync(c, f, "aprobar");

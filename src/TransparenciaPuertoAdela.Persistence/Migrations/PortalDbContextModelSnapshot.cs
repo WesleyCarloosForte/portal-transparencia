@@ -253,7 +253,7 @@ namespace TransparenciaPuertoAdela.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_archivos_tamano", "tamano_bytes >= 0");
 
-                            t.HasCheckConstraint("ck_archivos_tipo_validado", "tipo_validado IN ('pdf','csv','xls','xlsx','png','jpeg')");
+                            t.HasCheckConstraint("ck_archivos_tipo_validado", "tipo_validado IN ('pdf','csv','xls','xlsx','png','jpeg','pptx','mp4','svg')");
                         });
                 });
 

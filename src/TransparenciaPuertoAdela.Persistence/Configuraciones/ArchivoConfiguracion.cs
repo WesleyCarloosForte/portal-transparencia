@@ -11,7 +11,7 @@ public sealed class ArchivoConfiguracion : IEntityTypeConfiguration<Archivo>
         b.ToTable("archivos", t =>
         {
             t.HasCheckConstraint("ck_archivos_tipo_validado",
-                "tipo_validado IN ('pdf','csv','xls','xlsx','png','jpeg')");
+                "tipo_validado IN ('pdf','csv','xls','xlsx','png','jpeg','pptx','mp4','svg')");
             t.HasCheckConstraint("ck_archivos_scan_status",
                 "scan_status IN ('no_escaneado','limpio','infectado')");
             t.HasCheckConstraint("ck_archivos_codificacion",

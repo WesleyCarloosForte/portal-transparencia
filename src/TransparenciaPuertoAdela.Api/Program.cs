@@ -52,6 +52,11 @@ var limiteLogin = builder.Configuration.GetValue("RateLimit:Login:PermitLimit", 
 var ventanaLogin = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimit:Login:VentanaSegundos", 60));
 var limitePublico = builder.Configuration.GetValue("RateLimit:Publico:PermitLimit", 120);
 var ventanaPublico = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimit:Publico:VentanaSegundos", 60));
+var limiteCsv = builder.Configuration.GetValue("RateLimit:Csv:PermitLimit", 60);
+var ventanaCsv = TimeSpan.FromSeconds(builder.Configuration.GetValue("RateLimit:Csv:VentanaSegundos", 60));
+builder.Services.Configure<OpcionesVistaCsv>(builder.Configuration.GetSection(OpcionesVistaCsv.Seccion));
+builder.Services.AddSingleton<CacheVistaCsv>();
+builder.Services.AddSingleton<LimitadorVistaCsv>();
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -61,6 +66,16 @@ builder.Services.AddRateLimiter(o =>
         {
             PermitLimit = limitePublico,
             Window = ventanaPublico,
+            QueueLimit = 0,
+            AutoReplenishment = true,
+        }));
+    // Vista tabular de CSV: mas estricta que la publica general (reemplaza a esa politica en ese endpoint).
+    o.AddPolicy(PublicoEndpoints.PoliticaLimiteCsv, ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = limiteCsv,
+            Window = ventanaCsv,
             QueueLimit = 0,
             AutoReplenishment = true,
         }));
@@ -136,11 +151,19 @@ app.Use(async (ctx, next) =>
     ctx.Response.OnStarting(() =>
     {
         var h = ctx.Response.Headers;
+        // Valores por defecto: un endpoint puede fijar los suyos (visor en linea de archivos publicos).
         h["X-Content-Type-Options"] = "nosniff";
-        h["X-Frame-Options"] = "DENY";
         h["Referrer-Policy"] = "no-referrer";
-        h["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
         h["Cache-Control"] = "no-store";
+        if (!h.ContainsKey("X-Frame-Options"))
+        {
+            h["X-Frame-Options"] = "DENY";
+        }
+
+        if (!h.ContainsKey("Content-Security-Policy"))
+        {
+            h["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+        }
         return Task.CompletedTask;
     });
     await next();

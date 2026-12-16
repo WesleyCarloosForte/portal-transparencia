@@ -26,6 +26,16 @@ public sealed class ClienteApi : IDisposable
         return r;
     }
 
+    /// <summary>GET con cabecera Range (bytes desde-hasta).</summary>
+    public async Task<HttpResponseMessage> GetConRangoAsync(string url, long desde, long hasta)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
+        req.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(desde, hasta);
+        var r = await _http.SendAsync(req);
+        CapturarToken(r);
+        return r;
+    }
+
     public async Task<HttpResponseMessage> PostAsync(string url, object? cuerpo = null, bool conCsrf = true)
     {
         if (conCsrf && _tokenCsrf is null)

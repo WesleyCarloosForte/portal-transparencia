@@ -10,24 +10,7 @@ public static class GeneradorVistaPreviaCsv
     public static VistaPreviaCsvDto Generar(Guid archivoId, byte[] contenido, string codificacion)
     {
         var texto = ValidadorCsv.Decodificar(contenido, codificacion);
-        char elegido = ';';
-        var mejor = 0;
-        foreach (var sep in ValidadorCsv.Separadores)
-        {
-            try
-            {
-                using var l = new StringReader(texto);
-                var primera = LectorCsv.Filas(l, sep).FirstOrDefault();
-                if (primera is not null && primera.Count > mejor)
-                {
-                    mejor = primera.Count;
-                    elegido = sep;
-                }
-            }
-            catch (FormatException)
-            {
-            }
-        }
+        var elegido = LectorCsvPaginado.DetectarSeparador(() => new StringReader(texto));
 
         var encabezado = new List<string>();
         var filas = new List<IReadOnlyList<string>>();

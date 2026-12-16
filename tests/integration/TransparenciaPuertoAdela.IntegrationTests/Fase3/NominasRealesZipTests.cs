@@ -18,7 +18,7 @@ public sealed class NominasRealesZipTests(PortalFactory fabrica, ITestOutputHelp
     private const string VariableZip = "NOMINAS_ZIP_PATH";
     private static readonly HashSet<string> FormatosAdmitidos = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".pdf", ".csv", ".xls", ".xlsx", ".png", ".jpg", ".jpeg",
+        ".pdf", ".csv", ".xls", ".xlsx", ".png", ".jpg", ".jpeg", ".pptx", ".mp4", ".svg",
     };
 
     [Fact]
@@ -230,7 +230,7 @@ public sealed class NominasRealesZipTests(PortalFactory fabrica, ITestOutputHelp
             }
         }
 
-        Assert.True(subidos.Count == rutasInventario.Count, "Deben haberse subido los 374 archivos reales admitidos.");
+        Assert.True(subidos.Count == rutasInventario.Count, "Deben haberse subido todos los archivos reales admitidos del inventario.");
 
         salida.WriteLine(
             $"Catalogo completo admitido validado: {subidos.Count}/{rutasInventario.Count} subidos (0 rechazados), {csvsConVistaPrevia} CSV con vista previa, {verificadosDescarga} descargas publicas SHA-256 identicas.");

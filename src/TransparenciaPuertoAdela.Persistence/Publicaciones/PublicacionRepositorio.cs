@@ -282,7 +282,8 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
         var archivo = await db.Archivos.AsNoTracking().FirstOrDefaultAsync(a => a.Id == archivoId, ct);
         return archivo is null
             ? null
-            : new ArchivoPublicoDescarga(archivo.StorageKey, adjunto.NombreEnPublicacion, archivo.MimeType, archivo.Sha256);
+            : new ArchivoPublicoDescarga(archivo.StorageKey, adjunto.NombreEnPublicacion, archivo.MimeType, archivo.Sha256,
+                archivo.TipoValidado, archivo.Codificacion, archivo.TamanoBytes);
     }
 
     private async Task<SnapshotPublicacion?> SnapshotPublicadoAsync(Guid publicacionId, bool soloActiva, CancellationToken ct)

@@ -4,7 +4,7 @@ using TransparenciaPuertoAdela.Domain.Comunes;
 namespace TransparenciaPuertoAdela.Domain.Archivos.Validacion;
 
 /// <summary>
-/// Valida por contenido, no por extension: firma (PDF, PNG, JPEG), estructura interna (XLSX, XLS) y reglas propias
+/// Valida por contenido, no por extension: firma (PDF, PNG, JPEG, MP4), estructura interna (XLSX, PPTX, XLS, SVG) y reglas propias
 /// del CSV. La extension debe coincidir con el tipo detectado. No altera ni normaliza el archivo.
 /// </summary>
 public static class ValidadorArchivos
@@ -34,7 +34,14 @@ public static class ValidadorArchivos
         }
         else if (inicio.Length >= 4 && inicio[0] == 0x50 && inicio[1] == 0x4B && inicio[2] == 0x03 && inicio[3] == 0x04)
         {
-            (tipo, extensionesOk) = (TiposArchivo.Xlsx, ["xlsx"]);
+            // Contenedor ZIP: la extension decide entre los paquetes OOXML admitidos; cada validador exige su parte principal.
+            (tipo, extensionesOk) = ext == "pptx"
+                ? (TiposArchivo.Pptx, new[] { "pptx" })
+                : (TiposArchivo.Xlsx, new[] { "xlsx" });
+        }
+        else if (ValidadorMp4.TieneFirma(inicio))
+        {
+            (tipo, extensionesOk) = (TiposArchivo.Mp4, ["mp4"]);
         }
         else if (ValidadorXls.TieneFirma(inicio))
         {
@@ -43,9 +50,19 @@ public static class ValidadorArchivos
 
         if (tipo is null)
         {
+            if (ext == "svg")
+            {
+                f.Position = 0;
+                var errorSvg = ValidadorSvg.Validar(f);
+                return errorSvg is null
+                    ? ResultadoDominio<ResultadoValidacionArchivo>.Ok(
+                        new ResultadoValidacionArchivo(TiposArchivo.Svg, MimesArchivo.De(TiposArchivo.Svg), null))
+                    : Falla("archivo", errorSvg);
+            }
+
             if (ext != "csv")
             {
-                return Falla("archivo", "Tipo de archivo no admitido (PDF, CSV, XLS, XLSX, PNG, JPEG).");
+                return Falla("archivo", "Tipo de archivo no admitido (PDF, CSV, XLS, XLSX, PPTX, PNG, JPEG, MP4, SVG).");
             }
 
             var csv = ValidadorCsv.Validar(temporal.Ruta, codificacion, confirmarCodificacion, separador);
@@ -65,6 +82,8 @@ public static class ValidadorArchivos
         {
             TiposArchivo.Xlsx => ValidadorXlsx.Validar(f),
             TiposArchivo.Xls => ValidadorXls.Validar(f),
+            TiposArchivo.Pptx => ValidadorPptx.Validar(f),
+            TiposArchivo.Mp4 => ValidadorMp4.Validar(f),
             _ => null,
         };
         return error is null

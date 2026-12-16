@@ -1,5 +1,7 @@
+using Microsoft.Extensions.Options;
 using TransparenciaPuertoAdela.Api.Infraestructura;
 using TransparenciaPuertoAdela.Domain.Archivos;
+using TransparenciaPuertoAdela.Domain.Archivos.Csv;
 using TransparenciaPuertoAdela.Domain.Casos;
 using TransparenciaPuertoAdela.Domain.Modulos;
 using TransparenciaPuertoAdela.Domain.Publicaciones;
@@ -10,6 +12,7 @@ namespace TransparenciaPuertoAdela.Api.Endpoints;
 public static class PublicoEndpoints
 {
     public const string PoliticaLimite = "publico";
+    public const string PoliticaLimiteCsv = "publico-csv";
 
     public static void MapPublico(this RouteGroupBuilder api)
     {
@@ -46,10 +49,100 @@ public static class PublicoEndpoints
                 ? Results.Ok(d)
                 : Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado"));
 
+        // Mismo enlace de siempre: sin parametros descarga (attachment). ?disposicion=inline lo muestra en linea
+        // solo para los tipos de la lista cerrada (PoliticaVisualizacion); los demas siempre se descargan.
         g.MapGet("/publicaciones/{id:guid}/archivos/{archivoId:guid}/descargar", async (Guid id, Guid archivoId,
-            IPublicacionRepositorio repo, IAlmacenArchivos almacen, CancellationToken ct) =>
-            await repo.ObtenerArchivoPublicoAsync(id, archivoId, ct) is { } d
-                ? DescargasHttp.Archivo(almacen, d.StorageKey, d.NombreEnPublicacion, d.MimeType)
-                : Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado"));
+            HttpContext ctx, IPublicacionRepositorio repo, IAlmacenArchivos almacen, CancellationToken ct,
+            string? disposicion = null) =>
+        {
+            if (disposicion is not (null or "attachment" or "inline"))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["disposicion"] = ["Debe ser attachment o inline."] });
+            }
+
+            return await repo.ObtenerArchivoPublicoAsync(id, archivoId, ct) is { } d
+                ? DescargasHttp.Publico(ctx, almacen, d, disposicion == "inline")
+                : Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado");
+        });
+
+        // Vista publica de un CSV publicado, paginada en servidor y leida en streaming. Tope de tamano, politica de limite
+        // propia (RateLimit:Csv) y concurrencia global acotada (VistaCsv:ConcurrenciaMaxima).
+        g.MapGet("/publicaciones/{id:guid}/archivos/{archivoId:guid}/csv", async (Guid id, Guid archivoId,
+            HttpContext ctx, IPublicacionRepositorio repo, IAlmacenArchivos almacen, CacheVistaCsv cache,
+            LimitadorVistaCsv limitador, IOptions<OpcionesVistaCsv> opciones, CancellationToken ct,
+            int pagina = 1, int tamano = LectorCsvPaginado.TamanoPaginaPorDefecto) =>
+        {
+            var o = opciones.Value;
+            var errores = new Dictionary<string, string[]>();
+            if (pagina < 1)
+            {
+                errores["pagina"] = ["Debe ser >= 1."];
+            }
+
+            if (tamano is < 1 or > LectorCsvPaginado.TamanoPaginaMaximo)
+            {
+                errores["tamano"] = [$"Debe estar entre 1 y {LectorCsvPaginado.TamanoPaginaMaximo}."];
+            }
+
+            if (errores.Count > 0)
+            {
+                return Results.ValidationProblem(errores);
+            }
+
+            if (await repo.ObtenerArchivoPublicoAsync(id, archivoId, ct) is not { } d)
+            {
+                return Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado");
+            }
+
+            if (d.TipoValidado != TiposArchivo.Csv || d.Codificacion is null)
+            {
+                return Respuestas.Problema(StatusCodes.Status400BadRequest, "La vista tabular solo existe para CSV");
+            }
+
+            // Tope de tamano con el tamano guardado, antes de abrir el archivo. La descarga no se limita.
+            if (d.TamanoBytes > o.TamanoMaximoBytes)
+            {
+                return Respuestas.Problema(StatusCodes.Status413PayloadTooLarge, "Archivo demasiado grande para la vista tabular",
+                    $"El archivo supera los {o.TamanoMaximoBytes / (1024 * 1024)} MB admitidos para verlo como tabla. Descárguelo para abrirlo en su equipo.",
+                    "csv_demasiado_grande");
+            }
+
+            using var cupo = limitador.Intentar();
+            if (cupo is null)
+            {
+                ctx.Response.Headers.RetryAfter = o.ReintentarDespuesSegundos.ToString();
+                return Respuestas.Problema(StatusCodes.Status503ServiceUnavailable, "Servicio ocupado",
+                    "Hay muchas vistas de tabla en curso. Intente de nuevo en unos segundos o descargue el archivo.", "csv_ocupado");
+            }
+
+            // La autorizacion ya se resolvio arriba; la cache solo evita recontar y redetectar el separador.
+            var conocidos = cache.Obtener(d.Sha256, d.Codificacion);
+            var limites = new LimitesVistaCsv(o.MaxCaracteresCelda, o.MaxColumnas);
+            try
+            {
+                var dto = await Task.Run(() => LectorCsvPaginado.Leer(
+                    () => almacen.Abrir(d.StorageKey), archivoId, d.Codificacion, pagina, tamano, limites, conocidos, ct), ct);
+                if (conocidos is null)
+                {
+                    cache.Guardar(d.Sha256, d.Codificacion, new MetadatosCsv(dto.Separador[0], dto.TotalFilas));
+                }
+
+                return Results.Ok(dto);
+            }
+            catch (LimiteCsvExcedidoException)
+            {
+                return Respuestas.Problema(StatusCodes.Status422UnprocessableEntity, "Demasiadas columnas para la vista tabular",
+                    $"El archivo tiene más de {o.MaxColumnas} columnas y no se puede mostrar como tabla. Descárguelo para abrirlo en su equipo.",
+                    "csv_demasiadas_columnas");
+            }
+            catch (FileNotFoundException)
+            {
+                return Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado");
+            }
+            catch (FormatException)
+            {
+                return Respuestas.Problema(StatusCodes.Status422UnprocessableEntity, "El CSV no se pudo leer");
+            }
+        }).RequireRateLimiting(PoliticaLimiteCsv);
     }
 }
