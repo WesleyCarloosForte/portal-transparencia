@@ -56,8 +56,8 @@ Angular 22.3.3 (standalone, zoneless, Vitest 5.1.2), Node 24 (`node:24-alpine`),
 |---|---|---|
 | `tests/unit/` | Reglas de dominio, validadores y lógica pura | Sin acceso a BD ni red |
 | `tests/integration/` | Persistencia, seguridad y endpoints reales | PostgreSQL real (sin mocks) |
-| `tests/regression/` | Un test permanente por cada bug corregido | Debe fallar antes del fix |
-| `tests/e2e/` | Flujos completos de extremo a extremo | Entorno integrado real |
+| `tests/regression/` | `TransparenciaPuertoAdela.RegressionTests/`: un test permanente por cada bug corregido | Debe fallar antes del fix |
+| `tests/e2e/` | Flujos completos de extremo a extremo (`docker-compose.e2e.yml`, `run-e2e.sh`, Playwright) | Entorno integrado real |
 
 ---
 

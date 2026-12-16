@@ -2,6 +2,23 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [0.2.0] — 2026-12-16 — Cierre de Fase 2 (Base técnica)
+### Agregado
+- Pruebas de integración adicionales (expiración deslizante de sesión 30 min con `TimeProvider` y filtro `desde`/`hasta` en auditoría): `60/60` en verde contra PostgreSQL 17 real.
+- Suite permanente de regresión `tests/regression/TransparenciaPuertoAdela.RegressionTests/` (`4/4` en verde).
+- Suite E2E Playwright `tests/e2e/` (`docker-compose.e2e.yml`, `run-e2e.sh`, `fase2-flujo-critico.spec.ts`): `2/2` corridas idempotentes en Chromium contra stack completo (`postgres` + `api` + `web`).
+### Corregido
+- `TimeProvider` cableado en `portal.sid` (`CookieAuthenticationOptions`) y `SecurityStampValidatorOptions` en `SeguridadServiceCollectionExtensions.cs`.
+- Soporte de `ForwardedHeaders.XForwardedProto` y `CookieSecurePolicy` por entorno (`Always` en `Production`, `SameAsRequest` en `Development`) en `Program.cs` y `CsrfCookie.cs`.
+- Clarificación documental de las 3 cookies (`portal.sid`, `portal.af`, `XSRF-TOKEN`) y nota TLS/Docker local en `docs/API_FASE2.md`.
+### Verificado
+- `.NET 10`: `UnitTests` `17/17`, `IntegrationTests` `60/60`, `RegressionTests` `4/4`, `Importer.Tests` `185/185`.
+- `web` (Angular 22): `ng build` `0` errores, Vitest `21/21` (`4/4` archivos).
+- `trivy fs --scanners license .`: `0` hallazgos prohibidos.
+- Dictamen `security-qa-reviewer` (`F2-SEC`): **APROBADO**.
+- Integrado en `develop` mediante merge `--no-ff` desde `feat/fase-2-base`.
+- Siguiente paso exacto: crear rama `feat/fase-3-nomina` desde `develop` e iniciar **Ola 2 — Fase 3: Vertical completo de una nómina** (`PLAN_MAESTRO.md` §4).
+
 ## [Unreleased] — 2026-12-14 — Fase 2 base técnica (parcial)
 ### Agregado
 - Solución `TransparenciaPuertoAdela.slnx` con Contracts, Domain, Persistence, Security, Api, UnitTests e IntegrationTests (Worker solo `.gitkeep`).

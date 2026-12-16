@@ -79,3 +79,26 @@ Registro de evidencia **real** de build, pruebas, escaneos y revisiones. No se r
 - **Licencias (`trivy fs --scanners license .`):** no ejecutado.
 - **Dictamen security-qa-reviewer:** PENDIENTE.
 - **Pendientes / no verificado:** User-Agent con contacto PENDIENTE. Nada publicado. Sin push. Las 62 filas se conservan y son publicables (decisión del dueño); año NULL; las de título heredado quedan `needs_review` (ajuste en curso). Corrida completa del sitio no realizada.
+
+
+---
+
+## F2-CLOSE — Fase 2 Base Técnica + Orden 001 (cierre de ola)
+
+- **Fecha (UTC):** 2026-12-16
+- **Rama / commit:** `feat/fase-2-base` → merge `--no-ff` a `develop`
+- **Entorno:** macOS host + contenedores Docker (`mcr.microsoft.com/dotnet/sdk:10.0`, `postgres:17-alpine`, `node:24-alpine`, `nginx-unprivileged:1.28`, Playwright Chromium).
+- **Comandos ejecutados y resultado real:**
+  - `dotnet test TransparenciaPuertoAdela.slnx --nologo` (Docker `sdk:10.0` + `postgres:17` real):
+    - `TransparenciaPuertoAdela.UnitTests`: **17/17** (`Passed: 17, Failed: 0, Skipped: 0`)
+    - `TransparenciaPuertoAdela.IntegrationTests`: **60/60** (`Passed: 60, Failed: 0, Skipped: 0`)
+    - `TransparenciaPuertoAdela.RegressionTests`: **4/4** (`Passed: 4, Failed: 0, Skipped: 0`)
+  - `dotnet test tools/importer/tests/TransparenciaPuertoAdela.Importer.Tests/TransparenciaPuertoAdela.Importer.Tests.csproj` (Docker `sdk:10.0`): **185/185** (`Passed: 185, Failed: 0, Skipped: 0`)
+  - `npm run build` (`ng build` en `node:24-alpine` aislado): **0 errores** (`Initial total: 282.51 kB`, `2.436 s`)
+  - `npm test -- --watch=false` (Vitest en `node:24-alpine` aislado): **4/4 archivos, 21/21 tests en verde** (`fecha-py.pipe.spec.ts`: 2, `guards.spec.ts`: 6, `auth.service.spec.ts`: 6, `interceptors.spec.ts`: 7)
+  - `tests/e2e/run-e2e.sh` (Playwright Chromium contra stack completo `postgres` + `api` + `web` con puertos efímeros aislados `15432`/`15080`/`14200` y `ASPNETCORE_ENVIRONMENT=Development`): **2/2 corridas idempotentes en verde** (Corrida 1: `1 passed`; Corrida 2 sobre mismo volumen: `1 passed (1.9s)`).
+- **Unitarias:** `17/17` (.NET) + `185/185` (`Importer.Tests`) + `21/21` (Vitest Angular).
+- **Integración (PostgreSQL 17 real):** `60/60` (`IntegrationTests`) + `4/4` (`RegressionTests`).
+- **E2E navegador (stack real):** `2/2` corridas idempotentes en Chromium (login, activación MFA TOTP, re-login con MFA, alta de usuario y visualización de auditoría).
+- **Licencias (`trivy fs --scanners license .`):** Exit `0` (`UNKNOWN: 0, MEDIUM: 0, HIGH: 0, CRITICAL: 0`). Auditoría `.nuspec` NuGet: `100 %` `MIT`/`Apache-2.0` + `Npgsql` (`PostgreSQL`).
+- **Dictamen `security-qa-reviewer` (`F2-SEC`):** **APROBADO** (Orden 001 + Fase 2). Observación informativa: `web/package-lock.json` contiene `45` paquetes `devDependencies` de build de Angular CLI (`MPL-2.0` `lightningcss`, `ISC`, `BSD-*`, `CC-BY-4.0`, `BlueOak-1.0.0`) que **no entran al runtime de Nginx**; pendiente de eventual registro informativo en `AGENTS.md` §4 si el dueño lo requiere.

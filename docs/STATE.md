@@ -1,9 +1,9 @@
 # Estado del proyecto — `TransparenciaPuertoAdela`
 
-- **Última actualización:** `2026-12-14`
+- **Última actualización:** `2026-12-16`
 - **Rama integradora:** `develop`
-- **Estado general:** `KICKOFF CERRADO`
-- **Ola actual:** Fase 2 (base técnica) CERRADA EN PUNTO ESTABLE, PARCIAL: F2-BE y F2-FE hechos; F2-QA, F2-RUN y F2-SEC pendientes. **PAUSA** hasta la orden del dueño. Sin commits de fase 2 en `feat/fase-2-base` (cambios sin commitear). Plan: `docs/PLAN_FASE_2.md`
+- **Estado general:** `FASE 2 CERRADA E INTEGRADA`
+- **Ola actual:** Fase 2 (base técnica) **COMPLETADA Y APROBADA** (`F2-BE`, `F2-FE`, `F2-QA`, `F2-RUN`, `F2-DOC`, `F2-SEC: APROBADO`), integrada en `develop` mediante merge `--no-ff`. Plan: `docs/PLAN_FASE_2.md`
 
 ---
 
@@ -13,7 +13,7 @@
 |---|---|---|---|
 | Kickoff | Entrevista inicial y definición de `PLAN_MAESTRO.md` | Completado (2026-12-14) | — |
 | Orden 001 | Auditoría, docs iniciales y spike de inventario | Cerrada y pusheada (commit `0264b82`): inventario del zip (384/384 SHA-256 OK, 375 únicos, 62 imágenes `needs_review`); corrida acotada `ley-5189-2014`; candado (hook) y Regla 0; 185/185 tests. Revisión `security-qa-reviewer` iniciada y detenida por pedido del dueño: SIN dictamen, queda para el final | `feat/orden-001` (pusheada a `origin`) |
-| Fase 2 | Base técnica: API, Angular, PostgreSQL, migraciones, login, roles, contenedores | PARCIAL, en punto estable y PAUSADA. Hecho: F2-BE (API, EF Core, Identity, MFA, auditoría, Docker) y F2-FE (Angular login/MFA/admin). Tests: unitarios 17/17, integración 57/57, `tools/importer` 185/185; `docker compose up` real OK. Pendiente: F2-QA, F2-RUN, F2-SEC. Sin commits de fase 2 | `feat/fase-2-base` (desde `feat/orden-001`); sin commits propios aún |
+| Fase 2 | Base técnica: API, Angular, PostgreSQL, migraciones, login, roles, contenedores | **Completada y aprobada** (`F2-BE`, `F2-FE`, `F2-QA`, `F2-RUN`, `F2-DOC`, `F2-SEC: APROBADO`). `.NET` `17/17` unit + `60/60` int + `4/4` reg + `185/185` importer; `web` build 0 err + `21/21` Vitest; E2E Playwright `2/2` idempotentes; `trivy` 0 hallazgos | `feat/fase-2-base` → merge `--no-ff` a `develop` |
 | Ola 0 | Infraestructura base, solución, BD PostgreSQL y validación inicial | Absorbida por Fase 2 según plan (solución, PostgreSQL y compose ya creados) | — |
 
 ---
@@ -34,7 +34,7 @@
 - CQRS / Paramore.Brighter: IMPLEMENTADO en fase 2 (Brighter 10.8.2, MIT) para comandos de Security (login, logout, configurar/activar MFA, crear usuario); lecturas sin Brighter. Contradice el plan §3 (que decía sin Brighter). PENDIENTE confirmación del dueño.
 - Versiones: resueltas en fase 2 (.NET SDK 10.0, EF Core 10.0.16, Npgsql 10.0.4, Angular 22.3.3, TypeScript 6.0.3, Node 24, Vitest 5.1.2). Ver `docs/PLAN_FASE_2.md` §2.
 - Campos de `POST /api/admin/usuarios` resueltos (`{email, nombre, password, roles[]}`, password inicial provisional). Filtros de `GET /api/auditoria` definidos en `docs/API_FASE2.md`.
-- Discrepancia a resolver en F2-QA: nombre de la cookie de sesión. `Security/Identidad/SeguridadServiceCollectionExtensions.cs` define `NombreCookieSesion = "portal.sid"`; `Api/Program.cs` fija `portal.af`; `docs/API_FASE2.md` usa `portal.af`. Verificar cuál se emite y unificar.
+- Discrepancia de cookies resuelta en `docs/API_FASE2.md` (`portal.sid` sesión, `portal.af` secreto Antiforgery, `XSRF-TOKEN` solicitud) y `TimeProvider` cableado en `portal.sid` y `SecurityStampValidator`.
 
 ### Riesgos conocidos de fase 2 (no bloquean la pausa)
 
@@ -52,4 +52,4 @@
 
 ## Siguiente paso exacto
 
-Esperar la orden del dueño. Luego, en este orden: **F2-QA** (E2E front+API en navegador: login, MFA, alta de usuario, auditoría; tests de expiración de sesión de 30 min y del filtro desde/hasta de auditoría; regresión) → **F2-RUN** (`trivy fs --scanners license .`, build y tests) → **F2-SEC** (`security-qa-reviewer`, dictamen `APROBADO`) → merge `--no-ff` a `develop`, según `docs/PLAN_FASE_2.md` §8.
+Crear rama `feat/fase-3-nomina` desde `develop` e iniciar **Ola 2 — Fase 3: Vertical completo de una nómina** (`PLAN_MAESTRO.md` §4).
