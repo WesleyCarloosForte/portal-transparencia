@@ -18,6 +18,9 @@ public interface IPublicacionRepositorio
     /// <summary>Persiste los cambios de la ficha, sus <c>RevisionesPendientes</c> y la auditoria.</summary>
     Task GuardarAsync(Publicacion publicacion, AuditoriaEvento? auditoria, CancellationToken ct = default);
 
+    /// <summary>Persiste los cambios de la ficha, sus <c>RevisionesPendientes</c> y multiples eventos de auditoria en la misma transaccion.</summary>
+    Task GuardarConAuditoriasAsync(Publicacion publicacion, IReadOnlyList<AuditoriaEvento> auditorias, CancellationToken ct = default);
+
     Task<PagedResult<PublicacionResumenDto>> ListarAdminAsync(FiltroPublicacionesAdmin filtro, CancellationToken ct = default);
 
     Task<PublicacionDetalleDto?> ObtenerDetalleAdminAsync(Guid id, CancellationToken ct = default);

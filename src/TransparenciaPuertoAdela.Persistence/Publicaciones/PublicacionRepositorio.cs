@@ -24,16 +24,20 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
     {
         db.Publicaciones.Add(publicacion);
         MarcarExistentes(publicacion);
-        await GuardarCambiosAsync(publicacion, auditoria, ct);
+        await GuardarCambiosAsync(publicacion, auditoria is null ? [] : [auditoria], ct);
     }
 
-    public async Task GuardarAsync(Publicacion publicacion, AuditoriaEvento? auditoria, CancellationToken ct = default)
+    public Task GuardarAsync(Publicacion publicacion, AuditoriaEvento? auditoria, CancellationToken ct = default) =>
+        GuardarConAuditoriasAsync(publicacion, auditoria is null ? [] : [auditoria], ct);
+
+    public async Task GuardarConAuditoriasAsync(Publicacion publicacion, IReadOnlyList<AuditoriaEvento> auditorias, CancellationToken ct = default)
     {
         MarcarExistentes(publicacion);
-        await GuardarCambiosAsync(publicacion, auditoria, ct);
+        await GuardarCambiosAsync(publicacion, auditorias, ct);
     }
 
-    private async Task GuardarCambiosAsync(Publicacion publicacion, AuditoriaEvento? auditoria, CancellationToken ct)
+    private async Task GuardarCambiosAsync(
+        Publicacion publicacion, IReadOnlyList<AuditoriaEvento> auditorias, CancellationToken ct)
     {
         foreach (var pendiente in publicacion.RevisionesPendientes)
         {
@@ -49,7 +53,7 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
         }
 
         db.PublicacionesRevisiones.AddRange(publicacion.RevisionesPendientes);
-        AyudaPersistencia.AgregarAuditoria(db, reloj, auditoria);
+        AyudaPersistencia.AgregarAuditorias(db, reloj, auditorias);
         await AyudaPersistencia.GuardarAsync(db, ct);
         publicacion.LimpiarPendientes();
     }

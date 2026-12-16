@@ -46,9 +46,23 @@ public sealed class TransicionPublicacionHandler(IPublicacionRepositorio publica
 
         var detalle = $"estado={p.Estado.Texto()}; version={p.VersionActual}"
                       + (cmd.Accion == AccionPublicacion.Publicar && anterior is { } v ? $"; reemplaza_version={v}" : string.Empty);
+        var eventosAuditoria = new List<AuditoriaEvento>
+        {
+            MapeoResultados.Auditar(cmd, auditoria, "publicaciones", p.Id, detalle),
+        };
+        if (cmd.Accion == AccionPublicacion.Publicar && anterior is { } versionAnterior)
+        {
+            eventosAuditoria.Add(MapeoResultados.Auditar(
+                cmd,
+                AccionesAuditoria.PublicacionReemplazada,
+                "publicaciones",
+                p.Id,
+                $"version={versionAnterior}; reemplazada_por={p.VersionActual}"));
+        }
+
         try
         {
-            await publicaciones.GuardarAsync(p, MapeoResultados.Auditar(cmd, auditoria, "publicaciones", p.Id, detalle), ct);
+            await publicaciones.GuardarConAuditoriasAsync(p, eventosAuditoria, ct);
         }
         catch (ConflictoConcurrenciaException)
         {

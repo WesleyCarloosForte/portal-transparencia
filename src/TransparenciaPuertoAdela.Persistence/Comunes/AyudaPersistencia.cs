@@ -7,6 +7,14 @@ namespace TransparenciaPuertoAdela.Persistence.Comunes;
 
 internal static class AyudaPersistencia
 {
+    public static void AgregarAuditorias(PortalDbContext db, TimeProvider reloj, IEnumerable<AuditoriaEvento> eventos)
+    {
+        foreach (var evento in eventos)
+        {
+            AgregarAuditoria(db, reloj, evento);
+        }
+    }
+
     public static void AgregarAuditoria(PortalDbContext db, TimeProvider reloj, AuditoriaEvento? evento)
     {
         if (evento is null)
