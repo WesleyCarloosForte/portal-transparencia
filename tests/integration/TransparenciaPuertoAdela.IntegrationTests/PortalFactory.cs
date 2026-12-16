@@ -12,14 +12,19 @@ public sealed class PortalFactory : WebApplicationFactory<Program>
 
     private readonly bool _eliminarBd;
     private readonly int _limiteLogin;
+    private readonly int _limitePublico;
+    private readonly bool _eliminarArchivos;
 
-    public PortalFactory() : this(null, 100_000)
+    public PortalFactory() : this(null, 100_000, 100_000, null)
     {
     }
 
-    private PortalFactory(string? nombreBdExistente, int limiteLogin)
+    private PortalFactory(string? nombreBdExistente, int limiteLogin, int limitePublico, string? rutaArchivos)
     {
         _limiteLogin = limiteLogin;
+        _limitePublico = limitePublico;
+        _eliminarArchivos = rutaArchivos is null;
+        RutaArchivos = rutaArchivos ?? Path.Combine(Path.GetTempPath(), "portal-test-" + Guid.NewGuid().ToString("N"));
         if (nombreBdExistente is null)
         {
             CadenaConexion = BaseDatosPrueba.Crear(out var nombre);
@@ -33,8 +38,12 @@ public sealed class PortalFactory : WebApplicationFactory<Program>
         }
     }
 
-    public static PortalFactory Con(string? nombreBdExistente = null, int limiteLogin = 100_000) =>
-        new(nombreBdExistente, limiteLogin);
+    public static PortalFactory Con(string? nombreBdExistente = null, int limiteLogin = 100_000,
+        int limitePublico = 100_000, string? rutaArchivos = null) =>
+        new(nombreBdExistente, limiteLogin, limitePublico, rutaArchivos);
+
+    /// <summary>Carpeta privada de archivos de esta instancia (se borra al terminar salvo que se haya compartido).</summary>
+    public string RutaArchivos { get; }
 
     public string NombreBd { get; }
 
@@ -47,6 +56,8 @@ public sealed class PortalFactory : WebApplicationFactory<Program>
         builder.UseSetting("ADMIN_EMAIL", AdminEmail);
         builder.UseSetting("ADMIN_PASSWORD", AdminPassword);
         builder.UseSetting("RateLimit:Login:PermitLimit", _limiteLogin.ToString());
+        builder.UseSetting("RateLimit:Publico:PermitLimit", _limitePublico.ToString());
+        builder.UseSetting("Almacenamiento:RutaRaiz", RutaArchivos);
     }
 
     protected override void Dispose(bool disposing)
@@ -55,6 +66,11 @@ public sealed class PortalFactory : WebApplicationFactory<Program>
         if (disposing && _eliminarBd)
         {
             BaseDatosPrueba.Eliminar(NombreBd);
+        }
+
+        if (disposing && _eliminarArchivos && Directory.Exists(RutaArchivos))
+        {
+            Directory.Delete(RutaArchivos, recursive: true);
         }
     }
 }

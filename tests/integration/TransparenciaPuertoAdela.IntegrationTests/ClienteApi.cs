@@ -49,6 +49,61 @@ public sealed class ClienteApi : IDisposable
         return r;
     }
 
+    public Task<HttpResponseMessage> PutAsync(string url, object? cuerpo = null, bool conCsrf = true) =>
+        EnviarJsonAsync(HttpMethod.Put, url, cuerpo, conCsrf);
+
+    private async Task<HttpResponseMessage> EnviarJsonAsync(HttpMethod metodo, string url, object? cuerpo, bool conCsrf)
+    {
+        if (conCsrf && _tokenCsrf is null)
+        {
+            (await GetAsync("/api/auth/csrf")).EnsureSuccessStatusCode();
+        }
+
+        using var req = new HttpRequestMessage(metodo, url);
+        if (cuerpo is not null)
+        {
+            req.Content = JsonContent.Create(cuerpo);
+        }
+
+        if (conCsrf)
+        {
+            req.Headers.Add("X-XSRF-TOKEN", _tokenCsrf);
+        }
+
+        var r = await _http.SendAsync(req);
+        CapturarToken(r);
+        return r;
+    }
+
+    /// <summary>Carga multipart con el campo "archivo" y campos de texto opcionales.</summary>
+    public async Task<HttpResponseMessage> SubirAsync(byte[] contenido, string nombre, bool conCsrf = true,
+        IDictionary<string, string>? campos = null)
+    {
+        if (conCsrf && _tokenCsrf is null)
+        {
+            (await GetAsync("/api/auth/csrf")).EnsureSuccessStatusCode();
+        }
+
+        using var form = new MultipartFormDataContent();
+        var parte = new ByteArrayContent(contenido);
+        parte.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+        form.Add(parte, "archivo", nombre);
+        foreach (var (k, v) in campos ?? new Dictionary<string, string>())
+        {
+            form.Add(new StringContent(v), k);
+        }
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/admin/archivos") { Content = form };
+        if (conCsrf)
+        {
+            req.Headers.Add("X-XSRF-TOKEN", _tokenCsrf);
+        }
+
+        var r = await _http.SendAsync(req);
+        CapturarToken(r);
+        return r;
+    }
+
     public Task<HttpResponseMessage> LoginAsync(string email, string password, string? codigoMfa = null) =>
         PostAsync("/api/auth/login", new { email, password, codigoMfa });
 
