@@ -175,6 +175,88 @@ namespace TransparenciaPuertoAdela.Persistence.Migrations
                     b.ToTable("usuarios_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Archivos.Archivo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Codificacion")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codificacion");
+
+                    b.Property<DateTimeOffset>("CreadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en_utc");
+
+                    b.Property<Guid>("CreadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creado_por");
+
+                    b.Property<string>("MimeType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("mime_type");
+
+                    b.Property<string>("NombreOriginal")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("nombre_original");
+
+                    b.Property<string>("ScanStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("scan_status");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasColumnType("char(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("storage_key");
+
+                    b.Property<long>("TamanoBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tamano_bytes");
+
+                    b.Property<string>("TipoValidado")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("tipo_validado");
+
+                    b.HasKey("Id")
+                        .HasName("pk_archivos");
+
+                    b.HasIndex("CreadoPor")
+                        .HasDatabaseName("ix_archivos_creado_por");
+
+                    b.HasIndex("Sha256")
+                        .HasDatabaseName("ix_archivos_sha256");
+
+                    b.HasIndex("StorageKey")
+                        .HasDatabaseName("ix_archivos_storage_key");
+
+                    b.ToTable("archivos", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_archivos_codificacion", "codificacion IS NULL OR codificacion IN ('utf-8','utf-8-bom','windows-1252')");
+
+                            t.HasCheckConstraint("ck_archivos_scan_status", "scan_status IN ('no_escaneado','limpio','infectado')");
+
+                            t.HasCheckConstraint("ck_archivos_tamano", "tamano_bytes >= 0");
+
+                            t.HasCheckConstraint("ck_archivos_tipo_validado", "tipo_validado IN ('pdf','csv','xls','xlsx','png','jpeg')");
+                        });
+                });
+
             modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Auditoria.AuditoriaEvento", b =>
                 {
                     b.Property<long>("Id")
@@ -247,6 +329,413 @@ namespace TransparenciaPuertoAdela.Persistence.Migrations
                         .HasDatabaseName("ix_auditoria_eventos_ocurrido_en_utc");
 
                     b.ToTable("auditoria_eventos", (string)null);
+                });
+
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Modulos.Modulo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activo");
+
+                    b.Property<DateTimeOffset?>("BajaEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("baja_en_utc");
+
+                    b.Property<string>("BajaMotivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("baja_motivo");
+
+                    b.Property<Guid?>("BajaPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("baja_por");
+
+                    b.Property<DateTimeOffset>("CreadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en_utc");
+
+                    b.Property<Guid>("CreadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creado_por");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("descripcion");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nombre");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer")
+                        .HasColumnName("orden");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("slug");
+
+                    b.Property<int>("TokenConcurrencia")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("token_concurrencia");
+
+                    b.Property<bool>("Visible")
+                        .HasColumnType("boolean")
+                        .HasColumnName("visible");
+
+                    b.HasKey("Id")
+                        .HasName("pk_modulos");
+
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_modulos_parent_id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_modulos_slug");
+
+                    b.HasIndex("Activo", "Visible")
+                        .HasDatabaseName("ix_modulos_activo_visible");
+
+                    b.ToTable("modulos", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_modulos_no_es_su_propio_padre", "parent_id IS NULL OR parent_id <> id");
+                        });
+                });
+
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.Publicacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("activo");
+
+                    b.Property<DateTimeOffset>("ActualizadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_en_utc");
+
+                    b.Property<int?>("AnioPeriodo")
+                        .HasColumnType("integer")
+                        .HasColumnName("anio_periodo");
+
+                    b.Property<Guid?>("AprobadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("aprobado_por");
+
+                    b.Property<DateTimeOffset?>("ArchivadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("archivado_en_utc");
+
+                    b.Property<string>("ArchivadoMotivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("archivado_motivo");
+
+                    b.Property<Guid?>("ArchivadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("archivado_por");
+
+                    b.Property<DateTimeOffset>("CreadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en_utc");
+
+                    b.Property<Guid>("CreadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creado_por");
+
+                    b.Property<string>("Dependencia")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("dependencia");
+
+                    b.Property<Guid?>("EditadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("editado_por");
+
+                    b.Property<Guid?>("EnviadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("enviado_por");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateOnly?>("FechaDocumento")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_documento");
+
+                    b.Property<int?>("NumeroPeriodo")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_periodo");
+
+                    b.Property<string>("Procedencia")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("procedencia");
+
+                    b.Property<DateTimeOffset?>("PublicadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("publicado_en_utc");
+
+                    b.Property<Guid?>("PublicadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("publicado_por");
+
+                    b.Property<string>("Referencia")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("referencia");
+
+                    b.Property<string>("Resumen")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("resumen");
+
+                    b.Property<string>("SlugId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("slug_id");
+
+                    b.Property<string>("TipoDocumento")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("tipo_documento");
+
+                    b.Property<string>("TipoPeriodo")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo_periodo");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("titulo");
+
+                    b.Property<int>("TokenConcurrencia")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("token_concurrencia");
+
+                    b.Property<int>("VersionActual")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_actual");
+
+                    b.Property<int?>("VersionPublicada")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_publicada");
+
+                    b.HasKey("Id")
+                        .HasName("pk_publicaciones");
+
+                    b.HasIndex("AnioPeriodo")
+                        .HasDatabaseName("ix_publicaciones_anio_periodo");
+
+                    b.HasIndex("CreadoPor")
+                        .HasDatabaseName("ix_publicaciones_creado_por");
+
+                    b.HasIndex("Estado")
+                        .HasDatabaseName("ix_publicaciones_estado");
+
+                    b.HasIndex("SlugId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_publicaciones_slug_id");
+
+                    b.HasIndex("Activo", "VersionPublicada")
+                        .HasDatabaseName("ix_publicaciones_activo_version_publicada");
+
+                    b.ToTable("publicaciones", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_publicaciones_estado", "estado IN ('draft','in_review','approved','rejected','published','archived')");
+
+                            t.HasCheckConstraint("ck_publicaciones_numero_periodo", "numero_periodo IS NULL OR tipo_periodo IS NULL OR tipo_periodo IN ('anual','eventual') OR (tipo_periodo = 'mensual' AND numero_periodo BETWEEN 1 AND 12) OR (tipo_periodo = 'trimestral' AND numero_periodo BETWEEN 1 AND 4) OR (tipo_periodo = 'cuatrimestral' AND numero_periodo BETWEEN 1 AND 3) OR (tipo_periodo = 'semestral' AND numero_periodo BETWEEN 1 AND 2)");
+
+                            t.HasCheckConstraint("ck_publicaciones_published_tiene_version", "estado <> 'published' OR version_publicada = version_actual");
+
+                            t.HasCheckConstraint("ck_publicaciones_tipo_periodo", "tipo_periodo IS NULL OR tipo_periodo IN ('mensual','trimestral','cuatrimestral','semestral','anual','eventual')");
+
+                            t.HasCheckConstraint("ck_publicaciones_versiones", "version_actual >= 1 AND (version_publicada IS NULL OR (version_publicada >= 1 AND version_publicada <= version_actual))");
+                        });
+                });
+
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.PublicacionArchivo", b =>
+                {
+                    b.Property<Guid>("PublicacionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("publicacion_id");
+
+                    b.Property<Guid>("ArchivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("archivo_id");
+
+                    b.Property<string>("Etiqueta")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("etiqueta");
+
+                    b.Property<string>("NombreEnPublicacion")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("nombre_en_publicacion");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer")
+                        .HasColumnName("orden");
+
+                    b.HasKey("PublicacionId", "ArchivoId")
+                        .HasName("pk_publicaciones_archivos");
+
+                    b.HasIndex("ArchivoId")
+                        .HasDatabaseName("ix_publicaciones_archivos_archivo_id");
+
+                    b.ToTable("publicaciones_archivos", (string)null);
+                });
+
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.PublicacionModulo", b =>
+                {
+                    b.Property<Guid>("PublicacionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("publicacion_id");
+
+                    b.Property<Guid>("ModuloId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modulo_id");
+
+                    b.HasKey("PublicacionId", "ModuloId")
+                        .HasName("pk_publicaciones_modulos");
+
+                    b.HasIndex("ModuloId")
+                        .HasDatabaseName("ix_publicaciones_modulos_modulo_id");
+
+                    b.ToTable("publicaciones_modulos", (string)null);
+                });
+
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.PublicacionRevision", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ActorEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("actor_email");
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<int?>("AnioPeriodo")
+                        .HasColumnType("integer")
+                        .HasColumnName("anio_periodo");
+
+                    b.Property<string>("Dependencia")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("dependencia");
+
+                    b.Property<string>("EstadoAnterior")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado_anterior");
+
+                    b.Property<string>("EstadoNuevo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado_nuevo");
+
+                    b.Property<string>("Evento")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("evento");
+
+                    b.Property<DateTimeOffset>("InstanteUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("instante_utc");
+
+                    b.PrimitiveCollection<string[]>("ModulosSlugs")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("modulos_slugs");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("motivo");
+
+                    b.Property<int?>("NumeroPeriodo")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_periodo");
+
+                    b.Property<Guid>("PublicacionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("publicacion_id");
+
+                    b.Property<string>("Snapshot")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("snapshot");
+
+                    b.Property<string>("TextoBusqueda")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasColumnName("texto_busqueda");
+
+                    b.Property<string>("TipoDocumento")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("tipo_documento");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_publicaciones_revisiones");
+
+                    b.HasIndex("ModulosSlugs")
+                        .HasDatabaseName("ix_publicaciones_revisiones_modulos_slugs");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("ModulosSlugs"), "gin");
+
+                    b.HasIndex("PublicacionId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ux_publicaciones_revisiones_publicada")
+                        .HasFilter("evento = 'publicada'");
+
+                    b.HasIndex("PublicacionId", "Evento", "Version")
+                        .HasDatabaseName("ix_publicaciones_revisiones_publicacion_id_evento_version");
+
+                    b.ToTable("publicaciones_revisiones", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_publicaciones_revisiones_estado_nuevo", "estado_nuevo IN ('draft','in_review','approved','rejected','published','archived')");
+
+                            t.HasCheckConstraint("ck_publicaciones_revisiones_evento", "evento IN ('creada','editada','nueva_version','enviada','aprobada','rechazada','publicada','reemplazada','archivada')");
+                        });
                 });
 
             modelBuilder.Entity("TransparenciaPuertoAdela.Persistence.Identidad.ApplicationRole", b =>
@@ -440,6 +929,70 @@ namespace TransparenciaPuertoAdela.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_usuarios_tokens_usuarios_user_id");
+                });
+
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Modulos.Modulo", b =>
+                {
+                    b.HasOne("TransparenciaPuertoAdela.Domain.Modulos.Modulo", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_modulos_modulos_parent_id");
+                });
+
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.PublicacionArchivo", b =>
+                {
+                    b.HasOne("TransparenciaPuertoAdela.Domain.Archivos.Archivo", "Archivo")
+                        .WithMany()
+                        .HasForeignKey("ArchivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_publicaciones_archivos_archivos_archivo_id");
+
+                    b.HasOne("TransparenciaPuertoAdela.Domain.Publicaciones.Publicacion", null)
+                        .WithMany("Archivos")
+                        .HasForeignKey("PublicacionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_publicaciones_archivos_publicaciones_publicacion_id");
+
+                    b.Navigation("Archivo");
+                });
+
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.PublicacionModulo", b =>
+                {
+                    b.HasOne("TransparenciaPuertoAdela.Domain.Modulos.Modulo", "Modulo")
+                        .WithMany()
+                        .HasForeignKey("ModuloId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_publicaciones_modulos_modulos_modulo_id");
+
+                    b.HasOne("TransparenciaPuertoAdela.Domain.Publicaciones.Publicacion", null)
+                        .WithMany("Modulos")
+                        .HasForeignKey("PublicacionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_publicaciones_modulos_publicaciones_publicacion_id");
+
+                    b.Navigation("Modulo");
+                });
+
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.PublicacionRevision", b =>
+                {
+                    b.HasOne("TransparenciaPuertoAdela.Domain.Publicaciones.Publicacion", null)
+                        .WithMany()
+                        .HasForeignKey("PublicacionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_publicaciones_revisiones_publicaciones_publicacion_id");
+                });
+
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.Publicacion", b =>
+                {
+                    b.Navigation("Archivos");
+
+                    b.Navigation("Modulos");
                 });
 #pragma warning restore 612, 618
         }
