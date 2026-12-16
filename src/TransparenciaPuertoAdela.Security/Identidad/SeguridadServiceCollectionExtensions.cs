@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Paramore.Brighter.Extensions.DependencyInjection;
 using TransparenciaPuertoAdela.Contracts.Seguridad;
 using TransparenciaPuertoAdela.Persistence;
@@ -46,7 +48,16 @@ public static class SeguridadServiceCollectionExtensions
             .AddClaimsPrincipalFactory<PortalClaimsPrincipalFactory>()
             .AddDefaultTokenProviders();
 
+        services.TryAddSingleton(TimeProvider.System);
         services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
+        services.AddOptions<SecurityStampValidatorOptions>()
+            .Configure<TimeProvider>((opciones, reloj) => opciones.TimeProvider = reloj);
+        services.AddOptions<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme)
+            .Configure<TimeProvider>((opciones, reloj) => opciones.TimeProvider = reloj)
+            .Configure<IHostEnvironment>((opciones, entorno) =>
+                opciones.Cookie.SecurePolicy = entorno.IsDevelopment()
+                    ? CookieSecurePolicy.SameAsRequest
+                    : CookieSecurePolicy.Always);
         services.ConfigureApplicationCookie(o =>
         {
             o.Cookie.Name = NombreCookieSesion;

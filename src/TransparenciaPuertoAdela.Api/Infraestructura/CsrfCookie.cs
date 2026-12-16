@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace TransparenciaPuertoAdela.Api.Infraestructura;
 
@@ -20,11 +22,12 @@ public static class CsrfCookie
             : new ClaimsPrincipal(new ClaimsIdentity());
         try
         {
+            var entorno = ctx.RequestServices.GetService<IHostEnvironment>();
             var tokens = antiforgery.GetAndStoreTokens(ctx);
             ctx.Response.Cookies.Append(NombreCookie, tokens.RequestToken!, new CookieOptions
             {
                 HttpOnly = false,
-                Secure = true,
+                Secure = entorno is null || !entorno.IsDevelopment() || ctx.Request.IsHttps,
                 SameSite = SameSiteMode.Strict,
                 Path = "/",
             });

@@ -25,7 +25,9 @@ builder.Services.AddAntiforgery(o =>
     o.HeaderName = CsrfCookie.NombreHeader;
     o.Cookie.Name = "portal.af";
     o.Cookie.HttpOnly = true;
-    o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    o.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
     o.Cookie.SameSite = SameSiteMode.Strict;
 });
 
@@ -65,7 +67,7 @@ if (builder.Configuration.GetValue("ForwardedHeaders:Habilitar", false))
     builder.Services.Configure<ForwardedHeadersOptions>(o =>
     {
         // Solo se confia en proxies de redes privadas (contenedor web / red de compose).
-        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
         o.KnownIPNetworks.Clear();
         o.KnownProxies.Clear();
         o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("10.0.0.0/8"));
