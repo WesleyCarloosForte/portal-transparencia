@@ -32,6 +32,8 @@ public static class SembradorContenidos
         new("autoridad-junta-municipal", GruposContenido.Autoridad, null, "Junta Municipal",
             "Órgano deliberativo y legislativo de la municipalidad.", null, true, 2),
 
+        // Fuente de los textos de "ciudad": noticia municipal del 14/06/2025 "El Distrito de Puerto Adela cumple su 7mo.
+        // Aniversario de Emancipación!" (https://puertoadela.gov.py/2025/06/14/el-distrito-de-puerto-adela-cumple-su-7mo-aniversario-de-emancipacion/).
         new("ciudad-puerto-adela", GruposContenido.Ciudad, null, "Puerto Adela",
             "Puerto Adela, departamento de Canindeyú, Paraguay.", null, false, 1),
         new("ciudad-aniversario", GruposContenido.Ciudad, null, "7.º aniversario del distrito",

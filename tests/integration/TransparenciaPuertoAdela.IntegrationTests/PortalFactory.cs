@@ -16,14 +16,16 @@ public sealed class PortalFactory : WebApplicationFactory<Program>
     private readonly bool _eliminarArchivos;
     private readonly long? _tamanoMaximoArchivo;
     private readonly IReadOnlyDictionary<string, string>? _ajustes;
+    private readonly string _entorno;
 
-    public PortalFactory() : this(null, 100_000, 100_000, null, null, null)
+    public PortalFactory() : this(null, 100_000, 100_000, null, null, null, "Testing")
     {
     }
 
     private PortalFactory(string? nombreBdExistente, int limiteLogin, int limitePublico, string? rutaArchivos,
-        long? tamanoMaximoArchivo, IReadOnlyDictionary<string, string>? ajustes)
+        long? tamanoMaximoArchivo, IReadOnlyDictionary<string, string>? ajustes, string entorno)
     {
+        _entorno = entorno;
         _ajustes = ajustes;
         _limiteLogin = limiteLogin;
         _limitePublico = limitePublico;
@@ -45,8 +47,8 @@ public sealed class PortalFactory : WebApplicationFactory<Program>
 
     public static PortalFactory Con(string? nombreBdExistente = null, int limiteLogin = 100_000,
         int limitePublico = 100_000, string? rutaArchivos = null, long? tamanoMaximoArchivo = null,
-        IReadOnlyDictionary<string, string>? ajustes = null) =>
-        new(nombreBdExistente, limiteLogin, limitePublico, rutaArchivos, tamanoMaximoArchivo, ajustes);
+        IReadOnlyDictionary<string, string>? ajustes = null, string entorno = "Testing") =>
+        new(nombreBdExistente, limiteLogin, limitePublico, rutaArchivos, tamanoMaximoArchivo, ajustes, entorno);
 
     /// <summary>Carpeta privada de archivos de esta instancia (se borra al terminar salvo que se haya compartido).</summary>
     public string RutaArchivos { get; }
@@ -57,7 +59,7 @@ public sealed class PortalFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(_entorno);
         builder.UseSetting("ConnectionStrings:Portal", CadenaConexion);
         builder.UseSetting("ADMIN_EMAIL", AdminEmail);
         builder.UseSetting("ADMIN_PASSWORD", AdminPassword);

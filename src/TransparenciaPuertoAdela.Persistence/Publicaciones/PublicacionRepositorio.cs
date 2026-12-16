@@ -160,7 +160,7 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
             return true;
         }
 
-        var snapshot = await SnapshotPublicadoAsync(publicacionId, soloActiva: false, ct);
+        var snapshot = await SnapshotPublicadoAsync(publicacionId, soloActiva: false, soloVisible: false, ct);
         return snapshot?.Archivos.Any(a => a.ArchivoId == archivoId) == true;
     }
 
@@ -170,11 +170,25 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
          where pa.ArchivoId == archivoId && p.CreadoPor == usuarioId
          select pa.ArchivoId).AnyAsync(ct);
 
+    /// <summary>
+    /// Publica solo si la revision publicada no tiene modulos (como hoy) o pertenece al menos a un modulo activo y visible.
+    /// Todo en SQL (EXISTS contra modulos), sin consulta por fila.
+    /// </summary>
     private IQueryable<FilaPublica> PublicasBase() =>
         from p in db.Publicaciones.AsNoTracking()
         join r in db.PublicacionesRevisiones.AsNoTracking() on p.Id equals r.PublicacionId
         where p.Activo && p.VersionPublicada != null && r.Evento == EventoPublicada && r.Version == p.VersionPublicada
+              && (r.ModulosSlugs.Length == 0
+                  || db.Modulos.Any(m => m.Activo && m.Visible && r.ModulosSlugs.Contains(m.Slug)))
         select new FilaPublica { p = p, r = r };
+
+    /// <summary>Slugs de modulos activos y visibles (una sola consulta, tabla pequena).</summary>
+    private async Task<HashSet<string>> SlugsVisiblesAsync(CancellationToken ct) =>
+        (await db.Modulos.AsNoTracking().Where(m => m.Activo && m.Visible).Select(m => m.Slug).ToListAsync(ct))
+        .ToHashSet(StringComparer.Ordinal);
+
+    private static bool EsVisible(IReadOnlyCollection<string> slugsFicha, HashSet<string> visibles) =>
+        slugsFicha.Count == 0 || slugsFicha.Any(visibles.Contains);
 
     private sealed class FilaPublica
     {
@@ -183,7 +197,7 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
     }
 
     /// <summary>Aplica los filtros del listado publico; cada <c>omitir*</c> deja fuera el filtro propio de esa faceta.</summary>
-    private static IQueryable<FilaPublica> AplicarFiltros(
+    private IQueryable<FilaPublica> AplicarFiltros(
         IQueryable<FilaPublica> q, FiltroPublicacionesPublicas f, bool omitirModulo = false, bool omitirAnio = false,
         bool omitirMes = false, bool omitirTipo = false)
     {
@@ -196,7 +210,8 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
         if (!omitirModulo && !string.IsNullOrWhiteSpace(f.ModuloSlug))
         {
             var slug = f.ModuloSlug.Trim();
-            q = q.Where(x => x.r.ModulosSlugs.Contains(slug));
+            q = q.Where(x => x.r.ModulosSlugs.Contains(slug))
+                .Where(x => db.Modulos.Any(m => m.Slug == slug && m.Activo && m.Visible));
         }
 
         if (!omitirTipo && !string.IsNullOrWhiteSpace(f.TipoDocumento))
@@ -271,13 +286,14 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
             .Select(x => new { x.p.Id, x.p.SlugId, x.p.PublicadoEnUtc, x.r.Snapshot })
             .ToListAsync(ct);
 
+        var visibles = await SlugsVisiblesAsync(ct);
         var items = filas.Select(x =>
         {
             var s = SnapshotPublicacion.Desde(x.Snapshot!);
             return new PublicacionPublicaResumenDto(
                 x.Id, x.SlugId, s.Titulo, s.Resumen, s.TipoDocumento, s.Dependencia, s.FechaDocumento,
                 s.TipoPeriodo, s.AnioPeriodo, s.NumeroPeriodo, s.Version, x.PublicadoEnUtc!.Value,
-                s.Modulos.Select(m => new ModuloReferenciaDto(m.Id, m.Slug, m.Nombre)).ToList(),
+                s.Modulos.Where(m => visibles.Contains(m.Slug)).Select(m => new ModuloReferenciaDto(m.Id, m.Slug, m.Nombre)).ToList(),
                 s.Archivos.OrderBy(a => a.Orden)
                     .Select(a => new ArchivoPublicoDto(a.ArchivoId, a.Orden, a.Etiqueta, a.NombreEnPublicacion,
                         a.TipoValidado, a.TamanoBytes, a.Sha256)).ToList());
@@ -340,6 +356,12 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
         }
 
         var s = SnapshotPublicacion.Desde(revision.Snapshot);
+        var visibles = await SlugsVisiblesAsync(ct);
+        if (!EsVisible(revision.ModulosSlugs, visibles))
+        {
+            return null; // solo pertenece a modulos ocultos o archivados
+        }
+
         var historial = await db.PublicacionesRevisiones.AsNoTracking()
             .Where(r => r.PublicacionId == p.Id && r.Evento == EventoPublicada)
             .OrderBy(r => r.Version)
@@ -351,7 +373,7 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
             p.Id, p.SlugId, retirada ? "retirada" : "publicada", s.Titulo, s.Resumen, s.Referencia, s.Procedencia,
             s.TipoDocumento, s.Dependencia, s.FechaDocumento, s.TipoPeriodo, s.AnioPeriodo, s.NumeroPeriodo,
             s.Version, revision.InstanteUtc,
-            s.Modulos.Select(m => new ModuloReferenciaDto(m.Id, m.Slug, m.Nombre)).ToList(),
+            s.Modulos.Where(m => visibles.Contains(m.Slug)).Select(m => new ModuloReferenciaDto(m.Id, m.Slug, m.Nombre)).ToList(),
             retirada
                 ? []
                 : s.Archivos.OrderBy(a => a.Orden)
@@ -363,7 +385,7 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
     public async Task<ArchivoPublicoDescarga?> ObtenerArchivoPublicoAsync(
         Guid publicacionId, Guid archivoId, CancellationToken ct = default)
     {
-        var s = await SnapshotPublicadoAsync(publicacionId, soloActiva: true, ct);
+        var s = await SnapshotPublicadoAsync(publicacionId, soloActiva: true, soloVisible: true, ct);
         var adjunto = s?.Archivos.FirstOrDefault(a => a.ArchivoId == archivoId);
         if (adjunto is null)
         {
@@ -377,13 +399,16 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
                 archivo.TipoValidado, archivo.Codificacion, archivo.TamanoBytes);
     }
 
-    private async Task<SnapshotPublicacion?> SnapshotPublicadoAsync(Guid publicacionId, bool soloActiva, CancellationToken ct)
+    private async Task<SnapshotPublicacion?> SnapshotPublicadoAsync(
+        Guid publicacionId, bool soloActiva, bool soloVisible, CancellationToken ct)
     {
-        var json = await (from p in db.Publicaciones.AsNoTracking()
+        var fila = await (from p in db.Publicaciones.AsNoTracking()
                           join r in db.PublicacionesRevisiones.AsNoTracking() on p.Id equals r.PublicacionId
                           where p.Id == publicacionId && p.VersionPublicada != null && (!soloActiva || p.Activo)
                                 && r.Evento == EventoPublicada && r.Version == p.VersionPublicada
+                                && (!soloVisible || r.ModulosSlugs.Length == 0
+                                    || db.Modulos.Any(m => m.Activo && m.Visible && r.ModulosSlugs.Contains(m.Slug)))
                           select r.Snapshot).FirstOrDefaultAsync(ct);
-        return json is null ? null : SnapshotPublicacion.Desde(json);
+        return fila is null ? null : SnapshotPublicacion.Desde(fila);
     }
 }
