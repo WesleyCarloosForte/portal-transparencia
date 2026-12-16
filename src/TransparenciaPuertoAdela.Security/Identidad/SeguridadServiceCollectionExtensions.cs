@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Paramore.Brighter;
 using Paramore.Brighter.Extensions.DependencyInjection;
 using TransparenciaPuertoAdela.Contracts.Seguridad;
 using TransparenciaPuertoAdela.Persistence;
@@ -90,6 +91,19 @@ public static class SeguridadServiceCollectionExtensions
 
         services.AddBrighter(o => o.HandlerLifetime = ServiceLifetime.Scoped)
             .AutoFromAssemblies([typeof(IniciarSesionHandler).Assembly, typeof(TransparenciaPuertoAdela.Domain.Casos.CrearModuloHandler).Assembly]);
+
+        var descriptorBrighter = services.LastOrDefault(d => d.ServiceType == typeof(IAmACommandProcessor));
+        if (descriptorBrighter?.ImplementationFactory is { } fabricaBrighter)
+        {
+            services.Remove(descriptorBrighter);
+            services.AddSingleton<CicloVidaLoggerBrighter>();
+            services.AddSingleton(sp =>
+            {
+                _ = sp.GetRequiredService<CicloVidaLoggerBrighter>();
+                return (IAmACommandProcessor)fabricaBrighter(
+                    new ProveedorServiciosBrighter(sp, LoggerFactoryBrighterEstable.Instancia));
+            });
+        }
 
         services.AddScoped<ConsultaUsuarios>();
         return services;
