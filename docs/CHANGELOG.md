@@ -1,6 +1,113 @@
-# Changelog — `{{PROJECT_NAME}}`
+# Changelog — `TransparenciaPuertoAdela`
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
+
+## [0.2.0] — 2026-12-16 — Cierre de Fase 2 (Base técnica)
+### Agregado
+- Pruebas de integración adicionales (expiración deslizante de sesión 30 min con `TimeProvider` y filtro `desde`/`hasta` en auditoría): `60/60` en verde contra PostgreSQL 17 real.
+- Suite permanente de regresión `tests/regression/TransparenciaPuertoAdela.RegressionTests/` (`4/4` en verde).
+- Suite E2E Playwright `tests/e2e/` (`docker-compose.e2e.yml`, `run-e2e.sh`, `fase2-flujo-critico.spec.ts`): `2/2` corridas idempotentes en Chromium contra stack completo (`postgres` + `api` + `web`).
+### Corregido
+- `TimeProvider` cableado en `portal.sid` (`CookieAuthenticationOptions`) y `SecurityStampValidatorOptions` en `SeguridadServiceCollectionExtensions.cs`.
+- Soporte de `ForwardedHeaders.XForwardedProto` y `CookieSecurePolicy` por entorno (`Always` en `Production`, `SameAsRequest` en `Development`) en `Program.cs` y `CsrfCookie.cs`.
+- Clarificación documental de las 3 cookies (`portal.sid`, `portal.af`, `XSRF-TOKEN`) y nota TLS/Docker local en `docs/API_FASE2.md`.
+### Verificado
+- `.NET 10`: `UnitTests` `17/17`, `IntegrationTests` `60/60`, `RegressionTests` `4/4`, `Importer.Tests` `185/185`.
+- `web` (Angular 22): `ng build` `0` errores, Vitest `21/21` (`4/4` archivos).
+- `trivy fs --scanners license .`: `0` hallazgos prohibidos.
+- Dictamen `security-qa-reviewer` (`F2-SEC`): **APROBADO**.
+- Integrado en `develop` mediante merge `--no-ff` desde `feat/fase-2-base`.
+- Siguiente paso exacto: crear rama `feat/fase-3-nomina` desde `develop` e iniciar **Ola 2 — Fase 3: Vertical completo de una nómina** (`PLAN_MAESTRO.md` §4).
+
+## [Unreleased] — 2026-12-14 — Fase 2 base técnica (parcial)
+### Agregado
+- Solución `TransparenciaPuertoAdela.slnx` con Contracts, Domain, Persistence, Security, Api, UnitTests e IntegrationTests (Worker solo `.gitkeep`).
+- Backend (F2-BE): EF Core 10.0.16 + Npgsql 10.0.4; migración `20261214185415_Inicial` (Identity snake_case, `auditoria_eventos`, `claves_proteccion_datos`, trigger de inmutabilidad); `AplicarMigracionesAsync` con `pg_advisory_lock`.
+- Seguridad: Identity; permisos como claims (`modules.read/write`, `publications.read/write/approve`, `imports.read/write/approve`, `audit.view`, `users.manage`; mapa en `Security/Autorizacion/MapaPermisos.cs`, PROVISIONAL); cookie de sesión HttpOnly/Secure/SameSite=Strict 30 min; `XSRF-TOKEN`/`X-XSRF-TOKEN`; lockout 5 intentos/15 min; rate limit de login (429); contraseña mínima 12; MFA TOTP obligatorio para administradores; seed desde `ADMIN_EMAIL`/`ADMIN_PASSWORD`; claves de Data Protection en BD.
+- Comandos de Security (login, logout, configurar/activar MFA, crear usuario) con Brighter 10.8.2 (MIT); lecturas sin Brighter.
+- Contrato HTTP en `docs/API_FASE2.md`. Alta de usuario `POST /api/admin/usuarios`: `{email, nombre, password, roles[]}` (password inicial provisional).
+- Docker: `src/TransparenciaPuertoAdela.Api/Dockerfile` (aspnet:10.0-alpine, no root, healthcheck); `docker-compose.yml` con `api` 5080→8080 y `web` 4200→8080 publicados en 127.0.0.1; puertos opcionales `API_PORT`/`WEB_PORT`; `POSTGRES_PASSWORD` a `.env` (ignorado por git) + `.env.example`.
+- Frontend (F2-FE): Angular 22.3.3, Node 24 (node:24-alpine), TypeScript 6.0.3, zoneless, Vitest 5.1.2; es-PY, fechas America/Asuncion. Login, paso MFA, configuración MFA, `/admin` con guards por permiso, `/admin/usuarios`, `/admin/auditoria`, inicio "Portal en construcción", paleta neutral provisional sin logo.
+- Frontend: cookies + XSRF nativo, sin tokens en storage; `returnUrl` restringido a `/admin`. `web/Dockerfile` nginx-unprivileged 1.28 en 8080 con proxy `/api` → `api:8080`, CSP y cabeceras de seguridad.
+### Verificado
+- Tests (contenedor sdk:10.0, PostgreSQL real): unitarios 17/17; integración 57/57; `tools/importer` 185/185.
+- Frontend: 21 tests y build de producción OK en contenedor.
+- `docker compose up` real: api, web y postgres healthy; migración aplicada; superadmin sembrado; `/api/health` OK; web 200 con proxy `/api`.
+### Decisiones
+- Brighter 10.8.2 (MIT) usado como command processor en proceso para comandos de Security. Contradice `docs/PLAN_FASE_2.md` §3 (sin Brighter): PENDIENTE confirmación del dueño.
+- Cerrada en punto estable por pedido del dueño; luego PAUSA hasta su orden.
+- Seguridad (propuesta del jefe, modificable por el dueño): MFA TOTP obligatorio para superadministrador y administrador institucional; cookie HttpOnly/Secure/SameSite=Strict con sesión deslizante 30 min; CSRF con `XSRF-TOKEN`/`X-XSRF-TOKEN`; lockout 5 intentos/15 min; rate limit en login; contraseña mínima 12; seed del primer superadmin desde `ADMIN_EMAIL`/`ADMIN_PASSWORD`; `POSTGRES_PASSWORD` fuera de `docker-compose.yml`.
+### Pendiente
+- F2-QA (`qa-implementer`): PENDIENTE. E2E front+API en navegador nunca probado de punta a punta (login, MFA, alta de usuario, auditoría); tests de expiración de sesión de 30 min y de filtro desde/hasta de auditoría; regresión.
+- F2-RUN (`test-runner`): PENDIENTE. `trivy` licencias, incluidas transitivas de Brighter y NuGet de tests.
+- F2-SEC (`security-qa-reviewer`, opus): PENDIENTE. Revisión final de Orden 001 (importer + hook) y de fase 2; sin dictamen.
+- Decisiones del dueño pendientes: validar mapa rol→permisos; marca y paleta; `docs/DESIGN_SYSTEM.md`; matriz legal; User-Agent del importador; cuándo actualizar `develop`.
+- Discrepancia a resolver en F2-QA: nombre de la cookie de sesión (`portal.sid` en `SeguridadServiceCollectionExtensions.cs` vs `portal.af` en `Api/Program.cs` y `docs/API_FASE2.md`).
+- Siguiente paso exacto: esperar orden del dueño → F2-QA (E2E + huecos de test) → F2-RUN (trivy) → F2-SEC → merge a develop.
+### Riesgos
+- Tests de integración intermitentes en paralelo (posible estado estático de Brighter, no verificado; mitigado con `DisableTestParallelization`).
+- Sin recuperación de MFA (códigos de respaldo ni reinicio); sin protección de replay TOTP; clave del autenticador sin cifrar.
+- `ForwardedHeaders` confía en redes privadas: no publicar el puerto de la API en producción.
+- Mensajes de Identity en inglés; sin endpoints para desactivar/editar usuarios.
+- Migración inicial con SQL de trigger agregado a mano.
+- Contraste y accesibilidad no medidos con herramienta; CSP con `style-src 'unsafe-inline'` (necesario por Angular).
+
+## [Unreleased] — 2026-12-14 — Fase 2 (planificación, pausada)
+### Agregado
+- `docs/PLAN_FASE_2.md`: objetivo y puerta de fase 2, stack, decisiones de seguridad del jefe (modificables por el dueño), contrato HTTP, tabla de tareas F2-BE/FE/QA/RUN/DOC/SEC en estado PENDIENTE, pendientes del dueño y cómo retomar.
+### Decisiones
+- Sin integración continua (CI) por decisión del dueño (kickoff); prevalece sobre el plan §10. No se crea `.github/workflows`.
+- Rama `feat/fase-2-base` creada desde `feat/orden-001` (`develop` no tiene reglas ni candado).
+- Seguridad (propuesta del jefe, modificable por el dueño): MFA TOTP obligatorio para superadministrador y administrador institucional; cookie HttpOnly/Secure/SameSite=Strict con sesión deslizante 30 min; CSRF con `XSRF-TOKEN`/`X-XSRF-TOKEN`; lockout 5 intentos/15 min; rate limit en login; contraseña mínima 12; seed del primer superadmin desde `ADMIN_EMAIL`/`ADMIN_PASSWORD`; `POSTGRES_PASSWORD` fuera de `docker-compose.yml` (a `.env` ignorado + `.env.example`).
+### Pausado
+- Fase 2 pausada antes de lanzar subagentes Sonnet (F2-BE y F2-FE se detuvieron antes de crear archivos; git limpio). Sin código de fase 2.
+- Revisión `security-qa-reviewer` de `tools/importer`, del hook y de fase 2: pendiente para el final, SIN dictamen.
+### Pendiente
+- Siguiente paso exacto: esperar la orden del dueño y lanzar F2-BE y F2-FE en paralelo sobre `feat/fase-2-base`, según `docs/PLAN_FASE_2.md`.
+- Pendientes: marca y paleta; `docs/DESIGN_SYSTEM.md`; matriz legal sin validar; User-Agent con contacto; licencias NuGet de tests sin verificar; actualizar `develop`; versiones exactas de SDK/Node/Angular; confirmar CQRS/Brighter.
+
+## [Unreleased] — 2026-12-14 — Orden 001 (continuación)
+### Agregado
+- Regla permanente de delegación: `AGENTS.md` §1.1 y "Regla 0" al inicio de `CLAUDE.md` (lo simple a haiku; agente jefe opus no lee ni escribe código; prohibido `general-purpose`).
+- Auditoría de `.claude/agents`: los 8 subagentes tienen el modelo correcto.
+- Hook `PreToolUse` `.claude/hooks/block-main-edits.sh` (en `.claude/settings.json`): bloquea Edit/Write/NotebookEdit de la sesión principal dentro del repo (discrimina por `agent_id`). Límite conocido: no cubre escrituras vía Bash.
+- `.gitignore`: `*.zip` y `/archivo-local/` (copia local del portal viejo, solo lectura, nunca commitear).
+- `tools/importer`: comandos `zip-inventory` (hash, duplicados, cruce de URLs) y `recover-metadata` (solo HTML), commit `da81e10`.
+### Corregido
+- `tools/importer`: nombres con ".." dentro del nombre de archivo daban falso "faltante". Corregido con test de regresión.
+### Verificado
+- Hook: 5/5 casos manuales con el exit code esperado; bloqueo real verificado en la sesión principal.
+- Zip "Puerto Adela - archivo publico.zip" (copia pública de puertoadela.gov.py al 2026-12-14, aportada por el dueño): 384 archivos + 7 manifiestos; 384/384 SHA-256 coinciden; 0 discrepancias de tamaño; 375 contenidos únicos (8 grupos de duplicado, 17 filas); 62 filas sin título ni año (todas imágenes). Lectura en streaming, sin extraer.
+- Corrida acotada de `https://puertoadela.gov.py/ley-5189-2014/`: 47 documentos; 46 URLs coinciden con el zip; 1 solo en zip (banner png, no clasificado como documento); 27 solo en sitio (páginas/enlaces externos, ningún archivo).
+- Recuperación de metadatos de las 62: 22 páginas HTML consultadas (22×200, sin adjuntos); títulos recuperados 62 (61 heredados del encabezado de la entrada, 1 del texto del enlace); fecha de la entrada 61; período del documento 0.
+- Tests `tools/importer`: 175 → 185 pasados, 0 fallidos.
+### Decisiones
+- Las 62 filas se conservan y son publicables por haber estado públicas en el portal original. Año NULL, nunca inferido. Las 62 quedan marcadas `needs_review` (commit `0a4a07a`).
+- Orden 001 cerrada y pusheada a `origin` (commit `0264b82`).
+### Pendiente
+- User-Agent de la herramienta con contacto PENDIENTE. Nada publicado. Sin push. Dictamen QA pendiente.
+- Siguiente paso exacto: revisión `security-qa-reviewer` de los cambios de `tools/importer` y del hook; luego definir con el dueño la importación a staging de los 384 archivos con su manifiesto.
+
+## [0.2.0] — 2026-12-14 — Orden 001 (parcial)
+### Agregado
+- Docs iniciales: `ESTADO_INICIAL`, `BACKLOG`, `MATRIZ_CUMPLIMIENTO`, `PLAN_DE_IMPORTACION`, `RESULTADOS_QA`.
+- Herramienta de inventario `tools/importer` con allowlist, protección SSRF (IPv4/IPv6, incluido DNS rebinding), lectura de `robots.txt`, límites, dedupe y manifiesto JSONL/CSV neutralizado.
+- 175 tests (`tools/importer/tests/TransparenciaPuertoAdela.Importer.Tests`), todos en verde.
+
+## [0.1.0] — 2026-12-14 — Kickoff
+### Agregado
+- Kit de Claude incorporado: skills (`.claude/skills/`), subagentes por rol, plan del portal y Orden 001 (`docs/ORDEN_001_CLAUDE.md`).
+- Plantilla inicializada como `TransparenciaPuertoAdela`.
+- Reparto de subagentes por modelo (`AGENTS.md` §1.1).
+### Decisiones
+- Repo destino: repo nuevo privado "Portal de transparencia" (nombre exacto en GitHub pendiente de confirmar).
+- CQRS/mensajería: Paramore.Brighter (MIT).
+- Versiones: .NET 10, Angular 22, PostgreSQL 17.
+- Puertos locales: PostgreSQL 5432, API 5080, Angular 4200.
+- Sin integración continua por ahora.
+- Documento de estado único: `docs/STATE.md` (no se crea `docs/ESTADO_DEL_PROYECTO.md`).
+- Todo dockerizado con Docker Compose (PostgreSQL, API, Worker y Angular); implementación en Ola 0.
+- Primer trabajo: Orden 001 (`docs/ORDEN_001_CLAUDE.md`) antes de la Ola 0.
 
 ## [0.0.0] — Inicialización desde template
 ### Agregado

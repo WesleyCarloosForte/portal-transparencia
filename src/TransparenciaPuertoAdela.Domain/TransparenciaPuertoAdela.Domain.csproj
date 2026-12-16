@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>TransparenciaPuertoAdela.Domain</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Paramore.Brighter" Version="10.8.2" />
+    <ProjectReference Include="..\TransparenciaPuertoAdela.Contracts\TransparenciaPuertoAdela.Contracts.csproj" />
+  </ItemGroup>
+</Project>

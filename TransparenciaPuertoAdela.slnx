@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="src/TransparenciaPuertoAdela.Api/TransparenciaPuertoAdela.Api.csproj" />
+  <Project Path="src/TransparenciaPuertoAdela.Contracts/TransparenciaPuertoAdela.Contracts.csproj" />
+  <Project Path="src/TransparenciaPuertoAdela.Domain/TransparenciaPuertoAdela.Domain.csproj" />
+  <Project Path="src/TransparenciaPuertoAdela.Persistence/TransparenciaPuertoAdela.Persistence.csproj" />
+  <Project Path="src/TransparenciaPuertoAdela.Security/TransparenciaPuertoAdela.Security.csproj" />
+  <Project Path="tests/integration/TransparenciaPuertoAdela.IntegrationTests/TransparenciaPuertoAdela.IntegrationTests.csproj" />
+  <Project Path="tests/regression/TransparenciaPuertoAdela.RegressionTests/TransparenciaPuertoAdela.RegressionTests.csproj" />
+  <Project Path="tests/unit/TransparenciaPuertoAdela.UnitTests/TransparenciaPuertoAdela.UnitTests.csproj" />
+</Solution>

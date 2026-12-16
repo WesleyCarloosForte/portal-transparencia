@@ -1,24 +1,66 @@
+# Variables obligatorias en .env (copiar de .env.example). Nada de credenciales en git.
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: {{PROJECT_SLUG}}-postgres
+    container_name: transparencia-puerto-adela-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres_dev_password
-      POSTGRES_DB: {{PROJECT_SLUG}}_dev
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD en .env (ver .env.example)}
+      POSTGRES_DB: transparencia-puerto-adela_dev
       TZ: UTC
       PGTZ: UTC
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
-      - {{PROJECT_SLUG}}_pgdata:/var/lib/postgresql/data
+      - transparencia-puerto-adela_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d {{PROJECT_SLUG}}_dev"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d transparencia-puerto-adela_dev"]
       interval: 5s
       timeout: 5s
       retries: 10
       start_period: 5s
 
+  api:
+    build:
+      context: .
+      dockerfile: src/TransparenciaPuertoAdela.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ConnectionStrings__Portal: "Host=postgres;Port=5432;Database=transparencia-puerto-adela_dev;Username=postgres;Password=${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD en .env}"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ForwardedHeaders__Habilitar: "true"
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${API_PORT:-5080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-4200}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
 volumes:
-  {{PROJECT_SLUG}}_pgdata:
+  transparencia-puerto-adela_pgdata:
