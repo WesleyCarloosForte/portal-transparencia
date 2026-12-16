@@ -9,7 +9,7 @@ public sealed class ClienteApi : IDisposable
     private readonly HttpClient _http;
     private string? _tokenCsrf;
 
-    public ClienteApi(PortalFactory fabrica)
+    public ClienteApi(WebApplicationFactory<Program> fabrica)
     {
         _http = fabrica.CreateClient(new WebApplicationFactoryClientOptions
         {

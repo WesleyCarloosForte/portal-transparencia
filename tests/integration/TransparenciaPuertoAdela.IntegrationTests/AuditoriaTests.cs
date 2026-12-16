@@ -88,4 +88,42 @@ public class AuditoriaTests(PortalFactory fabrica) : IClassFixture<PortalFactory
         var j = await (await auditor.GetAsync("/api/auditoria?accion=seed.superadmin_creado")).LeerAsync();
         Assert.Equal(1, j.GetProperty("total").GetInt32());
     }
+
+    [Fact]
+    public async Task Filtro_desde_hasta_incluye_rango_excluye_fuera_y_ventana_futura_vacia()
+    {
+        var (email, _) = await SembradoPrueba.CrearUsuarioAsync(fabrica, Roles.EditorPublicador);
+        using var c1 = new ClienteApi(fabrica);
+        await c1.LoginAsync(email, "clave-erronea-antes-1");
+
+        await Task.Delay(80);
+        var desde = DateTimeOffset.UtcNow;
+        await Task.Delay(20);
+
+        using var c2 = new ClienteApi(fabrica);
+        await c2.LoginAsync(email, PortalFactory.PasswordUsuarios);
+
+        await Task.Delay(20);
+        var hasta = DateTimeOffset.UtcNow;
+        await Task.Delay(80);
+
+        await c2.PostAsync("/api/auth/logout");
+
+        using var auditor = await AuditorAsync();
+        var urlRango = $"/api/auditoria?actor={Uri.EscapeDataString(email)}&desde={Uri.EscapeDataString(desde.ToString("O"))}&hasta={Uri.EscapeDataString(hasta.ToString("O"))}&tamano=50";
+        var j = await (await auditor.GetAsync(urlRango)).LeerAsync();
+        var acciones = j.GetProperty("items").EnumerateArray()
+            .Select(e => e.GetProperty("accion").GetString())
+            .ToList();
+
+        Assert.Contains("auth.login", acciones);
+        Assert.DoesNotContain("auth.login_fallido", acciones);
+        Assert.DoesNotContain("auth.logout", acciones);
+
+        var futuroDesde = DateTimeOffset.UtcNow.AddDays(1);
+        var futuroHasta = DateTimeOffset.UtcNow.AddDays(2);
+        var urlFuturo = $"/api/auditoria?desde={Uri.EscapeDataString(futuroDesde.ToString("O"))}&hasta={Uri.EscapeDataString(futuroHasta.ToString("O"))}";
+        var jFuturo = await (await auditor.GetAsync(urlFuturo)).LeerAsync();
+        Assert.Equal(0, jFuturo.GetProperty("total").GetInt32());
+    }
 }
