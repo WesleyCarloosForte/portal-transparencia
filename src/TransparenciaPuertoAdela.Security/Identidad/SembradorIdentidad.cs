@@ -4,7 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using TransparenciaPuertoAdela.Contracts.Seguridad;
 using TransparenciaPuertoAdela.Domain.Auditoria;
+using TransparenciaPuertoAdela.Persistence;
 using TransparenciaPuertoAdela.Persistence.Identidad;
+using TransparenciaPuertoAdela.Persistence.Migracion;
 
 namespace TransparenciaPuertoAdela.Security.Identidad;
 
@@ -12,6 +14,14 @@ namespace TransparenciaPuertoAdela.Security.Identidad;
 public static class SembradorIdentidad
 {
     public static async Task EjecutarAsync(IServiceProvider servicios, CancellationToken ct = default)
+    {
+        // El lock usa su propio contexto/conexion; la siembra usa los servicios del scope en otras conexiones.
+        using var scopeLock = servicios.CreateScope();
+        var dbLock = scopeLock.ServiceProvider.GetRequiredService<PortalDbContext>();
+        await dbLock.EjecutarBajoAdvisoryLockAsync(() => SembrarAsync(servicios, ct), ct);
+    }
+
+    private static async Task SembrarAsync(IServiceProvider servicios, CancellationToken ct)
     {
         using var scope = servicios.CreateScope();
         var sp = scope.ServiceProvider;
