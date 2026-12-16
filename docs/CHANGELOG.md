@@ -2,6 +2,24 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-16 — FRONT-CIERRE: transparencia y textos institucionales cerrados en pantalla; front pausado (feat/front-publico)
+### Agregado
+- E4 Transparencia (`8ea576d`): filtros, lista por año, visores desde el listado y ficha con migas.
+- E6 parte API (`5f6eab6`): textos institucionales editables, migración `ContenidosInstitucionales`, `excluirModuloSlug` para excluir noticias de los documentos. 29 pruebas de contenidos y 181 unitarias.
+### Corregido
+- Revisión en pantalla a 1280 y 360 px (`3464b63`, `fix(front): correcciones de la revisión en pantalla`): altura de fotos en noticias, columnas de la tabla desalineadas, título vacío en `/transparencia/:slug` (con regresión en `listado-publico-page.spec.ts`) y tipo de documento sin etiqueta en la ficha.
+### Verificado
+- Vitest 33 archivos, 210 pruebas en verde; build OK.
+- Pendiente de verificar: integración completa, regresión completa, Playwright, trivy, revisión de seguridad. Contraste del título sobre la foto sin medir.
+### Datos
+- Portal local actualizado: 136 publicaciones (110 documentos, 26 noticias). Respaldo: `archivo-local/respaldos/portal-dev-antes-front-publico-20261216-135647.dump`.
+- Solo lectura: 7 fichas publicadas con un mismo archivo repetido (mismo sha256) en la versión vigente, 8 copias sobrantes. No se borró nada (detalle en `docs/RESULTADOS_QA.md`, `FRONT-CIERRE`).
+### Pendiente
+- Páginas `/servicios`, `/autoridades`, `/ciudad` y `/contacto` y sus bloques en la portada; edición de textos en el panel; E8.
+- Detalles menores: 401 de `/api/auth/me` en consola en páginas públicas; slugs cortados en las tildes; año de 2 dígitos en "Publicada"; archivos repetidos.
+- Pendiente de Dalvi: escudo; dirección, correo, teléfono y horario.
+- Siguiente paso exacto: sonnet frontend hace las 4 páginas y la edición en el panel con `GET /api/publico/contenidos` y `/api/admin/contenidos`; después E8; integrar a `develop` solo con permiso de Dalvi.
+
 ## [Unreleased] — 2026-12-16 — FRONT-PAUSA: front público pausado y documentado (feat/front-publico, sin verificar)
 ### Agregado
 - Estado de avance del front público en `docs/PLAN_FRONT_PUBLICO.md` y `docs/STATE.md`: pausa por pedido de Dalvi.
