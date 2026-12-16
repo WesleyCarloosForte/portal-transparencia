@@ -346,7 +346,7 @@ test.describe('Sitio público - lista por año', () => {
       const page = await ctx.newPage();
       await page.goto('/noticias');
       await page.locator('#n-q').fill(TITULO_NOTICIA);
-      await page.getByRole('button', { name: 'Buscar' }).click();
+      await page.getByRole('button', { name: 'Buscar', exact: true }).click();
       await expect(page.getByRole('link', { name: TITULO_NOTICIA })).toBeVisible();
 
       // El índice de transparencia la deja fuera, aunque la búsqueda coincida con su título.
@@ -375,7 +375,7 @@ test.describe('Sitio público - menú', () => {
       await page.goto('/');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-      const menu = page.getByRole('navigation', { name: 'Principal' }).getByRole('link');
+      const menu = page.getByRole('navigation', { name: 'Principal', exact: true }).getByRole('link');
       await expect(menu).toHaveText(['Inicio', 'Servicios', 'Noticias', 'Autoridades', 'Transparencia', 'Contacto']);
       const internos = await page.locator('header a[href], footer a[href]').evaluateAll((els) =>
         [...new Set(els.map((e) => (e as HTMLAnchorElement).getAttribute('href') ?? '').filter((h) => h.startsWith('/')))]
@@ -390,7 +390,7 @@ test.describe('Sitio público - menú', () => {
       }
       // Control: una ruta inexistente sí muestra la página de "no encontrado" (la comprobación detecta enlaces rotos).
       await page.goto(`/no-existe-${SUFIJO}`);
-      expect(await page.title()).toMatch(/No encontrado/i);
+      await expect(page).toHaveTitle(/No encontrado/i);
     } finally {
       await ctx.close();
     }
@@ -402,7 +402,7 @@ test.describe('Sitio público - menú', () => {
       const page = await ctx.newPage();
       await page.goto('/');
       const boton = page.getByRole('button', { name: 'Abrir menú' });
-      const nav = page.getByRole('navigation', { name: 'Principal' });
+      const nav = page.getByRole('navigation', { name: 'Principal', exact: true });
       await expect(boton).toBeVisible();
       await expect(boton).toHaveAttribute('aria-expanded', 'false');
       await expect(nav).toBeHidden();

@@ -784,7 +784,7 @@ test.describe('Fase 3 E2E - Flujo real con ZIP (D1, D2, D8)', () => {
       // 4) Buscar sin acentos en el portal público y verificar en Nóminas y Personal.
       await anonPage.goto('/');
       await anonPage.locator('#buscar-portada').fill(busquedaSinAcentos);
-      await anonPage.getByRole('button', { name: 'Buscar' }).click();
+      await anonPage.getByRole('button', { name: 'Buscar', exact: true }).click();
       // El buscador de la portada lleva al índice de transparencia con el texto en la URL.
       await expect(anonPage).toHaveURL(/\/transparencia\?(?:.*&)?q=/);
       await expect(anonPage.getByRole('link', { name: tituloConAcentos })).toBeVisible();
@@ -798,7 +798,7 @@ test.describe('Fase 3 E2E - Flujo real con ZIP (D1, D2, D8)', () => {
 
       await anonPage.goto('/transparencia/personal');
       await anonPage.locator('#f-q').fill(busquedaSinAcentos);
-      await anonPage.getByRole('button', { name: 'Buscar' }).click();
+      await anonPage.getByRole('button', { name: 'Buscar', exact: true }).click();
       const enlacePersonal = anonPage.getByRole('link', { name: tituloConAcentos });
       await expect(enlacePersonal).toBeVisible();
       // En una sección fija no hay filtro Sección, pero sí Año, Mes y Tipo.
