@@ -187,6 +187,12 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
         IQueryable<FilaPublica> q, FiltroPublicacionesPublicas f, bool omitirModulo = false, bool omitirAnio = false,
         bool omitirMes = false, bool omitirTipo = false)
     {
+        if (!string.IsNullOrWhiteSpace(f.ExcluirModuloSlug))
+        {
+            var excluido = f.ExcluirModuloSlug.Trim();
+            q = q.Where(x => !x.r.ModulosSlugs.Contains(excluido));
+        }
+
         if (!omitirModulo && !string.IsNullOrWhiteSpace(f.ModuloSlug))
         {
             var slug = f.ModuloSlug.Trim();

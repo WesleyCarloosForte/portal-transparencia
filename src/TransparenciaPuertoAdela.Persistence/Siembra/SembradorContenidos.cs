@@ -23,7 +23,7 @@ public static class SembradorContenidos
         new("servicio-obras-y-construcciones", GruposContenido.Servicio, "Obras", "Obras y construcciones",
             "Información general sobre obras y construcciones en el distrito.", null, true, 4),
         new("servicio-consultas-y-solicitudes", GruposContenido.Servicio, "Ciudadanía", "Consultas y solicitudes",
-            "Canal para realizar consultas y solicitudes a la municipalidad.", "/transparencia", false, 5),
+            "Canal para realizar consultas y solicitudes a la municipalidad.", null, true, 5),
         new("servicio-documentos-municipales", GruposContenido.Servicio, "Ciudadanía", "Documentos municipales",
             "Acceso a los documentos municipales publicados.", "/transparencia", false, 6),
 

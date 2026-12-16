@@ -331,6 +331,92 @@ namespace TransparenciaPuertoAdela.Persistence.Migrations
                     b.ToTable("auditoria_eventos", (string)null);
                 });
 
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Contenidos.ContenidoInstitucional", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Categoria")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("categoria");
+
+                    b.Property<string>("Clave")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("clave");
+
+                    b.Property<DateTimeOffset>("CreadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en_utc");
+
+                    b.Property<Guid>("CreadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creado_por");
+
+                    b.Property<DateTimeOffset>("EditadoEnUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("editado_en_utc");
+
+                    b.Property<Guid>("EditadoPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("editado_por");
+
+                    b.Property<string>("Enlace")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("enlace");
+
+                    b.Property<string>("Grupo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("grupo");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer")
+                        .HasColumnName("orden");
+
+                    b.Property<bool>("PendienteConfirmacion")
+                        .HasColumnType("boolean")
+                        .HasColumnName("pendiente_confirmacion");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("texto");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("titulo");
+
+                    b.Property<int>("TokenConcurrencia")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("token_concurrencia");
+
+                    b.Property<bool>("Visible")
+                        .HasColumnType("boolean")
+                        .HasColumnName("visible");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contenidos_institucionales");
+
+                    b.HasIndex("Clave")
+                        .IsUnique()
+                        .HasDatabaseName("ix_contenidos_institucionales_clave");
+
+                    b.HasIndex("Grupo", "Visible", "Orden")
+                        .HasDatabaseName("ix_contenidos_institucionales_grupo_visible_orden");
+
+                    b.ToTable("contenidos_institucionales", (string)null);
+                });
+
             modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Modulos.Modulo", b =>
                 {
                     b.Property<Guid>("Id")
