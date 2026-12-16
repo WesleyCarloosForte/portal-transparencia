@@ -2,6 +2,18 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-16 — FRONT-E8: cierre del front público con E2E pendientes (feat/front-publico)
+### Agregado
+- Páginas `/servicios`, `/autoridades`, `/ciudad` y `/contacto`, portada según prototipo y "Textos del sitio" en el panel (`4b7a208`, `ca5a56e`, `670c786`).
+### Cambiado
+- MFA obligatorio fuera de Development/Local y módulos ocultos fuera del sitio público (`8d1055c`). Dictamen de seguridad APROBADO.
+- Selectores exactos en recorridos E2E (`exact: true`) en `tests/e2e/fase3-nomina.spec.ts` y `tests/e2e/front-publico.spec.ts`.
+### Verificado
+- .NET unitarias 191/191, integración 189/189, regresión 16/16; Angular 244/244; trivy sin HIGH/CRITICAL ni secretos.
+- E2E no está en verde: `fase3-nomina` "flujo completo con CSV real del ZIP" agota 60 s (causa desconocida); `front-publico.spec.ts:553` foco visible en `/noticias` a 360 px falla en 4 enlaces.
+### Pendiente
+- Resolver ambos E2E y correr solo esos dos archivos; luego pedir permiso a Dalvi para integrar a `develop`. Pendiente de Dalvi: escudo; dirección, correo, teléfono y horario.
+
 ## [Unreleased] — 2026-12-16 — FRONT-CIERRE: transparencia y textos institucionales cerrados en pantalla; front pausado (feat/front-publico)
 ### Agregado
 - E4 Transparencia (`8ea576d`): filtros, lista por año, visores desde el listado y ficha con migas.

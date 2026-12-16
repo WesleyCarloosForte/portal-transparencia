@@ -286,3 +286,23 @@ Consulta sobre `publicaciones` (estado `published`, activo) join `publicaciones_
 | UTA / PATIP – Plan Anticorrupción y Seguimiento (2025) | 11926c1c86ce | 3 |
 
 - Pendiente: decidir con Dalvi si se conserva una sola copia por ficha (sin borrar nada histórico por defecto).
+
+---
+
+## FRONT-E8 — Cierre del front público con E2E pendientes
+
+- **Fecha:** 2026-12-16. **Rama:** `feat/front-publico`. Commits de front: `4b7a208`, `ca5a56e`, `670c786`, `8d1055c`.
+- **Origen de los resultados:** reportados por el agente principal en esta sesión; no se ejecutaron de nuevo en esta tarea (solo se editaron docs y se commitearon los `tests/e2e`).
+- **Seguridad:** `8d1055c` (MFA obligatorio fuera de Development/Local; módulos ocultos fuera del sitio público). Dictamen APROBADO.
+- **Unitarias y de integración (PostgreSQL real):** .NET unitarias 191/191; integración 189/189.
+- **Regresión:** 16/16.
+- **Angular:** 244/244.
+- **Licencias y secretos (`trivy`):** sin HIGH/CRITICAL ni secretos.
+- **Portal local:** 136 publicaciones.
+- **Playwright E2E: NO está en verde.**
+  - (a) `tests/e2e/fase3-nomina.spec.ts`, "flujo completo con CSV real del ZIP": agota 60 s; causa desconocida.
+  - (b) `tests/e2e/front-publico.spec.ts:553`: foco visible en `/noticias` a 360 px falla en 4 enlaces. Las tarjetas marcan el foco en el article con `:has(a:focus-visible)`; sin confirmar si es defecto del sitio o de la prueba.
+  - Por (b) no corrieron foco/desborde de `/servicios`, `/autoridades`, `/ciudad`, `/contacto` ni contraste sobre la foto.
+  - Commit `test(front): selectores exactos en recorridos`: cambios `exact: true` en selectores de ambos archivos; sin verificar en corrida.
+- **Dictamen security-qa-reviewer:** PENDIENTE para el cierre E2E (la seguridad del código tiene dictamen APROBADO según lo reportado).
+- **Pendientes / no verificado:** resolver (a) y (b); correr solo esos dos archivos E2E; contraste sobre la foto; permiso de Dalvi para integrar a `develop`. Pendiente de Dalvi: escudo; dirección, correo, teléfono y horario.

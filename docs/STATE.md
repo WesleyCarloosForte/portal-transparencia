@@ -14,6 +14,10 @@
   - **Detalles menores:** 401 de `/api/auth/me` en consola en páginas públicas; slugs cortados en las tildes ("vi-ticos"); año de 2 dígitos en "Publicada"; archivos repetidos en fichas publicadas: 7 fichas con 8 copias sobrantes (detalle en `docs/RESULTADOS_QA.md`, `FRONT-CIERRE`).
   - **PENDIENTE DE DALVI:** escudo; dirección, correo, teléfono y horario.
   - **PRÓXIMO PASO EXACTO:** sonnet frontend hace las 4 páginas y la edición en el panel con `GET /api/publico/contenidos` y `/api/admin/contenidos`; después E8; integrar a `develop` solo con permiso de Dalvi. Retomar con: "seguí con el front".
+- **Front público — cierre (2026-12-16, `feat/front-publico`):** front público completo: portada, servicios, noticias, transparencia, autoridades, ciudad, contacto y "Textos del sitio" en el panel (`4b7a208`, `ca5a56e`, `670c786`). Seguridad (`8d1055c`): MFA obligatorio fuera de Development/Local y módulos ocultos fuera del sitio público. Dictamen de seguridad **APROBADO**. Portal local actualizado: 136 publicaciones.
+  - **Resultados:** .NET unitarias 191/191, integración 189/189, regresión 16/16; Angular 244/244; trivy sin HIGH/CRITICAL ni secretos.
+  - **E2E NO está en verde:** (a) `fase3-nomina.spec.ts` "flujo completo con CSV real del ZIP" agota 60 s, causa desconocida; (b) `front-publico.spec.ts:553` foco visible en `/noticias` a 360 px falla en 4 enlaces (las tarjetas marcan el foco con `:has(a:focus-visible)`; sin confirmar si es defecto del sitio o de la prueba). Por eso no corrieron foco/desborde de `/servicios`, `/autoridades`, `/ciudad`, `/contacto` ni contraste sobre la foto.
+  - **PRÓXIMO PASO EXACTO:** resolver (a) y (b), correr solo esos dos archivos E2E, y pedir permiso a Dalvi para integrar a `develop`. Pendiente de Dalvi: escudo; dirección, correo, teléfono y horario.
 - **Fase 2:** `CERRADA E INTEGRADA` en `develop` (merge `--no-ff` `4e5ad8a`), dictamen `F2-SEC` APROBADO (`docs/RESULTADOS_QA.md`, sección F2-CLOSE). La pausa anterior queda superada.
 
 ---
