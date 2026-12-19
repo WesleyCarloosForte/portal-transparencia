@@ -6,6 +6,10 @@ import { PublicacionPublicaDetalle } from '../../shared/models/publicacion-publi
 import { FechaDocumentoPipe } from '../../shared/pipes/fecha-documento.pipe';
 import { FechaPyLargaPipe } from '../../shared/pipes/fecha-py-larga.pipe';
 import { BotonIcono } from '../../shared/ui/boton-icono';
+import { GaleriaImagenes } from '../../shared/ui/galeria-imagenes';
+import { esImagen } from '../../shared/util/es-imagen';
+import { esVideo } from '../../shared/util/es-video';
+import { ReproductorVideos } from '../../shared/ui/reproductor-videos';
 import { archivosDistintos } from '../../shared/util/archivos-distintos';
 import { descripcionPeriodo } from '../../shared/util/periodo';
 import { rutaDesdeSegura } from '../../shared/util/ruta-desde';
@@ -22,7 +26,7 @@ export { tamanoLegible };
 
 @Component({
   selector: 'app-ficha-publica-page',
-  imports: [RouterLink, FechaPyLargaPipe, FechaDocumentoPipe, VisorDocumentoModal, BotonIcono],
+  imports: [RouterLink, FechaPyLargaPipe, FechaDocumentoPipe, VisorDocumentoModal, BotonIcono, GaleriaImagenes, ReproductorVideos],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .migas ol { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin: 0 0 .5rem; padding: 0; font-size: var(--texto-chico); }
@@ -71,16 +75,16 @@ export { tamanoLegible };
               </dd></div>
             }
             @if (f.referencia) { <div><dt>Referencia</dt><dd>{{ f.referencia }}</dd></div> }
-            @if (f.procedencia) { <div><dt>Procedencia</dt><dd>{{ f.procedencia }}</dd></div> }
           </dl>
 
-          <section aria-labelledby="t-archivos">
-            <h2 id="t-archivos">Archivos</h2>
-            @if (archivos().length === 0) {
-              <p>Esta publicación no tiene archivos.</p>
-            } @else {
+          @if (archivos().length === 0) {
+            <p>Esta publicación no tiene archivos.</p>
+          }
+          @if (otros().length > 0) {
+            <section aria-labelledby="t-archivos">
+              <h2 id="t-archivos">Archivos</h2>
               <ul class="lista-archivos">
-                @for (a of archivos(); track a.archivoId) {
+                @for (a of otros(); track a.archivoId) {
                   <li>
                     <div class="fila-archivo">
                       <app-boton-icono icono="ver" [etiqueta]="'Ver ' + (a.etiqueta || a.nombre)" titulo="Ver" (pulsado)="ver(f, a, $event)" />
@@ -91,8 +95,14 @@ export { tamanoLegible };
                   </li>
                 }
               </ul>
-            }
-          </section>
+            </section>
+          }
+          @if (videos().length > 0) {
+            <app-reproductor-videos [publicacionId]="f.id" [titulo]="f.titulo" [videos]="videos()" />
+          }
+          @if (imagenes().length > 0) {
+            <app-galeria-imagenes [publicacionId]="f.id" [titulo]="f.titulo" [imagenes]="imagenes()" />
+          }
 
           @if (f.historial.length > 0) {
             <section aria-labelledby="t-historial">
@@ -145,6 +155,9 @@ export class FichaPublicaPage {
 
   /** Archivos sin repetir (mismo sha256), mostrados una sola vez. */
   protected readonly archivos = computed(() => archivosDistintos(this.ficha()?.archivos ?? []));
+  protected readonly imagenes = computed(() => this.archivos().filter(esImagen));
+  protected readonly videos = computed(() => this.archivos().filter(esVideo));
+  protected readonly otros = computed(() => this.archivos().filter((a) => !esImagen(a) && !esVideo(a)));
   protected readonly base = computed(() => (this.esNoticia() ? { ruta: '/noticias', nombre: 'Noticias' } : { ruta: '/transparencia', nombre: 'Transparencia' }));
   /** Tercer nivel de las migas: la sección real, salvo que sea la raíz ya mostrada. */
   protected readonly seccionMiga = computed(() => {
@@ -167,13 +180,17 @@ export class FichaPublicaPage {
     });
   }
 
+  private peticion = 0;
+
   protected cargar(): void {
+    const turno = ++this.peticion;
     this.cargando.set(true);
     this.error.set(null);
     this.noEncontrada.set(false);
     this.servicio.publicacion(this.slugId()).subscribe({
-      next: (f) => { this.ficha.set(f); this.cargando.set(false); },
+      next: (f) => { if (turno !== this.peticion) return; this.ficha.set(f); this.cargando.set(false); },
       error: (e) => {
+        if (turno !== this.peticion) return;
         this.ficha.set(null);
         this.cargando.set(false);
         if (e instanceof HttpErrorResponse && e.status === 404) this.noEncontrada.set(true);

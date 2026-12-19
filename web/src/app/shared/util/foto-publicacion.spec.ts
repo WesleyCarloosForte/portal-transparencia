@@ -11,4 +11,8 @@ describe('primeraFoto', () => {
     expect(primeraFoto([a(1, 'pdf')])).toBeNull();
     expect(primeraFoto(undefined)).toBeNull();
   });
+  it('con miniaturas de WordPress elige el original, no la miniatura que llega primero', () => {
+    const w = (orden: number, nombre: string): ArchivoPublico => ({ ...a(orden, 'jpeg', nombre), nombre, sha256: nombre });
+    expect(primeraFoto([w(1, 'foto-250x175.jpg'), w(2, 'foto.jpg')])?.nombre).toBe('foto.jpg');
+  });
 });

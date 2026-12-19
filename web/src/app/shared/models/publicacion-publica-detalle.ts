@@ -10,7 +10,6 @@ export interface PublicacionPublicaDetalle {
   titulo: string;
   resumen: string | null;
   referencia: string | null;
-  procedencia: string | null;
   tipoDocumento: string | null;
   dependencia: string | null;
   fechaDocumento: string | null;

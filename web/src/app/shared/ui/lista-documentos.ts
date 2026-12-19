@@ -8,11 +8,13 @@ import { VisorDocumentoModal } from '../visor/visor-documento-modal';
 import { archivosDistintos } from '../util/archivos-distintos';
 import { agruparPorAnio, periodoDentroDelAnio } from '../util/agrupar-publicaciones';
 import { fechaDocumentoTexto } from '../util/fecha-documento';
+import { esImagen } from '../util/es-imagen';
+import { esVideo } from '../util/es-video';
 import { etiquetaTipoDocumento } from '../util/tipo-documento';
 import { BotonIcono } from './boton-icono';
 
 /** Tipos que el visor puede mostrar en línea; el resto (por ejemplo pptx) solo se descarga. */
-const VISIBLES = ['pdf', 'csv', 'png', 'jpeg', 'svg', 'mp4'];
+const VISIBLES = ['pdf', 'csv', 'png', 'jpeg', 'svg'];
 
 /**
  * Documentos agrupados por año (en el orden que entrega la API) con el mes en palabras. Tabla en escritorio y tarjetas en móvil.
@@ -39,6 +41,7 @@ const VISIBLES = ['pdf', 'csv', 'png', 'jpeg', 'svg', 'mp4'];
     .subarchivos { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .25rem; }
     .subarchivos li { display: flex; align-items: center; gap: .25rem; min-width: 0; background: var(--color-superficie); border-radius: var(--radio); padding: .1rem .5rem; }
     .subarchivos .nombre { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--texto-chico); }
+    .ver-ficha { font-size: var(--texto-chico); font-weight: 600; }
     .sin-archivos { color: var(--color-texto-suave); font-size: var(--texto-chico); }
     .etiqueta-movil { display: none; }
     @media (max-width: 47.99rem) {
@@ -69,9 +72,9 @@ const VISIBLES = ['pdf', 'csv', 'png', 'jpeg', 'svg', 'mp4'];
                   <a class="titulo" [routerLink]="['/publicaciones', p.slugId]" [queryParams]="desde() ? { desde: desde() } : null">{{ p.titulo }}</a>
                   @if (p.dependencia) { <span class="meta">{{ p.dependencia }}</span> }
                   @if (p.fechaDocumento) { <span class="meta">Fecha del documento: {{ fecha(p) }}</span> }
-                  @if (abiertos().has(p.id) && distintos(p).length > 1) {
+                  @if (abiertos().has(p.id) && otros(p).length > 1) {
                     <ul class="subarchivos" [id]="'archivos-' + p.id">
-                      @for (a of distintos(p); track a.archivoId) {
+                      @for (a of otros(p); track a.archivoId) {
                         <li>
                           <span class="nombre">{{ nombre(a) }}</span>
                           @if (visible(a)) { <app-boton-icono icono="ver" [etiqueta]="'Ver ' + nombre(a)" titulo="Ver" (pulsado)="ver(p, a, $event)" /> }
@@ -84,16 +87,18 @@ const VISIBLES = ['pdf', 'csv', 'png', 'jpeg', 'svg', 'mp4'];
                 <td class="periodo"><span class="etiqueta-movil">Período: </span>{{ periodo(p) }}</td>
                 <td class="tipo"><span class="etiqueta-movil">Tipo: </span>{{ tipo(p) }}</td>
                 <td class="col-archivos">
-                  @if (distintos(p).length === 0) {
+                  @if (otros(p).length === 0 && distintos(p).length > 0) {
+                    <a class="ver-ficha" [routerLink]="['/publicaciones', p.slugId]" [queryParams]="desde() ? { desde: desde() } : null" [attr.aria-label]="enlaceMedia(p) + ' de ' + p.titulo">{{ enlaceMedia(p) }}</a>
+                  } @else if (otros(p).length === 0) {
                     <span class="sin-archivos">Sin archivos</span>
-                  } @else if (distintos(p).length === 1) {
+                  } @else if (otros(p).length === 1) {
                     <div class="acciones-fila">
-                      @if (visible(distintos(p)[0])) { <app-boton-icono icono="ver" [etiqueta]="'Ver ' + nombre(distintos(p)[0])" titulo="Ver" (pulsado)="ver(p, distintos(p)[0], $event)" /> }
-                      <app-boton-icono icono="descargar" [etiqueta]="'Descargar ' + nombre(distintos(p)[0])" titulo="Descargar" [href]="urlDescarga(p, distintos(p)[0])" [descarga]="true" />
+                      @if (visible(otros(p)[0])) { <app-boton-icono icono="ver" [etiqueta]="'Ver ' + nombre(otros(p)[0])" titulo="Ver" (pulsado)="ver(p, otros(p)[0], $event)" /> }
+                      <app-boton-icono icono="descargar" [etiqueta]="'Descargar ' + nombre(otros(p)[0])" titulo="Descargar" [href]="urlDescarga(p, otros(p)[0])" [descarga]="true" />
                     </div>
                   } @else {
                     <button type="button" class="btn btn-secundario desplegar" [attr.aria-expanded]="abiertos().has(p.id)" [attr.aria-controls]="'archivos-' + p.id" (click)="alternar(p.id)">
-                      {{ abiertos().has(p.id) ? 'Ocultar archivos' : distintos(p).length + ' archivos' }}
+                      {{ abiertos().has(p.id) ? 'Ocultar archivos' : otros(p).length + ' archivos' }}
                     </button>
                   }
                 </td>
@@ -112,6 +117,19 @@ export class ListaDocumentos {
   /** Archivos sin repetir (mismo sha256): se muestran y cuentan una sola vez. */
   protected distintos(p: PublicacionPublicaResumen): ArchivoPublico[] {
     return archivosDistintos(p.archivos);
+  }
+
+  /** Archivos que no son imagen ni video: fotos y videos se ven en la ficha, sin nombre ni botones en la lista. */
+  protected otros(p: PublicacionPublicaResumen): ArchivoPublico[] {
+    return this.distintos(p).filter((a) => !esImagen(a) && !esVideo(a));
+  }
+
+  /** Texto del enlace a la ficha cuando la publicación solo tiene fotos y/o video (se ven allí, no en la lista). */
+  protected enlaceMedia(p: PublicacionPublicaResumen): string {
+    const d = this.distintos(p);
+    const v = d.some(esVideo);
+    const i = d.some(esImagen);
+    return v && i ? 'Ver fotos y video' : v ? 'Ver video' : 'Ver imágenes';
   }
 
   private readonly servicio = inject(PublicoService);

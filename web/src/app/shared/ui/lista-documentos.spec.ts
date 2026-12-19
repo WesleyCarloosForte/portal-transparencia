@@ -105,4 +105,46 @@ describe('ListaDocumentos', () => {
     const { el } = crear([pub('a')]);
     expect(el.textContent).toContain('Sin archivos');
   });
+
+  it('publicación solo de imágenes: sin nombres, Ver ni Descargar; enlace claro a la ficha', () => {
+    const { el } = crear([pub('a', { archivos: [archivo('i1', 'jpeg', 'foto1.jpg'), archivo('i2', 'png', 'foto2.png')] })], '/obras');
+    expect(botonesVer(el)).toHaveLength(0);
+    expect(el.querySelectorAll('a[download]')).toHaveLength(0);
+    expect(el.querySelector('button.desplegar')).toBeNull();
+    expect(el.textContent).not.toContain('foto1');
+    expect(el.textContent).not.toContain('Sin archivos');
+    const enlace = el.querySelector('a.ver-ficha')!;
+    expect(enlace.getAttribute('href')).toBe('/publicaciones/a-s?desde=%2Fobras');
+    expect(enlace.getAttribute('aria-label')).toBe('Ver imágenes de Título a');
+  });
+
+  it('solo video: sin Ver ni Descargar; enlace "Ver video" a la ficha', () => {
+    const { el } = crear([pub('a', { archivos: [archivo('v1', 'mp4', 'clip.mp4')] })]);
+    expect(botonesVer(el)).toHaveLength(0);
+    expect(el.querySelectorAll('a[download]')).toHaveLength(0);
+    expect(el.textContent).not.toContain('clip');
+    const enlace = el.querySelector('a.ver-ficha')!;
+    expect(enlace.textContent!.trim()).toBe('Ver video');
+    expect(enlace.getAttribute('aria-label')).toBe('Ver video de Título a');
+  });
+
+  it('fotos y video: enlace "Ver fotos y video"', () => {
+    const { el } = crear([pub('a', { archivos: [archivo('i1', 'jpeg', 'f.jpg'), archivo('v1', 'mp4', 'clip.mp4')] })]);
+    expect(el.querySelector('a.ver-ficha')!.textContent!.trim()).toBe('Ver fotos y video');
+    expect(botonesVer(el)).toHaveLength(0);
+  });
+
+  it('pdf con video: el video no figura entre los archivos de la fila', () => {
+    const { el } = crear([pub('a', { archivos: [archivo('f1', 'pdf', 'acta.pdf'), archivo('v1', 'mp4', 'clip.mp4')] })]);
+    expect(botonesVer(el).map((b) => b.getAttribute('aria-label'))).toEqual(['Ver acta.pdf']);
+    expect(el.textContent).not.toContain('clip');
+  });
+
+  it('publicación mixta: solo los archivos que no son imagen conservan Ver y Descargar', () => {
+    const { el } = crear([pub('a', { archivos: [archivo('f1', 'pdf', 'acta.pdf'), archivo('i1', 'jpeg', 'foto1.jpg'), archivo('i2', 'jpeg', 'foto2.jpg')] })]);
+    expect(el.querySelector('button.desplegar')).toBeNull();
+    expect(Array.from(el.querySelectorAll('a[download]')).map((a) => a.getAttribute('aria-label'))).toEqual(['Descargar acta.pdf']);
+    expect(botonesVer(el).map((b) => b.getAttribute('aria-label'))).toEqual(['Ver acta.pdf']);
+    expect(el.querySelector('a.ver-ficha')).toBeNull();
+  });
 });
