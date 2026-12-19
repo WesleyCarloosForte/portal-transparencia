@@ -102,3 +102,8 @@ La sección completa está en `docs/STATE.md`, "REQUISITOS ANTES DE PRODUCCIÓN"
 - **Resuelto (`feat/letras-leyes`):** letras oficiales de Ley 5189/2014 (A–I) y Ley 5282/2014 (A–Q) con migración EF Core `20261219184407_AgregarModulosLetras` y agrupación accesible en `listado-publico-page.ts` (publicaciones con 2 letras en ambas secciones).
 - **Resuelto (`OLA4-IDENTIDAD-VISUAL`):** logos oficiales vigentes (`escudo-puerto-adela.png` y `logo-administracion-2026-2031.png`) integrados en `cabecera-publica.ts`, `pie-publico.ts` y en la publicación `6b2e9976-7a40-479a-b6d0-0c4cebea4897` (`version: 3`).
 - **Pendiente de orden expresa:** commit, merge `--no-ff` a `develop` y `git push origin develop`.
+
+## Cierre OLA5 (2026-12-19)
+
+- **Resuelto (`feat/inicio-y-redes-sociales`):** bloque redundante `<nav class="accesos-zona">` eliminado de `home-page.ts`; módulo de Redes Sociales sin API de Meta (botones directos + embeds `<iframe>` sanitizados, CSP `frame-src`, reutiliza `ContenidoInstitucional` grupo `redes` y `Permisos.ContenidosRead`/`ContenidosWrite`).
+- **Pendiente de orden expresa:** commits atómicos, merge `--no-ff` a `develop` y `git push origin develop`.
