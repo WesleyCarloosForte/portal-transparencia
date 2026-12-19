@@ -136,3 +136,13 @@ Decisión del dueño (2026-12-18): estos puntos se dejan para antes de publicar.
 - `tests/e2e/run-e2e.sh` corregido: fuerza `MFA_OBLIGATORIO=true` en el stack efímero y `--down` funciona sin variables previas.
 - Mejoras de severidad baja pendientes: (a) `ValidadorSvg` y nodos de texto de `<style>` (evasión de `url(`/`@import`, mitigado por CSP sandbox); (b) `LectorCsv` sin tope de celda en comillas escapadas (hasta 20 MB por lectura); (c) cupo de concurrencia de `/csv` liberado antes de terminar el hilo si el cliente cancela.
 - **Siguiente paso exacto:** corregir esas tres con regresión y definir con Dalvi la Fase 4 o el respaldo automático de base y documentos.
+
+## OLA1-REDISENO-PUBLICO — Cierre de feat/rediseno-publico (2026-12-19)
+
+- **Rama / commit:** `feat/rediseno-publico` (`3027439`), con dictamen **`APROBADO`** de `security-qa-reviewer` para merge `--no-ff` a `develop`.
+- **Verificación real (100 % verde):**
+  - Angular Vitest (`docker build --no-cache --target test --progress=plain -t portal-web-test web/`): `48/48` archivos, `297/297` tests pasados (`cabecera-publica.spec.ts` `11/11`, `0` fallos).
+  - `.NET` (`dotnet test` con `TEST_POSTGRES` real): `401/401` pasados (`191` unitarias, `194` integración, `16` regresión, `0` fallos, `0` omitidos).
+  - Playwright E2E (`tests/e2e/run-e2e.sh` + `--down`): `37/37` pasados, stack efímero bajado.
+  - Licencias (`trivy fs --scanners license --quiet .`): `0` hallazgos prohibidos (solo `MIT`, `Apache-2.0`, `PostgreSQL` y `0BSD` para `tslib`).
+- **Siguiente paso exacto:** ejecutar merge `--no-ff` de `feat/rediseno-publico` a `develop` y `git push origin develop` tras orden expresa de `@coordinator` / dueño.

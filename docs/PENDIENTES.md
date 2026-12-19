@@ -19,7 +19,12 @@ Logs en `/private/tmp/claude-501/s/021000002555/scratchpad/`:
 | `e2e2.log` | 35 pasadas, 1 fallida. Falló `fase3-visor.spec.ts:295` (360 px, pantalla táctil, botones de 40x40 px) |
 | `e2e3.log` | **36 pasadas, 0 fallidas** (la última corrida) |
 
-**Vitest no confirmado.** La última cifra informada fue 294/297, con 3 fallos en `cabecera-publica.spec` y `ficha-publica-page.spec`. El agente que los corregía fue detenido antes de entregar su informe. Hay que volver a correrlo.
+**Vitest y suite completa confirmados (2026-12-19, `feat/rediseno-publico` `3027439`):**
+- Vitest (sin caché): `48/48` archivos, `297/297` tests pasados (`cabecera-publica.spec.ts` `11/11`).
+- `.NET` (`TEST_POSTGRES` real): `401/401` (`191` unitarias, `194` integración, `16` regresión).
+- Playwright E2E: `37/37` pasados (`--down` ejecutado).
+- Licencias (`trivy fs --scanners license --quiet .`): `0` hallazgos prohibidos.
+- Dictamen `security-qa-reviewer`: **APROBADO** para merge `--no-ff` a `develop` (pendiente de orden expresa).
 
 ## 2. Paso 1: cerrar el rediseño
 

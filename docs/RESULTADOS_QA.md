@@ -320,3 +320,19 @@ Consulta sobre `publicaciones` (estado `published`, activo) join `publicaciones_
 - **Datos:** 21 publicaciones con miniaturas de WordPress, unas 60 imágenes de más; se ocultan en pantalla y no se borró nada.
 - **Sin probar:** iPhone/Safari real; deslizar con el dedo; reproducir un video real.
 - **Pendientes:** requisitos antes de producción (`docs/STATE.md`, sección `REQUISITOS ANTES DE PRODUCCIÓN`); siguiente paso exacto en `docs/STATE.md`.
+
+## OLA1-REDISENO-PUBLICO — Cierre de `feat/rediseno-publico`
+- Fecha (UTC): 2026-12-19
+- Rama / commit: `feat/rediseno-publico` (`3027439`)
+- Entorno: Docker / PostgreSQL real (`TEST_POSTGRES`)
+- Comandos ejecutados y resultado real:
+  - `docker build --no-cache --target test --progress=plain -t portal-web-test web/` → `48/48` archivos, `297/297` tests pasados (`cabecera-publica.spec.ts` `11/11`, `0` fallos).
+  - `dotnet test` (con `TEST_POSTGRES` real) → `401/401` pasados (`0` fallos, `0` omitidos).
+  - `tests/e2e/run-e2e.sh` + `--down` → `37/37` pasados, stack efímero bajado.
+  - `trivy fs --scanners license --quiet .` → exit `0`, `0` hallazgos prohibidos.
+- Unitarias: `191/191` (.NET) + `297/297` (Angular Vitest)
+- Integración (PostgreSQL real): `194/194` (.NET) + `16/16` (regresión) + `37/37` (Playwright E2E)
+- Servicios externos reales (si aplica): N/A
+- Licencias (`trivy fs --scanners license .`): `0` hallazgos prohibidos (solo `MIT`, `Apache-2.0`, `PostgreSQL`, `0BSD`).
+- Dictamen security-qa-reviewer: **APROBADO** para merge `--no-ff` de `feat/rediseno-publico` (`3027439`) a `develop`.
+- Pendientes / no verificado: merge `--no-ff` a `develop` y `git push` (pendiente de orden expresa).
