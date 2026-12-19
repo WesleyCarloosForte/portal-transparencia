@@ -14,4 +14,5 @@ public sealed record PublicacionPublicaResumenDto(
     int Version,
     DateTimeOffset PublicadoEnUtc,
     IReadOnlyList<ModuloReferenciaDto> Modulos,
-    IReadOnlyList<ArchivoPublicoDto> Archivos);
+    IReadOnlyList<ArchivoPublicoDto> Archivos,
+    IReadOnlyList<PublicacionLetraDto>? Letras = null);

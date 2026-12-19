@@ -222,7 +222,7 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
     }
 
     /// <summary>Aplica los filtros del listado publico; cada <c>omitir*</c> deja fuera el filtro propio de esa faceta.</summary>
-    private static IQueryable<FilaPublica> AplicarFiltros(
+    private IQueryable<FilaPublica> AplicarFiltros(
         IQueryable<FilaPublica> q, FiltroPublicacionesPublicas f, string[]? slugsModulo, bool omitirModulo = false,
         bool omitirAnio = false, bool omitirMes = false, bool omitirTipo = false)
     {
@@ -272,6 +272,12 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
             q = q.Where(x => EF.Functions.Like(x.r.TextoBusqueda!, FuncionesBd.Normalizar(patron), "\\"));
         }
 
+        if (!string.IsNullOrWhiteSpace(f.Letra))
+        {
+            var letraNorm = f.Letra.Trim().ToUpperInvariant();
+            q = q.Where(x => db.PublicacionesLetras.Any(pl => pl.PublicacionId == x.p.Id && pl.ModuloLetra!.Letra == letraNorm));
+        }
+
         return q;
     }
 
@@ -312,6 +318,21 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
             .ToListAsync(ct);
 
         var visibles = await SlugsVisiblesAsync(ct);
+        var ids = filas.Select(x => x.Id).ToList();
+        var letrasPorPub = ids.Count == 0
+            ? []
+            : await db.PublicacionesLetras.AsNoTracking()
+                .Where(pl => ids.Contains(pl.PublicacionId))
+                .Join(db.Modulos.AsNoTracking(), pl => pl.ModuloLetra!.ModuloId, m => m.Id,
+                    (pl, m) => new { pl.PublicacionId, m.Slug, pl.ModuloLetra!.Letra, pl.ModuloLetra.Titulo, pl.ModuloLetra.Orden })
+                .OrderBy(x => x.Orden)
+                .ToListAsync(ct);
+        var mapaLetras = letrasPorPub
+            .GroupBy(x => x.PublicacionId)
+            .ToDictionary(
+                g => g.Key,
+                g => (IReadOnlyList<PublicacionLetraDto>)g.Select(x => new PublicacionLetraDto(x.Slug, x.Letra, x.Titulo)).ToList());
+
         var items = filas.Select(x =>
         {
             var s = SnapshotPublicacion.Desde(x.Snapshot!);
@@ -321,7 +342,8 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
                 s.Modulos.Where(m => visibles.Contains(m.Slug)).Select(m => new ModuloReferenciaDto(m.Id, m.Slug, m.Nombre)).ToList(),
                 s.Archivos.OrderBy(a => a.Orden)
                     .Select(a => new ArchivoPublicoDto(a.ArchivoId, a.Orden, a.Etiqueta, a.NombreEnPublicacion,
-                        a.TipoValidado, a.TamanoBytes, a.Sha256)).ToList());
+                        a.TipoValidado, a.TamanoBytes, a.Sha256)).ToList(),
+                mapaLetras.GetValueOrDefault(x.Id));
         }).ToList();
         return new PagedResult<PublicacionPublicaResumenDto>(items, total, pagina, tamano);
     }

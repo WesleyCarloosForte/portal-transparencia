@@ -501,6 +501,42 @@ namespace TransparenciaPuertoAdela.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Modulos.ModuloLetra", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Letra")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("letra");
+
+                    b.Property<Guid>("ModuloId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modulo_id");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer")
+                        .HasColumnName("orden");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("titulo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_modulos_letras");
+
+                    b.HasIndex("ModuloId", "Letra")
+                        .IsUnique()
+                        .HasDatabaseName("ix_modulos_letras_modulo_id_letra");
+
+                    b.ToTable("modulos_letras", (string)null);
+                });
+
             modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.Publicacion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -694,6 +730,25 @@ namespace TransparenciaPuertoAdela.Persistence.Migrations
                         .HasDatabaseName("ix_publicaciones_archivos_archivo_id");
 
                     b.ToTable("publicaciones_archivos", (string)null);
+                });
+
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.PublicacionLetra", b =>
+                {
+                    b.Property<Guid>("PublicacionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("publicacion_id");
+
+                    b.Property<Guid>("ModuloLetraId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modulo_letra_id");
+
+                    b.HasKey("PublicacionId", "ModuloLetraId")
+                        .HasName("pk_publicaciones_letras");
+
+                    b.HasIndex("ModuloLetraId")
+                        .HasDatabaseName("ix_publicaciones_letras_modulo_letra_id");
+
+                    b.ToTable("publicaciones_letras", (string)null);
                 });
 
             modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.PublicacionModulo", b =>
@@ -1038,6 +1093,16 @@ namespace TransparenciaPuertoAdela.Persistence.Migrations
                         .HasConstraintName("fk_modulos_modulos_parent_id");
                 });
 
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Modulos.ModuloLetra", b =>
+                {
+                    b.HasOne("TransparenciaPuertoAdela.Domain.Modulos.Modulo", null)
+                        .WithMany()
+                        .HasForeignKey("ModuloId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_modulos_letras_modulos_modulo_id");
+                });
+
             modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.PublicacionArchivo", b =>
                 {
                     b.HasOne("TransparenciaPuertoAdela.Domain.Archivos.Archivo", "Archivo")
@@ -1055,6 +1120,25 @@ namespace TransparenciaPuertoAdela.Persistence.Migrations
                         .HasConstraintName("fk_publicaciones_archivos_publicaciones_publicacion_id");
 
                     b.Navigation("Archivo");
+                });
+
+            modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.PublicacionLetra", b =>
+                {
+                    b.HasOne("TransparenciaPuertoAdela.Domain.Modulos.ModuloLetra", "ModuloLetra")
+                        .WithMany()
+                        .HasForeignKey("ModuloLetraId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_publicaciones_letras_modulos_letras_modulo_letra_id");
+
+                    b.HasOne("TransparenciaPuertoAdela.Domain.Publicaciones.Publicacion", null)
+                        .WithMany()
+                        .HasForeignKey("PublicacionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_publicaciones_letras_publicaciones_publicacion_id");
+
+                    b.Navigation("ModuloLetra");
                 });
 
             modelBuilder.Entity("TransparenciaPuertoAdela.Domain.Publicaciones.PublicacionModulo", b =>
