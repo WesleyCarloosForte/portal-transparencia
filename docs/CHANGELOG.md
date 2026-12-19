@@ -2,6 +2,44 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-19 — FRONT-PORTADA-01: rediseño de portada y cabecera (feat/fix-adjunto-publicacion)
+### Cambiado
+- Paleta de verde a carbón neutro con acentos rojos (para no parecer de un partido); azul solo en la bandera y el filete tricolor.
+- Cabecera blanca con filete tricolor, escudo más grande y logo del mandato al lado, sin aumentar el alto. El texto "Municipalidad de Puerto Adela" queda solo para lectores de pantalla. Menú completo desde 68rem.
+- Hero: foto existente, título "Puerto Adela", buscador en una sola pieza y cuatro accesos con iconos (`web/src/app/features/home/portada-accesos.ts`). Corregidos: hueco vacío a 768 px y superposición del botón de pausa con Buscar a 360/375 px.
+- Bandera paraguaya animada: tela simulada en CPU (Verlet) y WebGL propio sin librerías; anverso y reverso oficiales (SVG de dominio público de Wikimedia Commons); mástil y driza. Ancho 53,5 % en móvil, 40 % en tablet, 28-30 % en escritorio. Botón de pausa, respeta `prefers-reduced-motion`; sin WebGL no se muestra.
+- Árboles de la foto animados (`follaje-viento.ts`) con máscara; mismo viento y pausa que la bandera.
+- Velocidad: foto AVIF con respaldo WebP (escritorio 264→114 KB, móvil 170→55-57 KB), preload, escudo 321→32 KB y logo 59→28 KB como copias derivadas (originales intactos), gzip del JS (292→90 KB) y caché en `web/nginx.conf`.
+### Limitaciones aceptadas
+- La máscara del follaje incluye casa y postes del fondo, que se mueven un poco. Aceptado por el dueño "de momento".
+### Verificado
+- Vitest completo: 54 archivos, `325/325` pasadas; build OK. Corrido ANTES del último ajuste de intensidad del follaje.
+- E2E `front-portada.spec.ts`: `2/2` contra el portal local.
+- Revisión visual en 375, 768 y 1440 px. Aprobada visualmente por el dueño.
+### No verificado
+- `front-publico.spec.ts` (escribe datos; no corrido contra la base real), contraste AA del texto sobre la foto, Safari/iPhone real, LCP y red lenta, equipos lentos.
+- Sin commit. Sin integrar a `develop` ni a producción.
+
+## [Unreleased] — 2026-12-19 — Fix buscador de Inicio y guardado de redes sociales (feat/fix-adjunto-publicacion)
+### Corregido
+- Buscador principal del inicio con letras en blanco: `.hero` heredaba color blanco en el input de fondo blanco. Arreglo en `web/src/app/features/home/home-page.ts`. Regresión en `home-page.spec.ts` (sin el arreglo falla 1 caso). Confirmado por el dueño.
+- Redes sociales no se actualizaban tras el primer guardado: `PUT /api/admin/redes-sociales` modificaba entidades leídas con `AsNoTracking`. Arreglo en `src/TransparenciaPuertoAdela.Api/Endpoints/AdminContenidosEndpoints.cs`. Regresión en `tests/regression/TransparenciaPuertoAdela.RegressionTests/RedesSocialesNoSeActualizabanRegressionTests.cs` (con arreglo 1/1 pasa; sin arreglo falla).
+### Pendiente (detectado, sin tocar)
+- Ese PUT no audita, no es atómico (4 guardados) e ignora en silencio errores de dominio (URL > 500 caracteres).
+### Verificado
+- `home-page.spec.ts`: 8/8 pasadas.
+- Prueba de regresión de redes sociales: 1/1 pasada (solo esa prueba).
+- No ejecutado: suite .NET completa, E2E, revisión `security-qa-reviewer`. Sin commit.
+
+## [Unreleased] — 2026-12-19 — OLA7-FIX-ADJUNTO-PUBLICACION: archivo no subido en fichas de publicación (feat/fix-adjunto-publicacion)
+### Corregido
+- Al guardar, enviar o publicar una ficha, un archivo elegido pero no subido se ignoraba en silencio. Arreglo en `web/src/app/features/admin/publicaciones/publicacion-form-page.{ts,html}`: se sube primero y luego se guarda; si la subida falla, se aborta con error; botones deshabilitados durante la subida; avisos y botón para descartar.
+- Regresión: 5 casos nuevos en `publicacion-form-page.spec.ts` (fallan contra el código original, pasan con el arreglo). Están en el spec Angular porque `tests/regression/` solo tiene proyecto .NET.
+### Verificado
+- `ng test`: `306/306` pasadas (`49` archivos).
+- Build de producción `ng build`: OK.
+- No ejecutado: suite .NET (no cambió), E2E, prueba manual en navegador, revisión `security-qa-reviewer`. Sin commit.
+
 ## [Unreleased] — 2026-12-19 — OLA6-FIX-COOKIE-SAFARI: cookie `portal.sid` en HTTP local (feat/fix-safari-cookie-local)
 ### Corregido
 - Eliminada sobrescritura `o.Cookie.SecurePolicy = CookieSecurePolicy.Always` en `SeguridadServiceCollectionExtensions.cs:69`, permitiendo `SameAsRequest` en `Development` (Safari sobre `http://localhost:4202`) y manteniendo `Always` en `Production`/`Staging`.
