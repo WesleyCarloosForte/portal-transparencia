@@ -26,6 +26,10 @@ const MUESTRAS: Muestra[] = [
   { nombre: 'muestra.xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bytes: xlsxSintetico() },
 ];
 
+/** Las imágenes se muestran directamente en el sitio público: sin Ver, sin Descargar y sin nombre de archivo. */
+/** Fotos y videos se muestran directo en la ficha (carrusel y reproductor), sin Ver ni nombre de archivo. */
+const esImagenMuestra = (m: Muestra) => m.mime.startsWith('image/') || m.mime === 'video/mp4';
+
 const sha256 = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 const bytesDe = (nombre: string) => MUESTRAS.find((m) => m.nombre === nombre)!.bytes;
 
@@ -68,11 +72,17 @@ async function cerrar(page: Page): Promise<void> {
 }
 
 test.describe('Fase 3 - visor publico de archivos (sin sesion)', () => {
-  test('la ficha ofrece Ver y Descargar solo con icono y nombre accesible', async ({ browser }) => {
+  test('la ficha ofrece Ver y Descargar solo con icono y nombre accesible; las imágenes se muestran sin esos botones', async ({ browser }) => {
     const ctx = await browser.newContext();
     try {
       const { page, csp } = await abrirFicha(ctx);
       for (const m of MUESTRAS) {
+        if (esImagenMuestra(m)) {
+          await expect(page.getByRole('button', { name: `Ver ${m.nombre}`, exact: true })).toHaveCount(0);
+          await expect(page.getByRole('link', { name: `Descargar ${m.nombre}`, exact: true })).toHaveCount(0);
+          await expect(page.getByText(m.nombre, { exact: true })).toHaveCount(0);
+          continue;
+        }
         const ver = page.getByRole('button', { name: `Ver ${m.nombre}`, exact: true });
         const descargar = page.getByRole('link', { name: `Descargar ${m.nombre}`, exact: true });
         await expect(ver).toBeVisible();
@@ -149,45 +159,50 @@ test.describe('Fase 3 - visor publico de archivos (sin sesion)', () => {
     }
   });
 
-  test('SVG: se muestra como imagen (<img>) y no se inserta en el HTML', async ({ browser }) => {
+  test('SVG: se muestra directo en la ficha como <img> (sin modal, sin botones) y no se inserta en el HTML', async ({ browser }) => {
     const ctx = await browser.newContext();
     try {
       const { page, csp } = await abrirFicha(ctx);
-      await abrir(page, 'muestra.svg');
-      const img = dialogo(page).getByRole('img', { name: 'Vista del archivo muestra.svg' });
+      const img = page.locator('app-galeria-imagenes').getByRole('img', { name: /Visor sintetico .*, imagen/ });
       await expect(img).toBeVisible();
       await expect(img).toHaveAttribute('src', /\/descargar\?disposicion=inline$/);
       await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(120);
-      await expect(dialogo(page).locator('svg[viewBox="0 0 120 80"]')).toHaveCount(0);
-      await cerrar(page);
+      await expect(page.locator('main svg[viewBox="0 0 120 80"]')).toHaveCount(0);
+      await expect(dialogo(page)).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Ver muestra.svg', exact: true })).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Descargar muestra.svg', exact: true })).toHaveCount(0);
       expect(await csp()).toEqual([]);
     } finally {
       await ctx.close();
     }
   });
 
-  test('MP4: usa <video controls> con el archivo en linea, Range 206 y descarga siempre disponible', async ({ browser }) => {
+  test('MP4: reproductor directo en la ficha (sin modal ni Ver), Range 206 y descarga siempre disponible', async ({ browser }) => {
     const ctx = await browser.newContext();
     try {
-      const { page, csp } = await abrirFicha(ctx);
+      const page = await ctx.newPage();
+      const csp = await vigilarCsp(page);
       const pedido = page.waitForResponse(
         (r) => r.url().includes(`/archivos/${ficha.archivos['muestra.mp4']}/descargar?disposicion=inline`)
       );
-      await abrir(page, 'muestra.mp4');
+      await page.goto(`/publicaciones/${ficha.slugId}`);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('Visor sintetico');
       const r = await pedido;
       expect([200, 206]).toContain(r.status());
       expect(r.headers()['content-type']).toContain('video/mp4');
       expect(r.headers()['content-disposition']).toMatch(/^inline/);
       expect(r.headers()['x-content-type-options']).toBe('nosniff');
 
-      const video = dialogo(page).locator('video[controls]');
+      const video = page.locator('app-reproductor-videos video[controls]');
       await expect(video).toHaveCount(1);
-      await expect(video).toHaveAttribute('aria-label', 'Video muestra.mp4');
-      await expect(video).toHaveAttribute('src', /disposicion=inline$/);
+      await expect(video).toHaveAttribute('aria-label', /^Visor sintetico .*, video$/);
+      await expect(video).toHaveAttribute('src', /disposicion=inline#t=0\.1$/);
       expect(await video.evaluate((v: HTMLVideoElement) => v.autoplay)).toBe(false);
-      // La muestra sintetica no se puede decodificar: se espera el aviso de error con reintento, nunca un cuelgue.
-      await expect(dialogo(page).getByRole('alert').or(dialogo(page).locator('video:not([hidden])'))).toBeVisible();
-      await expect(dialogo(page).getByRole('link', { name: 'Descargar muestra.mp4' })).toBeVisible();
+      await expect(dialogo(page)).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Ver muestra.mp4', exact: true })).toHaveCount(0);
+      await expect(page.getByText('muestra.mp4', { exact: true })).toHaveCount(0);
+      // La muestra sintetica no se puede decodificar: se acepta el reproductor o el aviso breve, y la descarga sigue ahi.
+      await expect(page.getByRole('link', { name: /^Descargar Visor sintetico .*, video$/ })).toBeVisible();
 
       // Range directo a traves de Nginx.
       const rango = await page.request.get(
@@ -197,8 +212,6 @@ test.describe('Fase 3 - visor publico de archivos (sin sesion)', () => {
       expect(rango.status()).toBe(206);
       expect(rango.headers()['content-range']).toBe(`bytes 100-199/${bytesDe('muestra.mp4').length}`);
       expect(Buffer.from(await rango.body()).equals(bytesDe('muestra.mp4').subarray(100, 200))).toBe(true);
-
-      await cerrar(page);
       expect(await csp()).toEqual([]);
     } finally {
       await ctx.close();
@@ -308,7 +321,7 @@ test.describe('Fase 3 - visor publico de archivos (sin sesion)', () => {
 
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
       await sinDesborde('ficha');
-      for (const m of MUESTRAS) {
+      for (const m of MUESTRAS.filter((x) => !esImagenMuestra(x))) {
         await tactil(page.getByRole('button', { name: `Ver ${m.nombre}`, exact: true }), `Ver ${m.nombre}`);
         await tactil(page.getByRole('link', { name: `Descargar ${m.nombre}`, exact: true }), `Descargar ${m.nombre}`);
       }

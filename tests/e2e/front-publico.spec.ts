@@ -244,7 +244,7 @@ test.describe('Sitio público - lista por año', () => {
     }
   });
 
-  test('filtros por año, mes y tipo viven en la URL, Limpiar los quita y volver desde la ficha los conserva', async ({ browser }) => {
+  test('filtros por año (accesos directos), mes y tipo viven en la URL, Limpiar los quita y volver desde la ficha los conserva', async ({ browser }) => {
     const ctx = await browser.newContext();
     try {
       const page = await ctx.newPage();
@@ -252,7 +252,7 @@ test.describe('Sitio público - lista por año', () => {
       await expect(page.locator('app-lista-documentos a.titulo').first()).toBeVisible();
 
       // Año
-      await page.getByLabel('Año', { exact: true }).selectOption('2025');
+      await page.getByRole('group', { name: 'Año', exact: true }).getByRole('button', { name: /^2025 \(/ }).click();
       await expect(page).toHaveURL(/[?&]anio=2025(&|$)/);
       await expect.poll(() => titulosEnLista(page)).toEqual([`FP ${SUFIJO} Noviembre 2025`, `FP ${SUFIJO} Marzo 2025`]);
 
@@ -265,17 +265,17 @@ test.describe('Sitio público - lista por año', () => {
       // Limpiar quita todo de la URL y vuelve a la lista completa.
       await page.getByRole('button', { name: 'Limpiar filtros' }).click();
       await expect(page).not.toHaveURL(/anio=|mes=|tipo=/);
-      await expect(page.getByLabel('Año', { exact: true })).toHaveValue('');
+      await expect(page.getByRole('group', { name: 'Año', exact: true }).getByRole('button', { name: 'Todos', exact: true })).toHaveAttribute('aria-pressed', 'true');
       await expect(page.getByLabel('Mes', { exact: true })).toHaveValue('');
       await expect.poll(async () => (await titulosEnLista(page)).length).toBeGreaterThanOrEqual(ORDEN_ESPERADO.length);
 
       // Tipo: los informes de 2025 y 2026 y 2024 (no las resoluciones).
-      await page.getByLabel('Tipo de documento', { exact: true }).selectOption('resolucion');
+      await page.getByRole('group', { name: 'Tipo de documento', exact: true }).getByRole('button', { name: /^Resolución \(/ }).click();
       await expect(page).toHaveURL(/[?&]tipo=resolucion(&|$)/);
       await expect.poll(() => titulosEnLista(page)).toEqual([`FP ${SUFIJO} Enero 2026`, `FP ${SUFIJO} Noviembre 2025`]);
 
       // Filtros combinados y ficha: al volver se conservan en URL, listas y resultado.
-      await page.getByLabel('Año', { exact: true }).selectOption('2025');
+      await page.getByRole('group', { name: 'Año', exact: true }).getByRole('button', { name: /^2025 \(/ }).click();
       await expect.poll(() => titulosEnLista(page)).toEqual([`FP ${SUFIJO} Noviembre 2025`]);
       await page.getByRole('link', { name: `FP ${SUFIJO} Noviembre 2025` }).click();
       await expect(page).toHaveURL(/\/publicaciones\//);
@@ -283,8 +283,8 @@ test.describe('Sitio público - lista por año', () => {
       await page.getByRole('link', { name: /^Volver a/ }).click();
       await expect(page).toHaveURL(new RegExp(`/transparencia/${SLUG_SECCION}\\?.*tipo=resolucion`));
       await expect(page).toHaveURL(/[?&]anio=2025(&|$)/);
-      await expect(page.getByLabel('Año', { exact: true })).toHaveValue('2025');
-      await expect(page.getByLabel('Tipo de documento', { exact: true })).toHaveValue('resolucion');
+      await expect(page.getByRole('group', { name: 'Año', exact: true }).getByRole('button', { name: /^2025 \(/ })).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByRole('group', { name: 'Tipo de documento', exact: true }).getByRole('button', { name: /^Resolución \(/ })).toHaveAttribute('aria-pressed', 'true');
       await expect.poll(() => titulosEnLista(page)).toEqual([`FP ${SUFIJO} Noviembre 2025`]);
     } finally {
       await ctx.close();
@@ -434,6 +434,63 @@ test.describe('Sitio público - menú', () => {
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(/\/contacto$/);
       await expect(nav).toBeHidden();
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test('submenú de Transparencia: teclado, Escape devuelve el foco, clic fuera cierra y el enlace simple se conserva', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    try {
+      const page = await ctx.newPage();
+      await page.goto('/');
+      const nav = page.getByRole('navigation', { name: 'Principal', exact: true });
+      await expect(nav.getByRole('link', { name: 'Transparencia', exact: true })).toHaveAttribute('href', '/transparencia');
+      const boton = nav.getByRole('button', { name: 'Categorías de Transparencia' });
+      await expect(boton).toHaveAttribute('aria-expanded', 'false');
+
+      await boton.focus();
+      await page.keyboard.press('Enter');
+      await expect(boton).toHaveAttribute('aria-expanded', 'true');
+      const panel = page.locator('#submenu-transparencia');
+      await expect(panel).toBeVisible();
+      await expect(panel.getByRole('link').first()).toBeVisible();
+      await expect(panel.getByRole('link', { name: /Noticias/ })).toHaveCount(0);
+
+      await panel.getByRole('link').first().focus();
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(boton).toBeFocused();
+
+      await boton.click();
+      await expect(panel).toBeVisible();
+      await page.getByRole('heading', { level: 1 }).first().click({ position: { x: 5, y: 5 } });
+      await expect(panel).toBeHidden();
+
+      await boton.click();
+      const destino = await panel.getByRole('link').last().getAttribute('href');
+      await panel.getByRole('link').last().click();
+      await expect(page).toHaveURL(new RegExp(`${destino}$`));
+      await expect(panel).toBeHidden();
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test('submenú móvil: acordeón dentro del menú hamburguesa, sin desborde horizontal', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 800 } });
+    try {
+      const page = await ctx.newPage();
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Abrir menú' }).click();
+      const boton = page.getByRole('button', { name: 'Categorías de Transparencia' });
+      await boton.click();
+      await expect(boton).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('#submenu-transparencia').getByRole('link').first()).toBeVisible();
+      const desborde = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(desborde).toBeLessThanOrEqual(1);
+      await boton.click();
+      await expect(page.locator('#submenu-transparencia')).toBeHidden();
     } finally {
       await ctx.close();
     }

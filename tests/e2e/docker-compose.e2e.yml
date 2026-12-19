@@ -9,6 +9,9 @@ services:
       # Solo del entorno E2E efimero: tres specs inician sesion admin y dos corridas seguidas comparten la ventana de 60 s.
       # El limite real de login se prueba en integracion (LimiteLoginTests); el compose oficial no se toca.
       RateLimit__Login__PermitLimit: "60"
+      # Solo del stack E2E: la suite completa carga el sitio publico cientos de veces desde una sola IP y con el limite
+      # de produccion (120/min) la API responde 429 a las consultas de modulos/filtros y fallan pruebas por ritmo, no por defecto.
+      RateLimit__Publico__PermitLimit: "2000"
     ports: !override
       - "127.0.0.1:15080:8080"
 
