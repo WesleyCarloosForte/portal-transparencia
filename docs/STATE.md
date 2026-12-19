@@ -155,3 +155,13 @@ Decisión del dueño (2026-12-18): estos puntos se dejan para antes de publicar.
   - `dotnet test tools/importer/tests/TransparenciaPuertoAdela.Importer.Tests/TransparenciaPuertoAdela.Importer.Tests.csproj --verbosity minimal` → `203/203` pasadas (`0` fallos, `0` omitidos; incluye `17` casos en `WpAssetFilterTests` y regresión `Regresion_omits_wp_thumbnails_and_plugin_assets_without_polluting_outside`).
   - `trivy fs --scanners license --quiet .` → exit `0`, sin licencias prohibidas.
 - **Siguiente paso exacto:** commit y merge `--no-ff` de `feat/importer-miniaturas` a `develop` y `git push origin develop` tras orden expresa de `@coordinator`.
+
+## OLA3-ARCHIVAR-BUZON — Baja lógica de Buzón en stack local (2026-12-19)
+
+- **Publicación:** `e26708ac-44f7-4b2d-83cd-4e74c8e67c20` ("Buzón de Quejas y Sugerencias", único adjunto `submit-spin.svg`).
+- **Operación vía API oficial (`http://localhost:5081`, sin `psql`):**
+  - `GET /api/publico/publicaciones/e26708ac-44f7-4b2d-83cd-4e74c8e67c20` inicial: `200` (`version: 1`, `tokenConcurrencia: 4`).
+  - `POST /api/admin/publicaciones/e26708ac-44f7-4b2d-83cd-4e74c8e67c20/archivar` (`versionEsperada: 4`, motivo: decisión del dueño de no tener Buzón en el portal v1): `200`.
+  - `GET /api/publico/publicaciones/e26708ac-44f7-4b2d-83cd-4e74c8e67c20` posterior inmediato: `200` (probable caché de respuesta pública).
+- **Verificación listado público:** `GET /api/publico/publicaciones?busqueda=Buzon` ya NO incluye `e26708ac-44f7-4b2d-83cd-4e74c8e67c20` (solo devuelve `f4acef19-...`). El detalle por ID (`?v=2`) sigue devolviendo `200` al quedar `archived` (estado histórico/terminal).
+- **Decisión Letras de Leyes 5189/5282:** las publicaciones con 2 letras (`G+H`, `C+J`, `C+Q`) se mantienen en **ambas** secciones.

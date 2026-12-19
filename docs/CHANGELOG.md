@@ -2,6 +2,11 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-19 — OLA3-ARCHIVAR-BUZON: baja lógica de Buzón en stack local
+### Cambiado
+- Archivada vía API oficial (`POST /api/admin/publicaciones/e26708ac-44f7-4b2d-83cd-4e74c8e67c20/archivar` → `200`) la publicación "Buzón de Quejas y Sugerencias" (`submit-spin.svg`) en el stack local por decisión del dueño. El listado público activo (`?busqueda=Buzon`) ya no la incluye; el detalle por ID (`?v=2`) devuelve `200` al quedar `archived` (estado histórico/terminal).
+- Decisión Letras de Leyes 5189/5282: las publicaciones con 2 letras (`G+H`, `C+J`, `C+Q`) se mantienen en **ambas** secciones.
+
 ## [Unreleased] — 2026-12-19 — OLA2-IMPORTER-FILTER: filtro de miniaturas WP y activos de plugins (feat/importer-miniaturas)
 ### Agregado
 - `WpAssetFilter.cs`: omite miniaturas autogeneradas de WordPress (`-\d+x\d+(?=\.[^./]+$)`, `GeneratedRegex` con timeout `100 ms`) y activos técnicos de plugins (`/wp-content/plugins/`).

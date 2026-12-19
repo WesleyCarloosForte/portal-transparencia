@@ -89,3 +89,10 @@ La sección completa está en `docs/STATE.md`, "REQUISITOS ANTES DE PRODUCCIÓN"
 - Leer `AGENTS.md` y `CLAUDE.md` antes de tocar código.
 - Flujo Git: trabajar en `feat/*`, merge `--no-ff` a `develop` solo con pruebas en verde y dictamen de QA.
 - Todo se ejecuta dentro de Docker.
+
+## Cierre OLA2 / OLA3 (2026-12-19)
+
+- **Resuelto (`45ba083`):** filtro de miniaturas WP (`-\d+x\d+(?=\.[^./]+$)`) y activos de plugins (`/wp-content/plugins/`) en `tools/importer`.
+- **Resuelto (`OLA3-ARCHIVAR-BUZON`):** baja lógica (`archived` vía API oficial) de la publicación `e26708ac-44f7-4b2d-83cd-4e74c8e67c20` ("Buzón de Quejas y Sugerencias", único adjunto `submit-spin.svg`) por decisión del dueño ("no habrá Buzón en el portal v1").
+- **Nota real verificada:** el listado público activo (`GET /api/publico/publicaciones?busqueda=Buzon`) ya NO incluye `e26708ac-44f7-4b2d-83cd-4e74c8e67c20`; el detalle público por ID (`/api/publico/publicaciones/{id}?v=2`) sigue devolviendo HTTP `200` al quedar `archived` (estado histórico/terminal).
+- **Decisión Letras de Leyes 5189/5282:** las publicaciones con 2 letras (`G+H`, `C+J`, `C+Q`) se mantienen en **ambas** secciones.
