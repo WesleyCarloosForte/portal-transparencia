@@ -198,3 +198,13 @@ Decisión del dueño (2026-12-18): estos puntos se dejan para antes de publicar.
   - Licencias (`trivy fs --scanners license --quiet .`): exit `0`, sin licencias prohibidas.
   - Stack local (`docker compose up -d --build api web`): `api` healthy, `web` HTTP `200`, `GET /api/publico/redes-sociales` HTTP `200`.
 - **Siguiente paso exacto:** commits atómicos, merge `--no-ff` de `feat/inicio-y-redes-sociales` a `develop` y `git push origin develop` tras orden expresa de `@coordinator`.
+
+## OLA6-FIX-COOKIE-SAFARI — Cierre de `feat/fix-safari-cookie-local` (2026-12-19)
+
+- **Rama:** `feat/fix-safari-cookie-local` (desde `develop` `6a0fde8`), con dictamen **`APROBADO`** de `security-qa-reviewer`.
+- **Causa raíz y fix:** eliminada línea 69 (`o.Cookie.SecurePolicy = CookieSecurePolicy.Always;`) en `src/TransparenciaPuertoAdela.Security/Identidad/SeguridadServiceCollectionExtensions.cs`, que sobrescribía `SameAsRequest` en `Development`. En `Production`/`Staging` `portal.sid` sigue siendo `CookieSecurePolicy.Always` (conservando `HttpOnly = true`, `SameSite = Strict`, `Path = "/"`).
+- **Verificación real:**
+  - `TransparenciaPuertoAdela.RegressionTests`: `18/18` pasadas (incluye `SafariCookieLocalTests.cs`: `SameAsRequest` en `Development`, `Always` en `Production`).
+  - `trivy fs --scanners license --quiet .`: exit `0`, sin licencias prohibidas.
+  - `docker compose up -d --build api`: `ASPNETCORE_ENVIRONMENT=Development` confirmado en `portal-transparencia-api-1`.
+- **Siguiente paso exacto:** commits atómicos, merge `--no-ff` a `develop` y `git push origin develop` tras orden expresa de `@coordinator`.

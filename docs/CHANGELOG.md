@@ -2,6 +2,16 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-19 — OLA6-FIX-COOKIE-SAFARI: cookie `portal.sid` en HTTP local (feat/fix-safari-cookie-local)
+### Corregido
+- Eliminada sobrescritura `o.Cookie.SecurePolicy = CookieSecurePolicy.Always` en `SeguridadServiceCollectionExtensions.cs:69`, permitiendo `SameAsRequest` en `Development` (Safari sobre `http://localhost:4202`) y manteniendo `Always` en `Production`/`Staging`.
+- Test de regresión permanente `SafariCookieLocalTests.cs`.
+### Verificado
+- `TransparenciaPuertoAdela.RegressionTests`: `18/18` pasadas.
+- `trivy fs --scanners license --quiet .`: `0` hallazgos prohibidos.
+- `docker compose up -d --build api`: `ASPNETCORE_ENVIRONMENT=Development` confirmado.
+- Dictamen `security-qa-reviewer`: **APROBADO** para commit y merge `--no-ff` a `develop`.
+
 ## [Unreleased] — 2026-12-19 — OLA5-INICIO-REDES: limpieza de Inicio y módulo de Redes Sociales (feat/inicio-y-redes-sociales)
 ### Agregado
 - Backend: `GET /api/publico/redes-sociales` (anónimo), `GET/PUT /api/admin/redes-sociales` (`Permisos.ContenidosRead`/`ContenidosWrite`, reutiliza `ContenidoInstitucional` grupo `redes`) y `ValidadorRedesSociales.cs` (`https://`, hosts FB/IG permitidos, `/p/` o `/reel/` máx. 6).

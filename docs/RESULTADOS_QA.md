@@ -384,3 +384,14 @@ Consulta sobre `publicaciones` (estado `published`, activo) join `publicaciones_
 - Licencias (`trivy fs --scanners license .`): `0` hallazgos prohibidos.
 - Dictamen security-qa-reviewer: **APROBADO** para commit y merge `--no-ff` de `feat/inicio-y-redes-sociales` a `develop`.
 - Pendientes / no verificado: commits atómicos, merge `--no-ff` a `develop` y `git push` (pendiente de orden expresa).
+
+## OLA6-FIX-COOKIE-SAFARI — Cierre de `feat/fix-safari-cookie-local`
+- Fecha (UTC): 2026-12-19
+- Rama / commit: `feat/fix-safari-cookie-local` (desde `develop` `6a0fde8`)
+- Entorno: Docker / PostgreSQL real / stack local (`api`)
+- Comandos ejecutados y resultado real:
+  - `dotnet test tests/regression/` → `18/18` pasadas (incluye `SafariCookieLocalTests.cs`: `SameAsRequest` en `Development`, `Always` en `Production`).
+  - `trivy fs --scanners license --quiet .` → exit `0`, sin licencias prohibidas.
+  - `docker compose up -d --build api` → `ASPNETCORE_ENVIRONMENT=Development` confirmado en `portal-transparencia-api-1`.
+- Dictamen security-qa-reviewer: **APROBADO** para commit y merge `--no-ff` de `feat/fix-safari-cookie-local` a `develop`.
+- Pendientes / no verificado: commit, merge `--no-ff` a `develop` y `git push` (pendiente de orden expresa).

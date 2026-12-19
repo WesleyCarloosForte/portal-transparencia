@@ -66,7 +66,6 @@ public static class SeguridadServiceCollectionExtensions
         {
             o.Cookie.Name = NombreCookieSesion;
             o.Cookie.HttpOnly = true;
-            o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             o.Cookie.SameSite = SameSiteMode.Strict;
             o.Cookie.Path = "/";
             o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
