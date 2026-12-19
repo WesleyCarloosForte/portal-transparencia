@@ -260,3 +260,63 @@ Verificación matemática y HTTP real contra el stack local activo (`docker comp
 - **Corrección de `tests/e2e/run-e2e.sh`:** E2E completo con `.env` local presente (`MFA_OBLIGATORIO=false`): `17 passed`, `Seguridad__MfaObligatorio=true` dentro de la API efímera; `--down` sin `POSTGRES_PASSWORD` previa termina con código 0 y deja sin contenedores ni volúmenes del stack.
 - **Integración:** Fase 3 a `develop` por autorización de Dalvi del 2026-12-16.
 - **Mejoras de severidad baja pendientes:** (a) `ValidadorSvg`/nodos de texto de `<style>`; (b) `LectorCsv` y comillas escapadas; (c) cupo de concurrencia de `/csv` ante cancelación del cliente.
+
+## FRONT-CIERRE — Cierre corto del front público (feat/front-publico)
+
+- **Fecha:** 2026-12-16. **Rama:** `feat/front-publico`. Commits: `8ea576d` (E4 Transparencia), `5f6eab6` (E6 parte API), `3464b63` (`fix(front): correcciones de la revisión en pantalla`).
+- **Verificación local (lo ejecutado antes de este cierre):** Vitest 33 archivos, 210 pruebas en verde; `ng build` OK; revisión en pantalla a 1280 y 360 px.
+- **Pruebas de API:** 29 de contenidos y 181 unitarias (`5f6eab6`).
+- **Correcciones en pantalla:** altura de fotos en noticias; columnas de la tabla desalineadas; título vacío en `/transparencia/:slug` (regresión en `listado-publico-page.spec.ts`); tipo de documento sin etiqueta en la ficha.
+- **Portal local:** 136 publicaciones (110 documentos, 26 noticias). Respaldo: `archivo-local/respaldos/portal-dev-antes-front-publico-20261216-135647.dump`.
+- **No corrido (pendiente en E8):** integración completa, regresión completa, Playwright, trivy, revisión de seguridad.
+- **No medido:** contraste del título sobre la foto.
+
+### Archivos repetidos en fichas publicadas (solo lectura, no se borró nada)
+
+Consulta sobre `publicaciones` (estado `published`, activo) join `publicaciones_archivos` join `archivos`, agrupando por ficha y `sha256` con más de una copia en la versión vigente. Resultado real: 136 publicadas activas; 7 fichas con archivos repetidos; 8 copias sobrantes.
+
+| Ficha (título) | sha256 (12) | Copias |
+|---|---|---|
+| Detalle de Personal Comisionado – 2025 | 923c4fe76712 | 2 |
+| Detalle de Personal Comisionado – Octubre 2025 | 627d2e3e2945 | 2 |
+| Detalle de Personal Comisionado – Setiembre 2025 | 8908c29931b4 | 2 |
+| Marco Legal de Creación (Ley N° 6098) y Cuentas Institucionales | 2c6dd944762a | 2 |
+| Nómina de Funcionarios (SICCA) – Enero 2026 | 5bdf843a525a | 2 |
+| Nómina de Funcionarios (SICCA) – Setiembre 2026 | 9110bbd07bfa | 2 |
+| UTA / PATIP – Plan Anticorrupción y Seguimiento (2025) | 11926c1c86ce | 3 |
+
+- Pendiente: decidir con Dalvi si se conserva una sola copia por ficha (sin borrar nada histórico por defecto).
+
+---
+
+## FRONT-E8 — Cierre del front público con E2E pendientes
+
+- **Fecha:** 2026-12-16. **Rama:** `feat/front-publico`. Commits de front: `4b7a208`, `ca5a56e`, `670c786`, `8d1055c`.
+- **Origen de los resultados:** reportados por el agente principal en esta sesión; no se ejecutaron de nuevo en esta tarea (solo se editaron docs y se commitearon los `tests/e2e`).
+- **Seguridad:** `8d1055c` (MFA obligatorio fuera de Development/Local; módulos ocultos fuera del sitio público). Dictamen APROBADO.
+- **Unitarias y de integración (PostgreSQL real):** .NET unitarias 191/191; integración 189/189.
+- **Regresión:** 16/16.
+- **Angular:** 244/244.
+- **Licencias y secretos (`trivy`):** sin HIGH/CRITICAL ni secretos.
+- **Portal local:** 136 publicaciones.
+- **Playwright E2E: NO está en verde.**
+  - (a) `tests/e2e/fase3-nomina.spec.ts`, "flujo completo con CSV real del ZIP": agota 60 s; causa desconocida.
+  - (b) `tests/e2e/front-publico.spec.ts:553`: foco visible en `/noticias` a 360 px falla en 4 enlaces. Las tarjetas marcan el foco en el article con `:has(a:focus-visible)`; sin confirmar si es defecto del sitio o de la prueba.
+  - Por (b) no corrieron foco/desborde de `/servicios`, `/autoridades`, `/ciudad`, `/contacto` ni contraste sobre la foto.
+  - Commit `test(front): selectores exactos en recorridos`: cambios `exact: true` en selectores de ambos archivos; sin verificar en corrida.
+- **Dictamen security-qa-reviewer:** PENDIENTE para el cierre E2E (la seguridad del código tiene dictamen APROBADO según lo reportado).
+- **Pendientes / no verificado:** resolver (a) y (b); correr solo esos dos archivos E2E; contraste sobre la foto; permiso de Dalvi para integrar a `develop`. Pendiente de Dalvi: escudo; dirección, correo, teléfono y horario.
+
+## CIERRE-SUBMENUS — Submenú, categorías y medios (feat/submenus-categorias)
+
+- **Fecha:** 2026-12-18. **Rama:** `feat/submenus-categorias`. Commits: `e52179c` (grupos de categorías), `1ac1278` (portada), `3cf1f8d` (submenú), `a2e5aa8` (carrusel, videos y fotos), `ebef9ba` (recorridos del submenú), `9155c30` (E2E actualizados a filtros por botones, video directo y submenú).
+- **Migración:** `20261218120000_GruposDeModulos` (tres grupos guardados en la base). Su Down desagrupa también los hijos que el administrador haya movido a esos grupos (observación menor, pendiente).
+- **Unitarias y de integración:** Vitest 291; .NET unitarias 191; integración 194. La integración con el ZIP real de nóminas probablemente no se ejecutó porque el archivo no estaba montado.
+- **Regresión:** 16/16. Incluye: foto de portada que tapaba buscador y accesos; fotos repetidas por miniaturas de WordPress; respuesta vieja que pisaba a la nueva al navegar rápido.
+- **Importador:** 185.
+- **Playwright E2E:** 37/37.
+- **Revisión de código:** APROBADO (revisor en sonnet).
+- **Licencias, secretos y vulnerabilidades (`trivy`):** sin licencias prohibidas, secretos ni HIGH/CRITICAL.
+- **Datos:** 21 publicaciones con miniaturas de WordPress, unas 60 imágenes de más; se ocultan en pantalla y no se borró nada.
+- **Sin probar:** iPhone/Safari real; deslizar con el dedo; reproducir un video real.
+- **Pendientes:** requisitos antes de producción (`docs/STATE.md`, sección `REQUISITOS ANTES DE PRODUCCIÓN`); siguiente paso exacto en `docs/STATE.md`.

@@ -3,6 +3,7 @@ using TransparenciaPuertoAdela.Api.Infraestructura;
 using TransparenciaPuertoAdela.Domain.Archivos;
 using TransparenciaPuertoAdela.Domain.Archivos.Csv;
 using TransparenciaPuertoAdela.Domain.Casos;
+using TransparenciaPuertoAdela.Domain.Contenidos;
 using TransparenciaPuertoAdela.Domain.Modulos;
 using TransparenciaPuertoAdela.Domain.Publicaciones;
 
@@ -18,30 +19,64 @@ public static class PublicoEndpoints
     {
         var g = api.MapGroup("/publico").AllowAnonymous().RequireRateLimiting(PoliticaLimite);
 
-        g.MapGet("/modulos", async (IModuloRepositorio repo, CancellationToken ct) =>
-            Results.Ok((await repo.ListarPublicosAsync(ct)).Select(ModuloMapeo.ADtoPublico).ToList()));
+        g.MapGet("/modulos", async (IModuloRepositorio repo, IPublicacionRepositorio pubs, CancellationToken ct) =>
+            Results.Ok(ModuloMapeo.ADtosPublicos(
+                await repo.ListarPublicosAsync(ct), await repo.ObtenerMapaPadresAsync(ct), await pubs.TotalesPublicosPorModuloAsync(ct))));
 
-        g.MapGet("/modulos/{slug}", async (string slug, IModuloRepositorio repo, CancellationToken ct) =>
-            await repo.ObtenerPublicoPorSlugAsync(slug, ct) is { } m
-                ? Results.Ok(ModuloMapeo.ADtoPublico(m))
-                : Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado"));
+        g.MapGet("/modulos/{slug}", async (string slug, IModuloRepositorio repo, IPublicacionRepositorio pubs, CancellationToken ct) =>
+        {
+            if (await repo.ObtenerPublicoPorSlugAsync(slug, ct) is not { } m)
+            {
+                return Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado");
+            }
+
+            var dto = ModuloMapeo.ADtosPublicos(await repo.ListarPublicosAsync(ct), await repo.ObtenerMapaPadresAsync(ct), await pubs.TotalesPublicosPorModuloAsync(ct))
+                .FirstOrDefault(d => d.Id == m.Id);
+            return dto is null ? Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado") : Results.Ok(dto);
+        });
+
+        g.MapGet("/contenidos", async (IContenidoRepositorio repo, CancellationToken ct, string? grupo = null) =>
+        {
+            if (grupo is not null && !GruposContenido.EsValido(grupo))
+            {
+                return Respuestas.Problema(StatusCodes.Status400BadRequest, "Grupo invalido");
+            }
+
+            return Results.Ok((await repo.ListarPublicosAsync(grupo, ct)).Select(ContenidoMapeo.ADtoPublico).ToList());
+        });
 
         g.MapGet("/publicaciones", async (IPublicacionRepositorio repo, CancellationToken ct,
             int pagina = 1, int tamano = 20, string? moduloSlug = null, string? tipoDocumento = null,
-            int? anioPeriodo = null, int? numeroPeriodo = null, string? dependencia = null, string? q = null) =>
+            int? anioPeriodo = null, int? numeroPeriodo = null, string? dependencia = null, string? q = null,
+            int? mes = null, string? orden = null, string? excluirModuloSlug = null) =>
         {
             if (Paginacion.Validar(pagina, tamano) is { } error)
             {
                 return error;
             }
 
-            if (q is { Length: > 200 } || moduloSlug is { Length: > 100 } || tipoDocumento is { Length: > 100 } || dependencia is { Length: > 200 })
+            if (ValidarFiltros(q, moduloSlug, tipoDocumento, dependencia, mes, orden, excluirModuloSlug) is { } invalido)
             {
-                return Respuestas.Problema(StatusCodes.Status400BadRequest, "Parametro demasiado largo");
+                return invalido;
             }
 
             return Results.Ok(await repo.BuscarPublicasAsync(new FiltroPublicacionesPublicas(
-                pagina, tamano, moduloSlug, tipoDocumento, anioPeriodo, numeroPeriodo, dependencia, q), ct));
+                pagina, tamano, moduloSlug, tipoDocumento, anioPeriodo, numeroPeriodo, dependencia, q, mes, orden, excluirModuloSlug), ct));
+        });
+
+        // Ruta literal: tiene prioridad sobre /publicaciones/{idOSlugId}.
+        g.MapGet("/publicaciones/filtros", async (IPublicacionRepositorio repo, CancellationToken ct,
+            string? moduloSlug = null, string? tipoDocumento = null, int? anioPeriodo = null, string? dependencia = null,
+            string? q = null, int? mes = null, string? excluirModuloSlug = null) =>
+        {
+            if (ValidarFiltros(q, moduloSlug, tipoDocumento, dependencia, mes, null, excluirModuloSlug) is { } invalido)
+            {
+                return invalido;
+            }
+
+            return Results.Ok(await repo.ObtenerFiltrosPublicosAsync(new FiltroPublicacionesPublicas(
+                ModuloSlug: moduloSlug, TipoDocumento: tipoDocumento, AnioPeriodo: anioPeriodo, Dependencia: dependencia,
+                Q: q, Mes: mes, ExcluirModuloSlug: excluirModuloSlug), ct));
         });
 
         g.MapGet("/publicaciones/{idOSlugId}", async (string idOSlugId, IPublicacionRepositorio repo, CancellationToken ct) =>
@@ -144,5 +179,26 @@ public static class PublicoEndpoints
                 return Respuestas.Problema(StatusCodes.Status422UnprocessableEntity, "El CSV no se pudo leer");
             }
         }).RequireRateLimiting(PoliticaLimiteCsv);
+    }
+
+    private static IResult? ValidarFiltros(string? q, string? moduloSlug, string? tipoDocumento, string? dependencia, int? mes, string? orden, string? excluirModuloSlug = null)
+    {
+        if (q is { Length: > 200 } || moduloSlug is { Length: > 100 } || tipoDocumento is { Length: > 100 } || dependencia is { Length: > 200 } || excluirModuloSlug is { Length: > 100 })
+        {
+            return Respuestas.Problema(StatusCodes.Status400BadRequest, "Parametro demasiado largo");
+        }
+
+        var errores = new Dictionary<string, string[]>();
+        if (mes is < 1 or > 12)
+        {
+            errores["mes"] = ["Debe estar entre 1 y 12."];
+        }
+
+        if (!OrdenPublicaciones.EsValido(orden))
+        {
+            errores["orden"] = [$"Valores admitidos: {OrdenPublicaciones.Periodo}, {OrdenPublicaciones.Fecha}."];
+        }
+
+        return errores.Count == 0 ? null : Results.ValidationProblem(errores);
     }
 }

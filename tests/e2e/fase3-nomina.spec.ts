@@ -784,15 +784,31 @@ test.describe('Fase 3 E2E - Flujo real con ZIP (D1, D2, D8)', () => {
       // 4) Buscar sin acentos en el portal público y verificar en Nóminas y Personal.
       await anonPage.goto('/');
       await anonPage.locator('#buscar-portada').fill(busquedaSinAcentos);
-      await anonPage.getByRole('button', { name: 'Buscar' }).click();
-      await expect(anonPage).toHaveURL(/\/nominas\?/);
+      await anonPage.getByRole('button', { name: 'Buscar', exact: true }).click();
+      // El buscador de la portada lleva al índice de transparencia con el texto en la URL.
+      await expect(anonPage).toHaveURL(/\/transparencia\?(?:.*&)?q=/);
       await expect(anonPage.getByRole('link', { name: tituloConAcentos })).toBeVisible();
+      // Filtros nuevos del índice (Año, Mes, Sección, Tipo) y ya no "Número de período".
+      for (const etiqueta of ['Año', 'Mes', 'Sección', 'Tipo de documento']) {
+        await expect(anonPage.getByLabel(etiqueta, { exact: true })).toBeVisible();
+      }
+      await expect(anonPage.getByLabel('Número de período')).toHaveCount(0);
+      // La lista se agrupa por año: el período 2025 tiene su encabezado.
+      await expect(anonPage.getByRole('heading', { level: 2, name: '2025' })).toBeVisible();
 
       await anonPage.goto('/transparencia/personal');
       await anonPage.locator('#f-q').fill(busquedaSinAcentos);
-      await anonPage.getByRole('button', { name: 'Buscar' }).click();
+      await anonPage.getByRole('button', { name: 'Buscar', exact: true }).click();
       const enlacePersonal = anonPage.getByRole('link', { name: tituloConAcentos });
       await expect(enlacePersonal).toBeVisible();
+      // En una sección fija no hay filtro Sección, pero sí Año, Mes y Tipo.
+      await expect(anonPage.getByLabel('Sección', { exact: true })).toHaveCount(0);
+      // En la página de una categoría, Año y Tipo son accesos directos (grupos de botones con aria-pressed) y Mes sigue siendo lista.
+      await expect(anonPage.getByRole('group', { name: 'Año', exact: true })).toBeVisible();
+      await expect(anonPage.getByLabel('Mes', { exact: true })).toBeVisible();
+      // Esta nómina no informa tipo: el acceso "Tipo de documento" solo aparece si hay tipos, y la tabla lo dice.
+      await expect(anonPage.getByRole('group', { name: 'Tipo de documento', exact: true })).toHaveCount(0);
+      await expect(anonPage.getByText('Sin tipo informado')).toBeVisible();
 
       // 5) Entrar a la ficha pública, descargar por Nginx y verificar SHA-256 idéntico byte a byte.
       await enlacePersonal.click();

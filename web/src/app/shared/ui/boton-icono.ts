@@ -13,8 +13,8 @@ import { ICONOS_VISOR, NombreIcono } from './iconos-visor';
     :host { display: inline-flex; flex: none; }
     .bi { display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; height: 2rem; padding: 0 .3rem; border: 0; border-radius: 6px;
       background: transparent; color: var(--color-primario); line-height: 1; text-decoration: none; cursor: pointer; }
-    .bi:hover:not(:disabled):not([aria-disabled='true']) { background: rgba(31, 78, 121, .12); }
-    .bi:focus-visible { outline: 2px solid var(--color-foco); outline-offset: 0; background: rgba(31, 78, 121, .12); }
+    .bi:hover:not(:disabled):not([aria-disabled='true']) { background: rgba(28, 85, 62, .12); }
+    .bi:focus-visible { outline: 2px solid var(--color-foco); outline-offset: 0; background: rgba(28, 85, 62, .12); }
     .bi:disabled { opacity: .4; cursor: default; }
     svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     @media (pointer: coarse) { .bi { min-width: 2.5rem; height: 2.5rem; } }

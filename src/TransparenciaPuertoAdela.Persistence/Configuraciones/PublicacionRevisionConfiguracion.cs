@@ -8,6 +8,13 @@ namespace TransparenciaPuertoAdela.Persistence.Configuraciones;
 /// <summary>Historial append-only: el trigger de la migracion rechaza UPDATE, DELETE y TRUNCATE.</summary>
 public sealed class PublicacionRevisionConfiguracion : IEntityTypeConfiguration<PublicacionRevision>
 {
+    public const string SqlTipoPeriodo = "snapshot->>'tipoPeriodo'";
+
+    public const string SqlFechaDocumentoNum =
+        "CASE WHEN snapshot->>'fechaDocumento' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN " +
+        "substr(snapshot->>'fechaDocumento', 1, 4)::integer * 10000 + substr(snapshot->>'fechaDocumento', 6, 2)::integer * 100 + " +
+        "substr(snapshot->>'fechaDocumento', 9, 2)::integer END";
+
     public void Configure(EntityTypeBuilder<PublicacionRevision> b)
     {
         b.ToTable("publicaciones_revisiones", t =>
@@ -32,6 +39,9 @@ public sealed class PublicacionRevisionConfiguracion : IEntityTypeConfiguration<
         b.Property(r => r.TextoBusqueda).HasColumnType("text").ValueGeneratedOnAdd();
         b.Property(r => r.TextoBusqueda).Metadata.SetBeforeSaveBehavior(PropertySaveBehavior.Ignore);
         b.Property(r => r.TextoBusqueda).Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
+        // Columnas generadas (STORED) desde el snapshot: permiten ordenar/filtrar por periodo y fecha del documento en SQL.
+        b.Property(r => r.TipoPeriodo).HasColumnType("text").HasComputedColumnSql(SqlTipoPeriodo, stored: true);
+        b.Property(r => r.FechaDocumentoNum).HasColumnType("integer").HasComputedColumnSql(SqlFechaDocumentoNum, stored: true);
         b.HasOne<Publicacion>().WithMany().HasForeignKey(r => r.PublicacionId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(r => new { r.PublicacionId, r.Evento, r.Version });
         // Una sola revision publicada por (ficha, version): defensa extra contra doble publicar.

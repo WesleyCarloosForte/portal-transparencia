@@ -6,23 +6,6 @@ import { PERMISOS } from './core/auth/permisos';
 const TITULO = 'Portal de Transparencia - Puerto Adela';
 
 export const routes: Routes = [
-  { path: '', title: TITULO, loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage) },
-  {
-    path: 'nominas',
-    title: `Nóminas - ${TITULO}`,
-    data: { slug: 'nominas', titulo: 'Nóminas' },
-    loadComponent: () => import('./features/publico/listado-publico-page').then((m) => m.ListadoPublicoPage),
-  },
-  {
-    path: 'transparencia/:slug',
-    title: `Transparencia - ${TITULO}`,
-    loadComponent: () => import('./features/publico/listado-publico-page').then((m) => m.ListadoPublicoPage),
-  },
-  {
-    path: 'publicaciones/:slugId',
-    title: `Publicación - ${TITULO}`,
-    loadComponent: () => import('./features/publico/ficha-publica-page').then((m) => m.FichaPublicaPage),
-  },
   {
     path: 'admin/ingresar',
     title: `Ingresar - ${TITULO}`,
@@ -40,6 +23,12 @@ export const routes: Routes = [
         title: `Módulos - ${TITULO}`,
         canActivate: [permissionGuard(PERMISOS.modulosLeer)],
         loadComponent: () => import('./features/admin/modulos/modulos-page').then((m) => m.ModulosPage),
+      },
+      {
+        path: 'contenidos',
+        title: `Textos del sitio - ${TITULO}`,
+        canActivate: [permissionGuard(PERMISOS.contenidosLeer)],
+        loadComponent: () => import('./features/admin/contenidos/contenidos-page').then((m) => m.ContenidosPage),
       },
       {
         path: 'publicaciones',
@@ -74,5 +63,45 @@ export const routes: Routes = [
       { path: 'acceso-denegado', title: `Acceso denegado - ${TITULO}`, loadComponent: () => import('./features/admin/acceso-denegado/acceso-denegado-page').then((m) => m.AccesoDenegadoPage) },
     ],
   },
-  { path: '**', title: `No encontrado - ${TITULO}`, loadComponent: () => import('./features/no-encontrado/no-encontrado-page').then((m) => m.NoEncontradoPage) },
+  {
+    path: '',
+    loadComponent: () => import('./shared/ui/layout-publico').then((m) => m.LayoutPublico),
+    children: [
+    { path: '', title: TITULO, loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage) },
+    {
+      path: 'nominas',
+      title: `Nóminas - ${TITULO}`,
+      data: { slug: 'nominas', titulo: 'Nóminas' },
+      loadComponent: () => import('./features/publico/listado-publico-page').then((m) => m.ListadoPublicoPage),
+    },
+    {
+      path: 'noticias',
+      title: `Noticias - ${TITULO}`,
+      loadComponent: () => import('./features/noticias/noticias-page').then((m) => m.NoticiasPage),
+    },
+    // La sección de noticias vive en /noticias; debe ir antes de transparencia/:slug.
+    { path: 'transparencia/noticias-y-actividades', pathMatch: 'full', redirectTo: 'noticias' },
+    {
+      path: 'transparencia',
+      pathMatch: 'full',
+      title: `Transparencia - ${TITULO}`,
+      loadComponent: () => import('./features/publico/listado-publico-page').then((m) => m.ListadoPublicoPage),
+    },
+    {
+      path: 'transparencia/:slug',
+      title: `Transparencia - ${TITULO}`,
+      loadComponent: () => import('./features/publico/listado-publico-page').then((m) => m.ListadoPublicoPage),
+    },
+    { path: 'servicios', title: `Servicios - ${TITULO}`, loadComponent: () => import('./features/institucional/servicios-page').then((m) => m.ServiciosPage) },
+    { path: 'autoridades', title: `Autoridades - ${TITULO}`, loadComponent: () => import('./features/institucional/autoridades-page').then((m) => m.AutoridadesPage) },
+    { path: 'ciudad', title: `La ciudad - ${TITULO}`, loadComponent: () => import('./features/institucional/ciudad-page').then((m) => m.CiudadPage) },
+    { path: 'contacto', title: `Contacto - ${TITULO}`, loadComponent: () => import('./features/institucional/contacto-page').then((m) => m.ContactoPage) },
+    {
+      path: 'publicaciones/:slugId',
+      title: `Publicación - ${TITULO}`,
+      loadComponent: () => import('./features/publico/ficha-publica-page').then((m) => m.FichaPublicaPage),
+    },
+    { path: '**', title: `No encontrado - ${TITULO}`, loadComponent: () => import('./features/no-encontrado/no-encontrado-page').then((m) => m.NoEncontradoPage) },
+    ],
+  },
 ];

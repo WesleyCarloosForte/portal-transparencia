@@ -16,6 +16,9 @@ public static class AccionesAuditoria
     public const string ModuloCreado = "modulos.creado";
     public const string ModuloEditado = "modulos.editado";
     public const string ModuloArchivado = "modulos.archivado";
+    public const string ContenidoCreado = "contenidos.creado";
+    public const string ContenidoEditado = "contenidos.editado";
+    public const string ContenidoVisibilidad = "contenidos.visibilidad";
     public const string ArchivoSubido = "archivos.subido";
     public const string ArchivoDescargaAdmin = "archivos.descarga_admin";
     public const string PublicacionCreada = "publicaciones.creada";

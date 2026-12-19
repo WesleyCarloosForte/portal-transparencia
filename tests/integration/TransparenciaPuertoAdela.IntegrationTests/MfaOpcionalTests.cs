@@ -10,7 +10,27 @@ namespace TransparenciaPuertoAdela.IntegrationTests;
 public class MfaOpcionalTests
 {
     private static PortalFactory SinMfa() =>
-        PortalFactory.Con(ajustes: new Dictionary<string, string> { ["Seguridad:MfaObligatorio"] = "false" });
+        PortalFactory.Con(ajustes: new Dictionary<string, string> { ["Seguridad:MfaObligatorio"] = "false" }, entorno: "Development");
+
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    [InlineData("Testing")]
+    public void Con_false_fuera_de_un_entorno_local_la_API_no_arranca(string entorno)
+    {
+        using var fabrica = PortalFactory.Con(
+            ajustes: new Dictionary<string, string> { ["Seguridad:MfaObligatorio"] = "false" }, entorno: entorno);
+        var ex = Assert.ThrowsAny<Exception>(() => fabrica.CreateClient());
+        Assert.Contains("MfaObligatorio", ex.ToString());
+    }
+
+    [Fact]
+    public void Con_false_en_Development_arranca()
+    {
+        using var fabrica = SinMfa();
+        using var cliente = fabrica.CreateClient();
+        Assert.False(fabrica.Services.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.MfaObligatorio);
+    }
 
     [Fact]
     public async Task Por_defecto_MFA_es_obligatorio_y_pide_codigo_a_quien_lo_tiene_activo()

@@ -2,6 +2,71 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-18 — CIERRE-SUBMENUS: submenú, categorías y medios; merge a develop (feat/submenus-categorias)
+### Agregado
+- Menú Transparencia desplegable con tres grupos guardados en la base (migración `20261218120000_GruposDeModulos`): Rendición y control, Leyes de transparencia, Normativa y documentos. Filtrar por un grupo incluye sus categorías.
+- API de módulos con `totalPublicaciones`; ruta de navegación, categorías relacionadas y botones por año y tipo.
+### Cambiado
+- Publicaciones: fotos en carrusel sin modal ni nombres; videos en reproductor directo; "Procedencia" quitada de la pantalla (el dato sigue en la API, ver `STATE.md`).
+- E2E actualizados a filtros por botones, video directo y submenú (`9155c30`, `test(e2e)`).
+### Corregido
+- La foto de portada tapaba el buscador y los accesos (`1ac1278`, con regresión).
+- Fotos repetidas: el importador trajo las miniaturas de WordPress (21 publicaciones, unas 60 imágenes de más). Se ocultan en pantalla; no se borró nada.
+- Al navegar rápido, una respuesta vieja pisaba a la nueva (con regresión).
+### Verificado
+- Vitest 291; .NET unitarias 191; integración 194; regresión 16; importador 185; E2E 37/37; `trivy` sin licencias prohibidas, secretos ni HIGH/CRITICAL.
+- Revisión de código: APROBADO (revisor en sonnet).
+- El merge incluye `feat/front-publico`; sus E2E pendientes quedan cubiertos por esta corrida.
+### No probado
+- Prueba de integración con el ZIP real de nóminas: probablemente no se ejecutó porque el archivo no estaba montado.
+- Sin probar: iPhone/Safari real, deslizar con el dedo, reproducir un video real.
+### Pendiente
+- Requisitos antes de producción (sección de `docs/STATE.md`, decisión del dueño: se dejan para antes de publicar).
+- Siguiente paso exacto: en `docs/STATE.md`.
+
+## [Unreleased] — 2026-12-16 — FRONT-E8: cierre del front público con E2E pendientes (feat/front-publico)
+### Agregado
+- Páginas `/servicios`, `/autoridades`, `/ciudad` y `/contacto`, portada según prototipo y "Textos del sitio" en el panel (`4b7a208`, `ca5a56e`, `670c786`).
+### Cambiado
+- MFA obligatorio fuera de Development/Local y módulos ocultos fuera del sitio público (`8d1055c`). Dictamen de seguridad APROBADO.
+- Selectores exactos en recorridos E2E (`exact: true`) en `tests/e2e/fase3-nomina.spec.ts` y `tests/e2e/front-publico.spec.ts`.
+### Verificado
+- .NET unitarias 191/191, integración 189/189, regresión 16/16; Angular 244/244; trivy sin HIGH/CRITICAL ni secretos.
+- E2E no está en verde: `fase3-nomina` "flujo completo con CSV real del ZIP" agota 60 s (causa desconocida); `front-publico.spec.ts:553` foco visible en `/noticias` a 360 px falla en 4 enlaces.
+### Pendiente
+- Resolver ambos E2E y correr solo esos dos archivos; luego pedir permiso a Dalvi para integrar a `develop`. Pendiente de Dalvi: escudo; dirección, correo, teléfono y horario.
+
+## [Unreleased] — 2026-12-16 — FRONT-CIERRE: transparencia y textos institucionales cerrados en pantalla; front pausado (feat/front-publico)
+### Agregado
+- E4 Transparencia (`8ea576d`): filtros, lista por año, visores desde el listado y ficha con migas.
+- E6 parte API (`5f6eab6`): textos institucionales editables, migración `ContenidosInstitucionales`, `excluirModuloSlug` para excluir noticias de los documentos. 29 pruebas de contenidos y 181 unitarias.
+### Corregido
+- Revisión en pantalla a 1280 y 360 px (`3464b63`, `fix(front): correcciones de la revisión en pantalla`): altura de fotos en noticias, columnas de la tabla desalineadas, título vacío en `/transparencia/:slug` (con regresión en `listado-publico-page.spec.ts`) y tipo de documento sin etiqueta en la ficha.
+### Verificado
+- Vitest 33 archivos, 210 pruebas en verde; build OK.
+- Pendiente de verificar: integración completa, regresión completa, Playwright, trivy, revisión de seguridad. Contraste del título sobre la foto sin medir.
+### Datos
+- Portal local actualizado: 136 publicaciones (110 documentos, 26 noticias). Respaldo: `archivo-local/respaldos/portal-dev-antes-front-publico-20261216-135647.dump`.
+- Solo lectura: 7 fichas publicadas con un mismo archivo repetido (mismo sha256) en la versión vigente, 8 copias sobrantes. No se borró nada (detalle en `docs/RESULTADOS_QA.md`, `FRONT-CIERRE`).
+### Pendiente
+- Páginas `/servicios`, `/autoridades`, `/ciudad` y `/contacto` y sus bloques en la portada; edición de textos en el panel; E8.
+- Detalles menores: 401 de `/api/auth/me` en consola en páginas públicas; slugs cortados en las tildes; año de 2 dígitos en "Publicada"; archivos repetidos.
+- Pendiente de Dalvi: escudo; dirección, correo, teléfono y horario.
+- Siguiente paso exacto: sonnet frontend hace las 4 páginas y la edición en el panel con `GET /api/publico/contenidos` y `/api/admin/contenidos`; después E8; integrar a `develop` solo con permiso de Dalvi.
+
+## [Unreleased] — 2026-12-16 — FRONT-PAUSA: front público pausado y documentado (feat/front-publico, sin verificar)
+### Agregado
+- Estado de avance del front público en `docs/PLAN_FRONT_PUBLICO.md` y `docs/STATE.md`: pausa por pedido de Dalvi.
+### Hecho y guardado
+- E0; E1 base visual (`75798f0`); E2 orden por período, filtros y archivos en la API (`12359bd`, migración `PublicacionesOrdenPeriodo`, 87 pruebas relacionadas más 2 de migración; regresión verificada con el orden viejo y el nuevo); E3 portada y E5 noticias (`e13df8c`, 36 specs).
+### Sin verificar (a medias)
+- E4 Transparencia: falta ficha, specs nuevos, reescribir `listado-publico-page.spec.ts`, build limpio con `npm ci` (falta `pdfjs-dist`), revisión 1280 y 360 px, y parámetro en la API para separar noticias de documentos.
+- E6 API de textos institucionales: agente detenido sin informe; no se afirma que compile. Migración, modelo y snapshot sin verificar.
+### Pendiente
+- Sin empezar: `/servicios`, `/autoridades`, `/ciudad`, `/contacto`, panel de textos, E7 (en espera) y E8.
+- Pendiente de Dalvi: escudo y datos de contacto.
+- Siguiente paso exacto: sonnet verifica build y migración de E6; luego termina E4; luego páginas E6; luego E8. Frase para retomar: "seguí con el front".
+
 ## [Unreleased] — 2026-12-16 — F3-MERGE: Fase 3 integrada a develop y corrección de run-e2e.sh
 ### Cambiado
 - `tests/e2e/run-e2e.sh`: fuerza `MFA_OBLIGATORIO=true` tras cargar el `.env` local (el stack efímero debe exigir MFA) y `--down` ya no falla sin `POSTGRES_PASSWORD`.

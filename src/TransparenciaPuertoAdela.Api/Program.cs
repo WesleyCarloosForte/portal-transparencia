@@ -123,7 +123,9 @@ if (builder.Configuration.GetValue("ForwardedHeaders:Habilitar", false))
 
 var app = builder.Build();
 
-if (!app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<TransparenciaPuertoAdela.Security.Identidad.OpcionesSeguridad>>().Value.MfaObligatorio)
+var mfaObligatorio = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<TransparenciaPuertoAdela.Security.Identidad.OpcionesSeguridad>>().Value.MfaObligatorio;
+TransparenciaPuertoAdela.Security.Identidad.GuardiaMfa.Validar(mfaObligatorio, app.Environment.EnvironmentName);
+if (!mfaObligatorio)
 {
     app.Logger.LogWarning(
         "ATENCION: Seguridad:MfaObligatorio=false. El login administrativo NO exige codigo MFA. " +
@@ -148,6 +150,8 @@ if (builder.Configuration.GetValue("Inicio:AplicarMigraciones", true))
     using (var scope = app.Services.CreateScope())
     {
         await SembradorModulos.EjecutarAsync(scope.ServiceProvider.GetRequiredService<PortalDbContext>(),
+            scope.ServiceProvider.GetRequiredService<TimeProvider>());
+        await SembradorContenidos.EjecutarAsync(scope.ServiceProvider.GetRequiredService<PortalDbContext>(),
             scope.ServiceProvider.GetRequiredService<TimeProvider>());
     }
 }
@@ -185,6 +189,7 @@ api.MapAuth();
 api.MapAdminUsuarios();
 api.MapAuditoria();
 api.MapAdminModulos();
+api.MapAdminContenidos();
 api.MapAdminArchivos();
 api.MapAdminPublicaciones();
 api.MapPublico();
