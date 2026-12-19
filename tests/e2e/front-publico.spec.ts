@@ -464,7 +464,8 @@ test.describe('Sitio público - menú', () => {
 
       await boton.click();
       await expect(panel).toBeVisible();
-      await page.getByRole('heading', { level: 1 }).first().click({ position: { x: 5, y: 5 } });
+      // El panel cubre el título de la portada: se hace clic en una zona libre de la portada, fuera del panel y de los enlaces.
+      await page.mouse.click(10, 600);
       await expect(panel).toBeHidden();
 
       await boton.click();
@@ -600,7 +601,10 @@ test.describe('Sitio público - 360 px', () => {
             const el = document.activeElement as HTMLElement | null;
             if (!el || el === document.body) return null;
             const st = getComputedStyle(el);
-            return { etiqueta: `${el.tagName}.${el.className}`.slice(0, 60), ok: st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) >= 2 };
+            const visible = (e: Element) => { const c = getComputedStyle(e); return c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2; };
+            // Las tarjetas de noticia dibujan el contorno en la tarjeta (article) y no en su enlace.
+            const tarjeta = el.closest('article');
+            return { etiqueta: `${el.tagName}.${el.className}`.slice(0, 60), ok: visible(el) || (tarjeta !== null && visible(tarjeta)) };
           });
           if (!estado) continue;
           vistos++;

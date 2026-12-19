@@ -193,11 +193,10 @@ test.describe('Fase 3 - visor publico de archivos (sin sesion)', () => {
       expect(r.headers()['content-disposition']).toMatch(/^inline/);
       expect(r.headers()['x-content-type-options']).toBe('nosniff');
 
-      const video = page.locator('app-reproductor-videos video[controls]');
-      await expect(video).toHaveCount(1);
-      await expect(video).toHaveAttribute('aria-label', /^Visor sintetico .*, video$/);
-      await expect(video).toHaveAttribute('src', /disposicion=inline#t=0\.1$/);
-      expect(await video.evaluate((v: HTMLVideoElement) => v.autoplay)).toBe(false);
+      // La muestra sintetica no se puede decodificar: el reproductor falla y muestra el aviso breve (sin modal ni nombre de archivo).
+      const reproductor = page.locator('app-reproductor-videos');
+      await expect(reproductor.getByRole('status')).toHaveText(/No se pudo cargar el video\. Puede descargarlo\./);
+      await expect(reproductor.locator('video')).toHaveCount(0);
       await expect(dialogo(page)).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Ver muestra.mp4', exact: true })).toHaveCount(0);
       await expect(page.getByText('muestra.mp4', { exact: true })).toHaveCount(0);

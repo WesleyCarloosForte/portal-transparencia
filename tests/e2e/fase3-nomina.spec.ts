@@ -803,9 +803,12 @@ test.describe('Fase 3 E2E - Flujo real con ZIP (D1, D2, D8)', () => {
       await expect(enlacePersonal).toBeVisible();
       // En una sección fija no hay filtro Sección, pero sí Año, Mes y Tipo.
       await expect(anonPage.getByLabel('Sección', { exact: true })).toHaveCount(0);
-      for (const etiqueta of ['Año', 'Mes', 'Tipo de documento']) {
-        await expect(anonPage.getByLabel(etiqueta, { exact: true })).toBeVisible();
-      }
+      // En la página de una categoría, Año y Tipo son accesos directos (grupos de botones con aria-pressed) y Mes sigue siendo lista.
+      await expect(anonPage.getByRole('group', { name: 'Año', exact: true })).toBeVisible();
+      await expect(anonPage.getByLabel('Mes', { exact: true })).toBeVisible();
+      // Esta nómina no informa tipo: el acceso "Tipo de documento" solo aparece si hay tipos, y la tabla lo dice.
+      await expect(anonPage.getByRole('group', { name: 'Tipo de documento', exact: true })).toHaveCount(0);
+      await expect(anonPage.getByText('Sin tipo informado')).toBeVisible();
 
       // 5) Entrar a la ficha pública, descargar por Nginx y verificar SHA-256 idéntico byte a byte.
       await enlacePersonal.click();
