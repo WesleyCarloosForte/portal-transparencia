@@ -16,6 +16,8 @@ const capitalizar = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1
  * Filtros de documentos: buscador con botón "Buscar" y listas de Año, Mes, Sección y Tipo con solo las opciones que tienen
  * documentos (y su cantidad). Las listas se aplican al elegir. El valor actual siempre aparece elegido, incluso si ya no
  * tiene documentos (con "0"), para poder verlo y quitarlo. En pantallas angostas las listas se pliegan.
+ * Con `accesos` (páginas de una categoría) Año y Tipo se muestran como accesos directos (botones con aria-pressed) en lugar
+ * de listas: un solo control por filtro, con los mismos parámetros de URL.
  */
 @Component({
   selector: 'app-filtros-documentos',
@@ -30,6 +32,12 @@ const capitalizar = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1
     .plegar { display: none; margin-bottom: 1rem; width: 100%; justify-content: space-between; }
     .listas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 0 1rem; }
     .listas select { width: 100%; max-width: 100%; }
+    .accesos { display: grid; gap: .75rem; margin-bottom: 1rem; }
+    .accesos .etiqueta { display: block; margin-bottom: .35rem; font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .chip { min-height: 2.5rem; padding: 0 .85rem; font: inherit; color: var(--color-primario); background: #fff; border: 1px solid var(--color-borde); border-radius: 999px; cursor: pointer; }
+    .chip:hover { background: var(--color-superficie); border-color: var(--color-primario); }
+    .chip[aria-pressed='true'] { background: var(--color-primario); border-color: var(--color-primario); color: var(--color-sobre-primario); font-weight: 600; }
     .pie { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 0 0 .75rem; }
     .pie p { margin: 0; font-weight: 600; }
     .aviso { color: var(--color-texto-suave); font-weight: 400; }
@@ -50,12 +58,40 @@ const capitalizar = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1
         <button type="submit" class="btn btn-primario">Buscar</button>
       </form>
 
+      @if (accesos()) {
+        <div class="accesos">
+          @if (anios().length > 0) {
+            <div role="group" aria-labelledby="g-anio">
+              <span class="etiqueta" id="g-anio">Año</span>
+              <div class="chips">
+                <button type="button" class="chip" [attr.aria-pressed]="!valores().anio" (click)="elegir('anio', '')">Todos</button>
+                @for (o of anios(); track o.valor) {
+                  <button type="button" class="chip" [attr.aria-pressed]="o.valor === valores().anio" (click)="elegir('anio', o.valor === valores().anio ? '' : o.valor)">{{ o.texto }}</button>
+                }
+              </div>
+            </div>
+          }
+          @if (tipos().length > 0) {
+            <div role="group" aria-labelledby="g-tipo">
+              <span class="etiqueta" id="g-tipo">Tipo de documento</span>
+              <div class="chips">
+                <button type="button" class="chip" [attr.aria-pressed]="!valores().tipo" (click)="elegir('tipo', '')">Todos</button>
+                @for (o of tipos(); track o.valor) {
+                  <button type="button" class="chip" [attr.aria-pressed]="o.valor === valores().tipo" (click)="elegir('tipo', o.valor === valores().tipo ? '' : o.valor)">{{ o.texto }}</button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
       <button type="button" class="btn btn-secundario plegar" [attr.aria-expanded]="abierto()" aria-controls="listas-filtros" (click)="abierto.set(!abierto())">
-        <span>Filtros{{ activos() > 0 ? ' (' + activos() + ')' : '' }}</span>
+        <span>Filtros{{ activosListas() > 0 ? ' (' + activosListas() + ')' : '' }}</span>
         <span aria-hidden="true">{{ abierto() ? '−' : '+' }}</span>
       </button>
 
       <div class="listas" id="listas-filtros" [class.abierto]="abierto()">
+        @if (!accesos()) {
         <div class="campo">
           <label for="f-anio">Año</label>
           <select id="f-anio" [ngModel]="valores().anio" (ngModelChange)="elegir('anio', $event)">
@@ -63,6 +99,7 @@ const capitalizar = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1
             @for (o of anios(); track o.valor) { <option [value]="o.valor">{{ o.texto }}</option> }
           </select>
         </div>
+        }
         <div class="campo">
           <label for="f-mes">Mes</label>
           <select id="f-mes" [ngModel]="valores().mes" (ngModelChange)="elegir('mes', $event)">
@@ -79,6 +116,7 @@ const capitalizar = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1
             </select>
           </div>
         }
+        @if (!accesos()) {
         <div class="campo">
           <label for="f-tipo">Tipo de documento</label>
           <select id="f-tipo" [ngModel]="valores().tipo" (ngModelChange)="elegir('tipo', $event)">
@@ -86,6 +124,7 @@ const capitalizar = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1
             @for (o of tipos(); track o.valor) { <option [value]="o.valor">{{ o.texto }}</option> }
           </select>
         </div>
+        }
       </div>
 
       <div class="pie">
@@ -102,6 +141,8 @@ export class FiltrosDocumentos {
   readonly valores = input.required<ValoresFiltrosDocumentos>();
   readonly opciones = input<FiltrosPublicos | null>(null);
   readonly mostrarSeccion = input(true);
+  /** Año y Tipo como accesos directos (botones) en vez de listas. */
+  readonly accesos = input(false);
   readonly total = input<number | null>(null);
   readonly errorOpciones = input(false);
 
@@ -115,6 +156,13 @@ export class FiltrosDocumentos {
   protected readonly activos = computed(() => {
     const v = this.valores();
     return [v.anio, v.mes, this.mostrarSeccion() ? v.seccion : '', v.tipo].filter((x) => !!x).length;
+  });
+
+  /** Filtros que quedan dentro de las listas plegables (los accesos directos están siempre a la vista). */
+  protected readonly activosListas = computed(() => {
+    const v = this.valores();
+    const propios = this.accesos() ? [] : [v.anio, v.tipo];
+    return [v.mes, this.mostrarSeccion() ? v.seccion : '', ...propios].filter((x) => !!x).length;
   });
 
   protected readonly anios = computed(() => this.vista(this.opciones()?.anios.map((o) => ({ valor: String(o.valor), texto: `${o.valor} (${o.total})` })), this.valores().anio, (v) => v));

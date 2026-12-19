@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -6,16 +8,33 @@ import { CabeceraPublica } from './cabecera-publica';
 @Component({ template: '' })
 class Vacia {}
 
-async function crear() {
+const mod = (id: string, parentId: string | null, orden: number, total: number) =>
+  ({ id, parentId, slug: id, nombre: `N-${id}`, descripcion: null, orden, totalPublicaciones: total });
+
+const MODULOS = [
+  mod('leyes', null, 1, 5), mod('ley-a', 'leyes', 1, 3), mod('ley-b', 'leyes', 2, 2), mod('ley-vacia', 'leyes', 3, 0),
+  mod('rendicion', null, 2, 1), mod('fonacide', 'rendicion', 1, 1),
+  mod('suelto', null, 3, 4),
+  mod('noticias-y-actividades', null, 4, 9),
+];
+
+async function crear(modulos: unknown[] | 'error' | null = null) {
   TestBed.configureTestingModule({
-    providers: [provideRouter([
-      { path: '', component: Vacia }, { path: 'servicios', component: Vacia }, { path: 'transparencia', component: Vacia },
-    ])],
+    providers: [
+      provideRouter([
+        { path: '', component: Vacia }, { path: 'servicios', component: Vacia }, { path: 'transparencia', component: Vacia }, { path: 'transparencia/:slug', component: Vacia },
+      ]),
+      provideHttpClient(), provideHttpClientTesting(),
+    ],
   });
   const fixture = TestBed.createComponent(CabeceraPublica);
   document.body.appendChild(fixture.nativeElement);
   fixture.detectChanges();
-  return { fixture, el: fixture.nativeElement as HTMLElement, router: TestBed.inject(Router) };
+  const http = TestBed.inject(HttpTestingController);
+  if (modulos === 'error') http.expectOne('/api/publico/modulos').flush('x', { status: 500, statusText: 'Error' });
+  else if (modulos) http.expectOne('/api/publico/modulos').flush(modulos);
+  fixture.detectChanges();
+  return { fixture, el: fixture.nativeElement as HTMLElement, router: TestBed.inject(Router), http };
 }
 
 describe('CabeceraPublica', () => {
@@ -25,6 +44,7 @@ describe('CabeceraPublica', () => {
     expect(el.textContent).toContain('Puerto Adela');
     const hrefs = Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual(['/', '/servicios', '/noticias', '/autoridades', '/transparencia', '/contacto']);
+    expect(el.querySelector('button[aria-controls="submenu-transparencia"]')).toBeNull();
     expect(el.querySelector('img')).toBeNull();
   });
 
@@ -74,5 +94,98 @@ describe('CabeceraPublica', () => {
     await fixture.whenStable();
     await new Promise((r) => setTimeout(r, 20));
     expect(router.url).toBe('/transparencia?q=ordenanza');
+  });
+
+  describe('submenú de Transparencia', () => {
+    const boton = (el: HTMLElement) => el.querySelector('button[aria-controls="submenu-transparencia"]') as HTMLButtonElement;
+    const panel = (el: HTMLElement) => el.querySelector('#submenu-transparencia') as HTMLElement;
+
+    it('conserva el enlace a /transparencia y arma columnas por grupo sin noticias ni categorías vacías', async () => {
+      const { el } = await crear(MODULOS);
+      expect(el.querySelector('nav a[href="/transparencia"]')).not.toBeNull();
+      expect(boton(el).getAttribute('aria-expanded')).toBe('false');
+      expect(panel(el).hidden).toBe(true);
+      const columnas = Array.from(panel(el).querySelectorAll('.col'));
+      expect(columnas).toHaveLength(3);
+      const enlaces = Array.from(panel(el).querySelectorAll('a')).map((a) => a.getAttribute('href'));
+      expect(enlaces).toEqual([
+        '/transparencia/leyes', '/transparencia/ley-a', '/transparencia/ley-b',
+        '/transparencia/rendicion', '/transparencia/fonacide',
+        '/transparencia/suelto',
+      ]);
+      expect(panel(el).textContent).not.toContain('N-ley-vacia');
+      expect(panel(el).querySelector('a[href*="noticias"]')).toBeNull();
+      expect(panel(el).querySelector('[role="menu"]')).toBeNull();
+    });
+
+    it('abre con clic o teclado (el botón es un button), Escape cierra y devuelve el foco', async () => {
+      const { fixture, el } = await crear(MODULOS);
+      const b = boton(el);
+      b.focus();
+      b.click(); // Enter y Espacio sobre un button nativo disparan click
+      fixture.detectChanges();
+      expect(b.getAttribute('aria-expanded')).toBe('true');
+      expect(panel(el).hidden).toBe(false);
+      (panel(el).querySelector('a') as HTMLElement).focus();
+      (panel(el).querySelector('a') as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(b.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(b);
+    });
+
+    it('cierra al hacer clic fuera, pero no al hacer clic dentro del ítem', async () => {
+      const { fixture, el } = await crear(MODULOS);
+      boton(el).click();
+      fixture.detectChanges();
+      panel(el).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+      expect(boton(el).getAttribute('aria-expanded')).toBe('true');
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+      expect(boton(el).getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('cierra cuando el foco sale del ítem y al navegar', async () => {
+      const { fixture, el, router } = await crear(MODULOS);
+      const afuera = el.querySelector('nav a[href="/contacto"]') as HTMLElement;
+      boton(el).click();
+      fixture.detectChanges();
+      boton(el).dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: afuera }));
+      fixture.detectChanges();
+      expect(boton(el).getAttribute('aria-expanded')).toBe('false');
+
+      boton(el).click();
+      fixture.detectChanges();
+      await router.navigateByUrl('/transparencia/ley-a');
+      fixture.detectChanges();
+      expect(boton(el).getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('si la API falla queda el enlace simple y el resto del menú funciona', async () => {
+      const { el } = await crear('error');
+      expect(boton(el)).toBeNull();
+      const hrefs = Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'));
+      expect(hrefs).toEqual(['/', '/servicios', '/noticias', '/autoridades', '/transparencia', '/contacto']);
+    });
+
+    it('móvil: el submenú vive dentro del menú hamburguesa y se cierra con él', async () => {
+      const { fixture, el } = await crear(MODULOS);
+      const hamburguesa = el.querySelector('button[aria-controls="menu-principal"]') as HTMLButtonElement;
+      expect(el.querySelector('nav')!.contains(panel(el))).toBe(true);
+      hamburguesa.click();
+      boton(el).click();
+      fixture.detectChanges();
+      expect(boton(el).getAttribute('aria-expanded')).toBe('true');
+      hamburguesa.click();
+      fixture.detectChanges();
+      expect(boton(el).getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('una sola petición de módulos aunque se cree otra cabecera', async () => {
+      const { http } = await crear(MODULOS);
+      const otra = TestBed.createComponent(CabeceraPublica);
+      otra.detectChanges();
+      http.expectNone('/api/publico/modulos');
+    });
   });
 });

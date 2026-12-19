@@ -4,6 +4,16 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { ListadoPublicoPage } from './listado-publico-page';
 
+const mod = (id: string, parentId: string | null, orden: number, nombre: string, total: number, descripcion: string | null = null) =>
+  ({ id, parentId, slug: id, nombre, descripcion, orden, totalPublicaciones: total });
+const MODULOS = [
+  mod('leyes', null, 1, 'Leyes', 5),
+  mod('ley-a', 'leyes', 1, 'Ley A', 3, 'Descripción A'),
+  mod('nominas', 'leyes', 2, 'Nóminas', 2),
+  mod('ley-vacia', 'leyes', 3, 'Vacía', 0),
+  mod('suelto', null, 2, 'Suelto', 1),
+  mod('noticias-y-actividades', null, 3, 'Noticias', 9),
+];
 const vacio = { items: [], total: 0, pagina: 1, tamano: 20 };
 const opciones = {
   anios: [{ valor: 2026, total: 3 }, { valor: 2025, total: 1 }],
@@ -65,7 +75,7 @@ describe('ListadoPublicoPage', () => {
   it('índice sin sección: deja fuera las noticias en el listado y en las opciones', () => {
     const { fixture, http, el } = crear();
     fixture.detectChanges();
-    http.match('/api/publico/modulos').forEach((m) => m.flush([{ id: '1', parentId: null, slug: 'nominas', nombre: 'Nóminas', descripcion: null, orden: 1 }]));
+    http.match('/api/publico/modulos').forEach((m) => m.flush(MODULOS));
     const lista = http.expectOne((x) => x.url === '/api/publico/publicaciones');
     const filtros = http.expectOne((x) => x.url === '/api/publico/publicaciones/filtros');
     expect(lista.request.params.get('excluirModuloSlug')).toBe('noticias-y-actividades');
@@ -75,7 +85,67 @@ describe('ListadoPublicoPage', () => {
     filtros.flush(opciones);
     fixture.detectChanges();
     expect(el.querySelector('#f-seccion')).not.toBeNull();
-    expect(el.textContent).toContain('Secciones');
+    // Categorías agrupadas: un grupo con sus hijas (nombre, descripción y cantidad) y las raíces sin hijos aparte; sin noticias ni vacías.
+    const grupos = Array.from(el.querySelectorAll('.grupo-indice'));
+    expect(grupos.map((g) => g.querySelector('h3')?.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Leyes 5 documentos', 'Otras secciones']);
+    const hijas = Array.from(grupos[0].querySelectorAll('ul a'));
+    expect(hijas.map((a) => a.getAttribute('href'))).toEqual(['/transparencia/ley-a', '/nominas']);
+    expect(hijas[0].textContent).toContain('Descripción A');
+    expect(hijas[0].textContent).toContain('3 documentos');
+    expect(el.textContent).not.toContain('Vacía');
+    expect(el.textContent).not.toContain('Noticias');
+  });
+
+  it('categoría: migas con el grupo, hermanas con la actual marcada y accesos por año y tipo', () => {
+    const { fixture, http, router, lista, filtros, el } = crear();
+    fixture.componentRef.setInput('slug', 'ley-a');
+    fixture.detectChanges();
+    http.expectOne('/api/publico/modulos/ley-a').flush(MODULOS[1]);
+    http.match('/api/publico/modulos').forEach((m) => m.flush(MODULOS));
+    lista().flush(vacio);
+    filtros().flush(opciones);
+    fixture.detectChanges();
+    const migas = Array.from(el.querySelectorAll('nav[aria-label="Ubicación"] li')).map((li) => li.textContent?.trim());
+    expect(migas).toEqual(['Inicio', 'Transparencia', 'Leyes', 'Ley A']);
+    expect(el.querySelector('nav[aria-label="Ubicación"] li[aria-current="page"]')?.textContent?.trim()).toBe('Ley A');
+    const hermanas = Array.from(el.querySelectorAll('app-categorias-relacionadas a'));
+    expect(hermanas.map((a) => a.getAttribute('href'))).toEqual(['/transparencia/ley-a', '/nominas']);
+    expect(hermanas.map((a) => a.getAttribute('aria-current'))).toEqual(['page', null]);
+    // Un solo control por filtro: botones de acceso, sin las listas Año y Tipo.
+    expect(el.querySelector('#f-anio')).toBeNull();
+    expect(el.querySelector('#f-tipo')).toBeNull();
+    const anios = Array.from(el.querySelectorAll('[aria-labelledby="g-anio"] button')).map((b) => b.textContent?.trim());
+    expect(anios).toEqual(['Todos', '2026 (3)', '2025 (1)']);
+    const tipos = Array.from(el.querySelectorAll('[aria-labelledby="g-tipo"] button')).map((b) => b.textContent?.trim());
+    expect(tipos[0]).toBe('Todos');
+    ((el.querySelectorAll('[aria-labelledby="g-anio"] button')[2]) as HTMLButtonElement).click();
+    expect(router.navigate).toHaveBeenCalledWith([], { queryParams: { q: null, anio: 2025, mes: null, seccion: null, tipo: null, pagina: null }, queryParamsHandling: 'merge' });
+  });
+
+  it('grupo: enlaza a sus categorías con documentos', () => {
+    const { fixture, http, lista, filtros, el } = crear();
+    fixture.componentRef.setInput('slug', 'leyes');
+    fixture.detectChanges();
+    http.expectOne('/api/publico/modulos/leyes').flush(MODULOS[0]);
+    http.match('/api/publico/modulos').forEach((m) => m.flush(MODULOS));
+    lista().flush(vacio);
+    filtros().flush(opciones);
+    fixture.detectChanges();
+    const hijas = Array.from(el.querySelectorAll('app-categorias-relacionadas a')).map((a) => a.getAttribute('href'));
+    expect(hijas).toEqual(['/transparencia/ley-a', '/nominas']);
+  });
+
+  it('si la API de módulos falla, la página sigue con migas simples', () => {
+    const { fixture, http, lista, filtros, el } = crear();
+    fixture.componentRef.setInput('slug', 'ley-a');
+    fixture.componentRef.setInput('titulo', 'Ley A');
+    fixture.detectChanges();
+    http.match('/api/publico/modulos').forEach((m) => m.flush('x', { status: 500, statusText: 'Error' }));
+    lista().flush(vacio);
+    filtros().flush(opciones);
+    fixture.detectChanges();
+    expect(Array.from(el.querySelectorAll('nav[aria-label="Ubicación"] li')).map((li) => li.textContent?.trim())).toEqual(['Inicio', 'Transparencia', 'Ley A']);
+    expect(el.querySelector('app-categorias-relacionadas a')).toBeNull();
   });
 
   it('índice con sección elegida: consulta esa sección y no excluye', () => {
@@ -115,10 +185,9 @@ describe('ListadoPublicoPage', () => {
     lista().flush({ ...vacio, pagina: 4 });
     filtros().flush(opciones);
     fixture.detectChanges();
-    const sel = el.querySelector('#f-anio') as HTMLSelectElement;
-    expect(Array.from(sel.options).map((o) => o.text)).toEqual(['Todos los años', '2026 (3)', '2025 (1)']);
-    sel.value = sel.options[2].value;
-    sel.dispatchEvent(new Event('change'));
+    const botones = Array.from(el.querySelectorAll('[aria-labelledby="g-anio"] button')) as HTMLButtonElement[];
+    expect(botones.map((b) => b.textContent?.trim())).toEqual(['Todos', '2026 (3)', '2025 (1)']);
+    botones[2].click();
     expect(router.navigate).toHaveBeenCalledWith([], { queryParams: { q: null, anio: 2025, mes: null, seccion: null, tipo: null, pagina: null }, queryParamsHandling: 'merge' });
   });
 
@@ -146,8 +215,9 @@ describe('ListadoPublicoPage', () => {
     lista().flush(vacio);
     filtros().flush(opciones);
     fixture.detectChanges();
-    const sel = el.querySelector('#f-anio') as HTMLSelectElement;
-    expect(Array.from(sel.options).map((o) => o.text)).toContain('1999 (0)');
+    const botones = Array.from(el.querySelectorAll('[aria-labelledby="g-anio"] button')) as HTMLButtonElement[];
+    expect(botones.map((b) => b.textContent?.trim())).toContain('1999 (0)');
+    expect(botones.find((b) => b.textContent?.includes('1999'))?.getAttribute('aria-pressed')).toBe('true');
     expect(el.textContent).toContain('0 documentos');
     expect(el.textContent).toContain('Quitar los filtros');
   });
@@ -178,5 +248,34 @@ describe('ListadoPublicoPage', () => {
     fixture.detectChanges();
     const a = el.querySelector('a.titulo') as HTMLAnchorElement;
     expect(a.getAttribute('href')).toBe('/publicaciones/p-1?desde=%2Fnominas%3Fanio%3D2026%26pagina%3D2');
+  });
+
+  it('regresión: respuestas viejas (lista, módulo y opciones) no pisan a las nuevas, en orden inverso', () => {
+    const { fixture, http } = crear();
+    fixture.componentRef.setInput('slug', 'ley-a');
+    fixture.componentRef.setInput('titulo', undefined);
+    fixture.detectChanges();
+    const modViejo = http.expectOne('/api/publico/modulos/ley-a');
+    const listaVieja = http.expectOne((x) => x.url === '/api/publico/publicaciones');
+    const filtrosViejo = http.expectOne((x) => x.url === '/api/publico/publicaciones/filtros');
+    fixture.componentRef.setInput('slug', 'nominas');
+    fixture.detectChanges();
+    const modNuevo = http.expectOne('/api/publico/modulos/nominas');
+    const listaNueva = http.expectOne((x) => x.url === '/api/publico/publicaciones');
+    const filtrosNuevo = http.expectOne((x) => x.url === '/api/publico/publicaciones/filtros');
+    const item = (titulo: string) => ({ id: titulo, slugId: titulo, titulo, resumen: null, tipoDocumento: null, fechaDocumento: null, tipoPeriodo: null, anioPeriodo: null, numeroPeriodo: null, publicadoEnUtc: '2026-03-02T15:00:00Z', modulos: [], archivos: [] });
+    modNuevo.flush({ id: 'n', parentId: null, slug: 'nominas', nombre: 'Módulo nuevo', descripcion: null, orden: 1 });
+    listaNueva.flush({ items: [item('Doc nuevo')], total: 1, pagina: 1, tamano: 20 });
+    filtrosNuevo.flush(opciones);
+    modViejo.flush({ id: 'v', parentId: null, slug: 'ley-a', nombre: 'Módulo viejo', descripcion: null, orden: 1 });
+    listaVieja.flush({ items: [item('Doc viejo')], total: 1, pagina: 1, tamano: 20 });
+    filtrosViejo.flush({ anios: [{ valor: 1999, total: 1 }], meses: [], tipos: [], secciones: [] });
+    fixture.detectChanges();
+    const t = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(t).toContain('Módulo nuevo');
+    expect(t).not.toContain('Módulo viejo');
+    expect(t).toContain('Doc nuevo');
+    expect(t).not.toContain('Doc viejo');
+    expect(t).not.toContain('1999');
   });
 });
