@@ -350,3 +350,20 @@ Consulta sobre `publicaciones` (estado `published`, activo) join `publicaciones_
 - Licencias (`trivy fs --scanners license .`): `0` hallazgos prohibidos.
 - Dictamen security-qa-reviewer: **APROBADO** para commit y merge `--no-ff` de `feat/importer-miniaturas` a `develop`.
 - Pendientes / no verificado: commit, merge `--no-ff` a `develop` y `git push` (pendiente de orden expresa).
+
+## OLA4-LETRAS-LEYES — Cierre de `feat/letras-leyes`
+- Fecha (UTC): 2026-12-19
+- Rama / commit: `feat/letras-leyes` (desde `develop` `559f688`)
+- Entorno: Docker / PostgreSQL real (`TEST_POSTGRES`) / stack local (`api:5081`, `web:4202`)
+- Comandos ejecutados y resultado real:
+  - `docker build --target test --progress=plain -t portal-web-test web/` → `48/48` archivos, `298/298` tests pasados.
+  - `dotnet test` (con `TEST_POSTGRES` real) → `401/401` pasados (`191` unitarias, `194` integración, `16` regresión).
+  - `tests/e2e/run-e2e.sh` + `--down` → `37/37` pasados, stack efímero bajado.
+  - `trivy fs --scanners license --quiet .` → exit `0`, sin licencias prohibidas.
+  - `docker compose up -d --build api web` → `api` healthy, `web` HTTP `200`, `ley-5189-2014` (`C:19, D:8, E:3, G:3, H:2, I:3`) y `ley-5282-2014` (`C:29, E:19, I:3, J:13, Q:1`).
+- Unitarias: `191/191` (.NET) + `298/298` (Angular Vitest)
+- Integración (PostgreSQL real): `194/194` (.NET) + `16/16` (regresión) + `37/37` (Playwright E2E)
+- Servicios externos reales (si aplica): N/A
+- Licencias (`trivy fs --scanners license .`): `0` hallazgos prohibidos.
+- Dictamen security-qa-reviewer: **APROBADO** para commit y merge `--no-ff` de `feat/letras-leyes` a `develop`.
+- Pendientes / no verificado: commit, merge `--no-ff` a `develop` y `git push` (pendiente de orden expresa).

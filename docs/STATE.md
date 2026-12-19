@@ -165,3 +165,19 @@ Decisión del dueño (2026-12-18): estos puntos se dejan para antes de publicar.
   - `GET /api/publico/publicaciones/e26708ac-44f7-4b2d-83cd-4e74c8e67c20` posterior inmediato: `200` (probable caché de respuesta pública).
 - **Verificación listado público:** `GET /api/publico/publicaciones?busqueda=Buzon` ya NO incluye `e26708ac-44f7-4b2d-83cd-4e74c8e67c20` (solo devuelve `f4acef19-...`). El detalle por ID (`?v=2`) sigue devolviendo `200` al quedar `archived` (estado histórico/terminal).
 - **Decisión Letras de Leyes 5189/5282:** las publicaciones con 2 letras (`G+H`, `C+J`, `C+Q`) se mantienen en **ambas** secciones.
+
+## OLA4-LETRAS-LEYES e IDENTIDAD-VISUAL — Cierre de `feat/letras-leyes` (2026-12-19)
+
+- **Rama:** `feat/letras-leyes` (desde `develop` `559f688`), con dictamen **`APROBADO`** de `security-qa-reviewer`.
+- **Backend / BD:** entidades `ModuloLetra` y `PublicacionLetra`, migración EF Core `20261219184407_AgregarModulosLetras` (aplicada vía `AplicarMigracionesAsync()`, siembra A–I para `ley-5189-2014`, A–Q para `ley-5282-2014` y 103 vínculos `cruzado` con `WHERE EXISTS` + `ON CONFLICT DO NOTHING`), DTOs y endpoints públicos con `letras`.
+- **Frontend / Logos oficiales:**
+  - `listado-publico-page.ts`: agrupación por incisos con publicaciones arriba, duplicación de fichas con 2 letras en ambas secciones, bloque `"Otros documentos de la ley"` y `<details class="incisos-vacios">` plegado accesible.
+  - `web/public/escudo-puerto-adela.png` (`512x512`, fondo negro exterior removido) y `web/public/logo-administracion-2026-2031.png` integrados en `cabecera-publica.ts` y `pie-publico.ts`.
+  - Stack local (`OLA4-IDENTIDAD-VISUAL`): publicación `6b2e9976-7a40-479a-b6d0-0c4cebea4897` actualizada vía flujo oficial versionado (`nueva-version` → `PUT` → `enviar-revision` → `aprobar` → `publicar`, `version: 3`) con los 2 logos oficiales vigentes.
+- **Verificación real (100 % verde):**
+  - Vitest Angular: `48/48` archivos, `298/298` tests pasados.
+  - `.NET` (`TEST_POSTGRES` real): `401/401` (`191` unitarias, `194` integración, `16` regresión).
+  - Playwright E2E (`tests/e2e/run-e2e.sh` + `--down`): `37/37` pasados.
+  - Licencias (`trivy fs --scanners license --quiet .`): exit `0`, sin licencias prohibidas.
+  - Stack local (`docker compose up -d --build api web`): `api` healthy, `web` HTTP `200`, `ley-5189-2014` (`C:19, D:8, E:3, G:3, H:2, I:3`) y `ley-5282-2014` (`C:29, E:19, I:3, J:13, Q:1`).
+- **Siguiente paso exacto:** commit y merge `--no-ff` de `feat/letras-leyes` a `develop` y `git push origin develop` tras orden expresa de `@coordinator`.
