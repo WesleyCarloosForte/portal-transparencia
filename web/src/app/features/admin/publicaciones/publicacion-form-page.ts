@@ -2,9 +2,10 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Observable, of, switchMap } from 'rxjs';
+import { Observable, filter, finalize, of, switchMap, take, tap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { codigoDeError, mensajeDeError } from '../../../core/http/mensaje-de-error';
+import { ArchivoSubido } from '../../../shared/models/archivo-subido';
 import { etiquetaEstado } from '../../../shared/models/estado-publicacion';
 import { Modulo } from '../../../shared/models/modulo';
 import { PublicacionDetalle } from '../../../shared/models/publicacion-detalle';
@@ -17,6 +18,7 @@ import { AccionesDisponibles, accionesDisponibles } from './acciones-disponibles
 import { ArchivoEnFormulario } from './archivo-en-formulario';
 import { ArchivosAdminService, TOPE_BYTES } from './archivos-admin.service';
 import { ProgresoPublicarAhora } from './progreso-publicar-ahora';
+import { ProgresoSubida } from './progreso-subida';
 import { aEnteroONulo, construirRequest } from './publicacion-formulario';
 import { AccionTransicion, PublicacionesAdminService } from './publicaciones-admin.service';
 
@@ -88,6 +90,11 @@ export class PublicacionFormPage implements OnInit {
   });
   protected readonly editable = computed(() => this.acciones().guardar);
   protected readonly pendientesRevision = computed(() => this.archivos().filter((a) => a.codificacion === 'windows-1252' && !a.revisado));
+  /** La lista en pantalla difiere de la que está guardada en el servidor. */
+  protected readonly adjuntosSinGuardar = computed(() => {
+    const guardados = [...(this.detalle()?.archivos ?? [])].sort((a, b) => a.orden - b.orden).map((a) => [a.archivoId, (a.etiqueta ?? '').trim()]);
+    return JSON.stringify(guardados) !== JSON.stringify(this.archivos().map((a) => [a.archivoId, a.etiqueta.trim()]));
+  });
 
   ngOnInit(): void {
     this.modulosServicio.listar(false).subscribe({
@@ -199,41 +206,70 @@ export class PublicacionFormPage implements OnInit {
     return this.archivoElegido()?.name.toLowerCase().endsWith('.csv') ?? false;
   }
 
+  protected descartarElegido(entrada: HTMLInputElement): void {
+    entrada.value = '';
+    this.archivoElegido.set(null);
+    this.error.set(null);
+    this.subida.reset({ codificacion: '', confirmarWin: false });
+  }
+
   protected subirArchivo(): void {
     const f = this.archivoElegido();
     if (!f) { this.fallo(null, 'Elija un archivo para subir.'); return; }
+    this.prepararSubida(f)?.subscribe({ error: (e) => this.falloSubida(e) });
+  }
+
+  /** Valida y arma la carga; emite una vez, con el archivo ya adjuntado. Devuelve null (con el error a la vista) si no se puede subir. */
+  private prepararSubida(f: File): Observable<ProgresoSubida> | null {
     const ext = f.name.split('.').pop()?.toLowerCase() ?? '';
-    if (!EXTENSIONES.includes(ext)) { this.fallo(null, 'Tipo de archivo no permitido. Se aceptan PDF, CSV, XLS, XLSX, PNG, JPG, PPTX, MP4 y SVG.'); return; }
-    if (f.size > TOPE_BYTES) { this.fallo(null, 'El archivo supera el máximo de 200 MB.'); return; }
+    if (!EXTENSIONES.includes(ext)) { this.fallo(null, 'Tipo de archivo no permitido. Se aceptan PDF, CSV, XLS, XLSX, PNG, JPG, PPTX, MP4 y SVG.'); return null; }
+    if (f.size > TOPE_BYTES) { this.fallo(null, 'El archivo supera el máximo de 200 MB.'); return null; }
     const win = this.subida.getRawValue().codificacion === 'windows-1252' && ext === 'csv';
-    if (win && !this.subida.getRawValue().confirmarWin) { this.fallo(null, 'Confirme que el archivo está en Windows-1252 para poder subirlo.'); return; }
+    if (win && !this.subida.getRawValue().confirmarWin) { this.fallo(null, 'Confirme que el archivo está en Windows-1252 para poder subirlo.'); return null; }
     this.limpiarAvisos();
     this.subiendo.set(true);
     this.progresoSubida.set(0);
-    this.archivosServicio
+    return this.archivosServicio
       .subir(f, ext === 'csv' ? { codificacion: this.subida.getRawValue().codificacion || null, confirmarCodificacion: win } : {})
-      .subscribe({
-        next: (p) => {
-          this.progresoSubida.set(p.porcentaje);
-          const a = p.archivo;
-          if (!a) return;
-          this.archivos.update((l) => [...l, { archivoId: a.id, nombre: a.nombreOriginal, tipoValidado: a.tipoValidado, tamanoBytes: a.tamanoBytes, etiqueta: '', codificacion: a.codificacion, revisado: a.codificacion !== 'windows-1252' }]);
-          this.subiendo.set(false);
-          this.progresoSubida.set(null);
-          this.archivoElegido.set(null);
-          this.subida.reset({ codificacion: '', confirmarWin: false });
-          this.mensaje.set(`Archivo "${a.nombreOriginal}" subido.`);
-          if (a.tipoValidado === 'csv') this.verVistaPrevia(a.id);
-        },
-        error: (e) => {
-          this.subiendo.set(false);
-          this.progresoSubida.set(null);
-          if (codigoDeError(e) === 'codificacion_no_confirmada') {
-            this.subida.patchValue({ codificacion: 'windows-1252', confirmarWin: false });
-          }
-          this.fallo(e);
-        },
-      });
+      .pipe(
+        tap((p) => this.progresoSubida.set(p.porcentaje)),
+        filter((p) => p.archivo !== null),
+        take(1),
+        tap((p) => this.adjuntar(p.archivo!)),
+        finalize(() => { this.subiendo.set(false); this.progresoSubida.set(null); }),
+      );
+  }
+
+  private adjuntar(a: ArchivoSubido): void {
+    this.archivos.update((l) => [...l, { archivoId: a.id, nombre: a.nombreOriginal, tipoValidado: a.tipoValidado, tamanoBytes: a.tamanoBytes, etiqueta: '', codificacion: a.codificacion, revisado: a.codificacion !== 'windows-1252' }]);
+    this.archivoElegido.set(null);
+    this.subida.reset({ codificacion: '', confirmarWin: false });
+    this.mensaje.set(`Archivo "${a.nombreOriginal}" subido.`);
+    if (a.tipoValidado === 'csv') this.verVistaPrevia(a.id);
+  }
+
+  private falloSubida(e: unknown): void {
+    if (codigoDeError(e) === 'codificacion_no_confirmada') {
+      this.subida.patchValue({ codificacion: 'windows-1252', confirmarWin: false });
+    }
+    this.fallo(e, undefined, 'No se subió el archivo.');
+  }
+
+  /** Antes de guardar: sube el archivo elegido. Si la subida falla o falta un dato, no continúa. */
+  private conArchivoSubido(continuar: () => void): void {
+    const f = this.archivoElegido();
+    if (!f) { continuar(); return; }
+    this.prepararSubida(f)?.subscribe({
+      next: () => { if (this.validar()) continuar(); },
+      error: (e) => this.falloSubida(e),
+    });
+  }
+
+  /** En estados no editables no se puede guardar: avanzar el flujo perdería lo adjuntado. */
+  private bloqueadoPorArchivoSinGuardar(): boolean {
+    if (this.editable() || (!this.archivoElegido() && !this.adjuntosSinGuardar())) return false;
+    this.fallo(null, 'Hay un archivo o cambios en los adjuntos sin guardar y la ficha ya no se puede editar. Recargue la página para ver lo que está guardado antes de continuar.');
+    return true;
   }
 
   protected verVistaPrevia(archivoId: string): void {
@@ -296,7 +332,11 @@ export class PublicacionFormPage implements OnInit {
   }
 
   protected guardar(): void {
-    if (!this.validar()) return;
+    if (this.ocupado() || this.subiendo() || !this.editable() || !this.validar()) return;
+    this.conArchivoSubido(() => this.guardarFicha());
+  }
+
+  private guardarFicha(): void {
     this.iniciar();
     const eraNueva = this.esNueva();
     this.guardarObs().subscribe({
@@ -313,7 +353,8 @@ export class PublicacionFormPage implements OnInit {
 
   protected transicion(accion: AccionTransicion, texto: string): void {
     const d = this.detalle();
-    if (!d) return;
+    if (!d || this.subiendo()) return;
+    if ((accion === 'aprobar' || accion === 'publicar') && this.bloqueadoPorArchivoSinGuardar()) return;
     this.iniciar();
     const motivo = accion === 'rechazar' ? this.form.getRawValue().motivo : undefined;
     this.servicio.transicionar(d.id, accion, d.tokenConcurrencia, motivo).subscribe({
@@ -324,12 +365,15 @@ export class PublicacionFormPage implements OnInit {
 
   protected enviar(): void {
     // Si hay cambios sin guardar, primero se guardan para no enviar una versión vieja.
+    if (this.ocupado() || this.subiendo()) return;
     if (this.editable()) {
       if (!this.validar()) return;
-      this.iniciar();
-      this.guardarObs().subscribe({
-        next: (d) => { this.aplicarDetalle(d, false); this.ocupado.set(false); this.transicion('enviar-revision', 'Enviada a revisión.'); },
-        error: (e) => { this.ocupado.set(false); this.fallo(e); },
+      this.conArchivoSubido(() => {
+        this.iniciar();
+        this.guardarObs().subscribe({
+          next: (d) => { this.aplicarDetalle(d, false); this.ocupado.set(false); this.transicion('enviar-revision', 'Enviada a revisión.'); },
+          error: (e) => { this.ocupado.set(false); this.fallo(e); },
+        });
       });
     } else {
       this.transicion('enviar-revision', 'Enviada a revisión.');
@@ -348,7 +392,11 @@ export class PublicacionFormPage implements OnInit {
 
   /** Flujo corto: guarda si hace falta y encadena enviar -> aprobar -> publicar. */
   protected publicarAhora(): void {
-    if (!this.validar()) return;
+    if (this.ocupado() || this.subiendo() || this.bloqueadoPorArchivoSinGuardar() || !this.validar()) return;
+    this.conArchivoSubido(() => this.encadenarPublicacion());
+  }
+
+  private encadenarPublicacion(): void {
     this.iniciar();
     const d = this.detalle();
     const guardarAntes = this.esNueva() || this.editable();
