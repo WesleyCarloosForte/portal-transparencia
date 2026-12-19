@@ -28,6 +28,7 @@ interface Acceso {
     :host { display: block; }
     .hero { position: relative; isolation: isolate; color: #fff; background: var(--color-profundo); overflow: hidden; }
     .hero picture, .hero img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .hero picture { z-index: -2; }
     .hero img { object-fit: cover; object-position: 60% 50%; z-index: -2; }
     .velo { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(20, 61, 47, .93) 0%, rgba(20, 61, 47, .86) 45%, rgba(20, 61, 47, .55) 100%); }
     .hero-interior { max-width: var(--ancho-publico); margin: 0 auto; padding: 4.5rem var(--espacio) 8rem; }
