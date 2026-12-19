@@ -110,3 +110,11 @@ Ordenado por las fases del plan detallado (§10) y las olas de `PLAN_MAESTRO.md`
 | W3-06 | Importación aprobada y redirecciones 301 verificadas (fase 6). | imp / be | Control UTA/legal; prueba institucional 6. | Bloqueado (aprobación) |
 | W3-07 | Preproducción: seguridad (ASVS), rendimiento medido, accesibilidad, backup y restauración ensayada (fase 7). | secqa / qa / run | Pruebas institucionales 7–10 con evidencia; acta de aprobación institucional. | Pendiente |
 | W3-08 | Producción (fase 8): solo con autorización expresa del dueño sobre dominio, DNS y hosting. | dueño + Jefe | Autorización escrita; plan de rollback y responsables documentados. | Bloqueado (autorización) |
+
+---
+
+## Ideas (no aprobadas, no empezadas)
+
+| ID | Idea | Resp. | Criterio de aceptación | Estado |
+|---|---|---|---|---|
+| IDEA-01 | Pantalla de administrador para exportar e importar una copia completa del sistema, con progreso en tiempo real y reconexión. | dueño (a definir) | Requiere diseño y aprobación del dueño antes de planificarse. | Idea (no aprobada) |

@@ -395,3 +395,35 @@ Consulta sobre `publicaciones` (estado `published`, activo) join `publicaciones_
   - `docker compose up -d --build api` → `ASPNETCORE_ENVIRONMENT=Development` confirmado en `portal-transparencia-api-1`.
 - Dictamen security-qa-reviewer: **APROBADO** para commit y merge `--no-ff` de `feat/fix-safari-cookie-local` a `develop`.
 - Pendientes / no verificado: commit, merge `--no-ff` a `develop` y `git push` (pendiente de orden expresa).
+
+## OLA7-FIX-ADJUNTO-PUBLICACION — Archivo no subido en fichas de publicación
+- Fecha (UTC): 2026-12-19
+- Rama / commit: `feat/fix-adjunto-publicacion` (sin commit)
+- Entorno: Angular local (Vitest y build de producción)
+- Comandos ejecutados y resultado real:
+  - `ng test` → `306/306` pasadas (`49` archivos). Incluye 5 casos nuevos de regresión en `publicacion-form-page.spec.ts` (fallan contra el código original, pasan con el arreglo).
+  - `ng build` (producción) → OK.
+- No ejecutado: suite .NET (no cambió), E2E, prueba manual en navegador, revisión `security-qa-reviewer`.
+- Pendientes / no verificado: prueba de subida por el dueño, commit, revisión, merge `--no-ff` a `develop` y `git push`.
+
+## Buscador de Inicio y redes sociales — ajustes en feat/fix-adjunto-publicacion
+- Fecha (UTC): 2026-12-19
+- Rama / commit: `feat/fix-adjunto-publicacion` (sin commit)
+- Comandos ejecutados y resultado real:
+  - Vitest `home-page.spec.ts` → `8/8` pasadas. Sin el arreglo del buscador falla `1` caso.
+  - `dotnet test` solo `RedesSocialesNoSeActualizabanRegressionTests` → `1/1` pasada con el arreglo; sin el arreglo falla.
+- Confirmación del dueño: buscador del inicio solucionado.
+- No ejecutado: suite .NET completa, E2E, revisión `security-qa-reviewer`.
+- Pendientes / no verificado: prueba del dueño de redes sociales, commit, revisión, merge `--no-ff` a `develop` y `git push`. Detectados sin tocar: el PUT de redes sociales no audita, no es atómico y omite errores de dominio.
+
+## FRONT-PORTADA-01 — Rediseño de portada y cabecera
+- Fecha (UTC): 2026-12-19
+- Rama / commit: `feat/fix-adjunto-publicacion` (sin commit)
+- Entorno: Angular local (Vitest y build de producción); E2E contra el portal local; revisión visual en 375, 768 y 1440 px
+- Comandos ejecutados y resultado real:
+  - Vitest completo → `325/325` pasadas (`54` archivos). Corrido ANTES del último ajuste de intensidad del follaje.
+  - `ng build` → OK.
+  - E2E `front-portada.spec.ts` → `2/2` pasadas contra el portal local.
+- Revisión visual en 375, 768 y 1440 px: aprobada visualmente por el dueño.
+- No ejecutado: `front-publico.spec.ts` (escribe datos; no corrido contra la base real), contraste AA del texto sobre la foto, Safari/iPhone real, LCP y red lenta, equipos lentos, revisión `security-qa-reviewer`.
+- Pendientes / no verificado: los puntos de "No ejecutado", commit, merge `--no-ff` a `develop` y `git push`.

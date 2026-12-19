@@ -208,3 +208,30 @@ Decisión del dueño (2026-12-18): estos puntos se dejan para antes de publicar.
   - `trivy fs --scanners license --quiet .`: exit `0`, sin licencias prohibidas.
   - `docker compose up -d --build api`: `ASPNETCORE_ENVIRONMENT=Development` confirmado en `portal-transparencia-api-1`.
 - **Siguiente paso exacto:** commits atómicos, merge `--no-ff` a `develop` y `git push origin develop` tras orden expresa de `@coordinator`.
+
+## OLA7-FIX-ADJUNTO-PUBLICACION — Archivo no subido en fichas de publicación (2026-12-19)
+
+- **Rama:** `feat/fix-adjunto-publicacion`, sin commit. Cambios sin confirmar en `web/src/app/features/admin/publicaciones/publicacion-form-page.{ts,html,spec.ts}`.
+- **Problema y arreglo:** un archivo elegido pero no subido se ignoraba en silencio al guardar, enviar o publicar la ficha. Ahora se sube primero y luego se guarda; si falla, se aborta con error; botones deshabilitados durante la subida; avisos y botón para descartar.
+- **Regresión:** 5 casos nuevos en `publicacion-form-page.spec.ts` (fallan contra el código original, pasan con el arreglo).
+- **Verificación real:** `ng test` `306/306` (`49` archivos); build de producción OK.
+- **No ejecutado:** suite .NET (no cambió), E2E, prueba manual en navegador, revisión `security-qa-reviewer`.
+- **Siguiente paso exacto:** que el dueño pruebe la subida; luego commit, revisión y merge `--no-ff` a `develop`, y `git push origin`.
+
+## Ajustes en `feat/fix-adjunto-publicacion` — Buscador de Inicio y redes sociales (2026-12-19)
+
+- **Rama:** `feat/fix-adjunto-publicacion`, sin commit. Cambios sin confirmar en `web/src/app/features/home/home-page.ts`, `home-page.spec.ts`, `src/TransparenciaPuertoAdela.Api/Endpoints/AdminContenidosEndpoints.cs` y nueva `tests/regression/TransparenciaPuertoAdela.RegressionTests/RedesSocialesNoSeActualizabanRegressionTests.cs`.
+- **Buscador del inicio:** texto blanco por herencia de `.hero` en el input con fondo blanco. Arreglado; el dueño confirmó que quedó solucionado.
+- **Redes sociales:** `PUT /api/admin/redes-sociales` no se actualizaba tras el primer guardado (entidades leídas con `AsNoTracking`). Arreglado; pendiente de prueba del dueño.
+- **Pendientes detectados (sin tocar):** ese PUT no audita, no es atómico (4 guardados) e ignora en silencio errores de dominio (URL > 500 caracteres).
+- **No ejecutado:** suite .NET completa, E2E, revisión `security-qa-reviewer`.
+- **Siguiente paso exacto:** prueba del dueño de redes sociales, suite completa, revisión `security-qa-reviewer`, commit, merge `--no-ff` a `develop` y `git push origin`.
+
+## FRONT-PORTADA-01 — Rediseño de portada y cabecera (2026-12-19)
+
+- **Rama:** `feat/fix-adjunto-publicacion`, sin commit. Cambios en `web/src/app/shared/ui/cabecera-publica.{ts,spec.ts}`, `pie-publico.ts`, `web/src/app/features/home/` (hero, `portada-accesos.ts`, bandera WebGL/CPU, `follaje-viento.ts`), `web/src/styles.css`, `web/src/index.html`, `web/nginx.conf` y activos en `web/public/imagenes/`.
+- **Alcance aprobado visualmente por el dueño:** paleta carbón con acentos rojos; cabecera con filete tricolor; hero con buscador y cuatro accesos; bandera paraguaya animada con pausa y `prefers-reduced-motion`; árboles animados con máscara; optimización de imágenes, preload, gzip y caché.
+- **Limitación aceptada "de momento":** la máscara del follaje incluye casa y postes del fondo, que se mueven un poco.
+- **Verificado:** Vitest completo `325/325` (54 archivos), build OK (corrido antes del último ajuste de intensidad del follaje); E2E `front-portada.spec.ts` `2/2` contra el portal local; revisión visual en 375, 768 y 1440 px.
+- **No verificado:** `front-publico.spec.ts` (escribe datos, no corrido contra la base real), contraste AA del texto sobre la foto, Safari/iPhone real, LCP y red lenta, equipos lentos.
+- **Siguiente paso exacto:** correr `front-publico.spec.ts` en el entorno E2E descartable y medir contraste antes del merge a `develop`.

@@ -7,6 +7,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="data:,">
+  <!-- Foto de la portada: se pide al analizar el HTML, sin esperar a Angular. Mismos srcset/sizes/media que el <picture> de home-page.ts.
+       Costo conocido: otras rutas descargan la foto sin usarla (AVIF, 21-114 KB). -->
+  <link rel="preload" as="image" type="image/avif" media="(max-width: 40rem)" imagesrcset="/imagenes/portada-movil-480-f71a66bc.avif 480w, /imagenes/portada-movil-720-6eb10355.avif 720w" imagesizes="100vw" fetchpriority="high">
+  <link rel="preload" as="image" type="image/avif" media="(min-width: 40.01rem)" imagesrcset="/imagenes/portada-960-7ece0475.avif 960w, /imagenes/portada-1280-8e5c60b1.avif 1280w, /imagenes/portada-1600-a8f64708.avif 1600w" imagesizes="100vw" fetchpriority="high">
 </head>
 <body>
   <app-root></app-root>

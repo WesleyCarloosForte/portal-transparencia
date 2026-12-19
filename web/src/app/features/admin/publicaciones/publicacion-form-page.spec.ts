@@ -230,4 +230,64 @@ describe('PublicacionFormPage', () => {
     expect(html(fixture).textContent).toContain('En revisión');
     expect((html(fixture).querySelector('#p-titulo') as HTMLInputElement).disabled).toBe(true);
   });
+
+  // Regresión permanente: antes, guardar con un archivo elegido (sin pulsar "Subir archivo") lo descartaba en silencio.
+  const elegir = (f: ComponentFixture<unknown>, archivo: File) => {
+    const input = html(f).querySelector<HTMLInputElement>('#s-archivo')!;
+    Object.defineProperty(input, 'files', { value: [archivo], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    f.detectChanges();
+  };
+  const pulsar = (f: ComponentFixture<unknown>, texto: string) => Array.from(html(f).querySelectorAll('button')).find((b) => b.textContent?.trim() === texto)!.click();
+  const PDF_SUBIDO = { id: 'a-1', sha256: 'abc', nombreOriginal: 'acta.pdf', mimeType: 'application/pdf', tipoValidado: 'pdf', tamanoBytes: 1, codificacion: null, scanStatus: 'no_escaneado', creadoEnUtc: '2026-01-01T00:00:00Z' };
+
+  for (const boton of ['Guardar borrador', 'Enviar a revisión', 'Publicar ahora']) {
+    it(`regresion: "${boton}" sube el archivo elegido y lo incluye en el guardado`, () => {
+      const { fixture, http } = preparar(TODOS, 'p-1');
+      http.expectOne('/api/admin/publicaciones/p-1').flush(detallePrueba());
+      fixture.detectChanges();
+      elegir(fixture, new File(['x'], 'acta.pdf'));
+      pulsar(fixture, boton);
+      fixture.detectChanges();
+      http.expectNone((x) => x.method === 'PUT');
+      expect(Array.from(html(fixture).querySelectorAll<HTMLButtonElement>('.barra-acciones button')).every((b) => b.disabled)).toBe(true);
+      http.expectOne('/api/admin/archivos').flush(PDF_SUBIDO);
+      const put = http.expectOne((x) => x.method === 'PUT');
+      expect(put.request.body.archivos).toEqual([{ archivoId: 'a-1', orden: 1, etiqueta: null }]);
+    });
+  }
+
+  it('regresion: si la subida del archivo elegido falla, no guarda ni envia y muestra el error', () => {
+    const { fixture, http } = preparar(TODOS, 'p-1');
+    http.expectOne('/api/admin/publicaciones/p-1').flush(detallePrueba());
+    fixture.detectChanges();
+    elegir(fixture, new File(['a;b'], 'nomina.csv'));
+    pulsar(fixture, 'Enviar a revisión');
+    http.expectOne('/api/admin/archivos').flush({ status: 400, codigo: 'codificacion_no_confirmada', detail: 'Confirme Windows-1252.' }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+    http.expectNone((x) => x.method === 'PUT' || x.url.endsWith('/enviar-revision'));
+    expect(html(fixture).querySelector('#error-publicacion')?.textContent).toContain('No se subió el archivo');
+    expect(html(fixture).querySelector('#aviso-pendiente')).not.toBeNull();
+  });
+
+  it('regresion: no aprueba si quedaron adjuntos sin guardar y la ficha ya no es editable', () => {
+    const { fixture, http } = preparar(TODOS, 'p-1');
+    http.expectOne('/api/admin/publicaciones/p-1').flush(detallePrueba());
+    fixture.detectChanges();
+    elegir(fixture, new File(['x'], 'acta.pdf'));
+    pulsar(fixture, 'Subir archivo');
+    http.expectOne('/api/admin/archivos').flush(PDF_SUBIDO);
+    fixture.detectChanges();
+    expect(html(fixture).querySelector('#aviso-sin-guardar')).not.toBeNull();
+    (html(fixture).querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    http.expectOne((x) => x.method === 'PUT').flush(null, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    (html(fixture).querySelector('#error-publicacion button') as HTMLButtonElement).click();
+    http.expectOne('/api/admin/publicaciones/p-1').flush(detallePrueba({ estado: 'in_review', tokenConcurrencia: 9 }));
+    fixture.detectChanges();
+    pulsar(fixture, 'Aprobar');
+    fixture.detectChanges();
+    http.expectNone((x) => x.url.endsWith('/aprobar'));
+    expect(html(fixture).querySelector('#error-publicacion')?.textContent).toContain('sin guardar');
+  });
 });

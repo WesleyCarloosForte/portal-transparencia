@@ -133,8 +133,10 @@ public static class AdminContenidosEndpoints
         }
         else
         {
-            existente.Actualizar(null, titulo, textoFinal, enlace, false, orden, visible, existente.TokenConcurrencia, actor, ahora);
-            await repo.GuardarAsync(existente, null, ct);
+            // ListarAsync no rastrea (AsNoTracking): hay que recargar la entidad para que SaveChanges la escriba.
+            var seguido = (await repo.ObtenerAsync(existente.Id, ct))!;
+            seguido.Actualizar(null, titulo, textoFinal, enlace, false, orden, visible, seguido.TokenConcurrencia, actor, ahora);
+            await repo.GuardarAsync(seguido, null, ct);
         }
     }
 }

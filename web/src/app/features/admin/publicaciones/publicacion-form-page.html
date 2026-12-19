@@ -149,7 +149,7 @@
           <h3>Agregar archivo</h3>
           <div class="campo">
             <label for="s-archivo">Archivo (PDF, CSV, XLS, XLSX, PNG, JPG, PPTX, MP4 o SVG; máximo 200 MB)</label>
-            <input id="s-archivo" type="file" [accept]="extensionesAceptadas" (change)="elegirArchivo($event)" [disabled]="subiendo()" />
+            <input #entradaArchivo id="s-archivo" type="file" [accept]="extensionesAceptadas" (change)="elegirArchivo($event)" [disabled]="subiendo() || ocupado()" />
           </div>
           @if (esCsvElegido()) {
             <div class="campo">
@@ -166,7 +166,11 @@
               </div>
             }
           }
-          <button type="button" class="btn btn-secundario" (click)="subirArchivo()" [disabled]="subiendo() || !archivoElegido()">Subir archivo</button>
+          <button type="button" class="btn btn-secundario" (click)="subirArchivo()" [disabled]="subiendo() || ocupado() || !archivoElegido()">Subir archivo</button>
+          @if (archivoElegido() && !subiendo()) {
+            <button type="button" class="btn btn-secundario" (click)="descartarElegido(entradaArchivo)" [disabled]="ocupado()">Descartar archivo elegido</button>
+            <p class="alerta alerta-aviso" id="aviso-pendiente" role="status">El archivo elegido todavía no está adjunto. Se subirá al guardar, enviar o publicar.</p>
+          }
           @if (subiendo()) {
             <p role="status">Subiendo... {{ progresoSubida() ?? 0 }} %</p>
             <progress max="100" [value]="progresoSubida() ?? 0" aria-label="Progreso de la carga"></progress>
@@ -174,6 +178,10 @@
         </div>
       }
     </section>
+
+    @if (editable() && adjuntosSinGuardar()) {
+      <p class="alerta alerta-aviso" id="aviso-sin-guardar" role="status">Los cambios en los archivos adjuntos todavía no están guardados.</p>
+    }
 
     <section class="barra-acciones" aria-label="Acciones">
       @if (acciones().guardar) {
@@ -183,19 +191,19 @@
         <button type="button" class="btn btn-primario" (click)="publicarAhora()" [disabled]="ocupado() || subiendo()">Publicar ahora</button>
       }
       @if (acciones().enviar) {
-        <button type="button" class="btn btn-secundario" (click)="enviar()" [disabled]="ocupado()">Enviar a revisión</button>
+        <button type="button" class="btn btn-secundario" (click)="enviar()" [disabled]="ocupado() || subiendo()">Enviar a revisión</button>
       }
       @if (acciones().aprobar) {
-        <button type="button" class="btn btn-secundario" (click)="transicion('aprobar', 'Ficha aprobada.')" [disabled]="ocupado()">Aprobar</button>
+        <button type="button" class="btn btn-secundario" (click)="transicion('aprobar', 'Ficha aprobada.')" [disabled]="ocupado() || subiendo()">Aprobar</button>
       }
       @if (acciones().publicar) {
-        <button type="button" class="btn btn-primario" (click)="transicion('publicar', 'La publicación quedó publicada.')" [disabled]="ocupado()">Publicar</button>
+        <button type="button" class="btn btn-primario" (click)="transicion('publicar', 'La publicación quedó publicada.')" [disabled]="ocupado() || subiendo()">Publicar</button>
       }
       @if (acciones().nuevaVersion) {
-        <button type="button" class="btn btn-secundario" (click)="nuevaVersion()" [disabled]="ocupado()">Nueva versión</button>
+        <button type="button" class="btn btn-secundario" (click)="nuevaVersion()" [disabled]="ocupado() || subiendo()">Nueva versión</button>
       }
       @if (acciones().retirar) {
-        <button type="button" class="btn btn-peligro" (click)="pedirRetiro()" [disabled]="ocupado()">Retirar</button>
+        <button type="button" class="btn btn-peligro" (click)="pedirRetiro()" [disabled]="ocupado() || subiendo()">Retirar</button>
       }
     </section>
 
@@ -205,7 +213,7 @@
         <input id="p-motivo" type="text" formControlName="motivo" />
       </div>
       <div class="acciones">
-        <button type="button" class="btn btn-secundario" (click)="transicion('rechazar', 'Ficha rechazada.')" [disabled]="ocupado()">Rechazar</button>
+        <button type="button" class="btn btn-secundario" (click)="transicion('rechazar', 'Ficha rechazada.')" [disabled]="ocupado() || subiendo()">Rechazar</button>
       </div>
     }
   </form>
@@ -215,7 +223,7 @@
       <h2 id="t-retiro">¿Retirar esta publicación?</h2>
       <p id="d-retiro">Dejará de poder descargarse y el sitio público mostrará un aviso de que fue retirada. No se puede deshacer.</p>
       <div class="acciones acciones-compactas">
-        <button type="button" class="btn btn-peligro" (click)="transicion('archivar', 'La publicación fue retirada.')" [disabled]="ocupado()">Sí, retirar</button>
+        <button type="button" class="btn btn-peligro" (click)="transicion('archivar', 'La publicación fue retirada.')" [disabled]="ocupado() || subiendo()">Sí, retirar</button>
         <button type="button" class="btn btn-secundario" (click)="cancelarRetiro()">Cancelar</button>
       </div>
     </section>
