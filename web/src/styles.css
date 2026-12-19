@@ -19,10 +19,21 @@
   --fuente: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --radio: 6px;
   --espacio: 1rem;
-  --ancho-publico: 75rem;
+  --ancho-publico: 72rem;
   --texto-chico: .9rem;
   --texto-portada: clamp(2.25rem, 1.5rem + 3.5vw, 3.5rem);
+  /* Escala del sitio publico (rediseno UI-02): espacios, margen de pagina y tamanos de texto. */
+  --sp-1: .25rem; --sp-2: .5rem; --sp-3: .75rem; --sp-4: 1rem; --sp-5: 1.5rem; --sp-6: 2rem; --sp-7: 3rem; --sp-8: 4rem;
+  --margen-pagina: 1.25rem;
+  --alto-control: 3rem;
+  --alto-toque: 2.75rem;
+  --fs-chico: .875rem;
+  --fs-h2: 1.25rem;
+  --fs-h1: 1.75rem;
+  --fs-anio: 2.25rem;
 }
+@media (min-width: 45rem) { :root { --margen-pagina: 2rem; --fs-h1: 2.25rem; --fs-anio: 3rem; } }
+@media (min-width: 69rem) { :root { --margen-pagina: 3rem; } }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { font-size: 100%; }
@@ -127,12 +138,37 @@ progress { width: 100%; height: 1rem; }
 .lista-archivos .fila-archivo .nombre-archivo { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 
-/* Sitio publico: layout, cabecera y pie (E1). Los componentes llevan su detalle; aqui solo lo compartido. */
-.pagina-publica { min-height: 100vh; display: flex; flex-direction: column; background: var(--color-fondo); }
+/* Sitio publico (UI-02). Todo va acotado a .pagina-publica para no tocar el panel de administracion.
+   Lineas finas, sin cajas ni sombras; el ano y el titulo llevan la jerarquia. */
+.pagina-publica { min-height: 100vh; display: flex; flex-direction: column; background: var(--color-fondo); font-size: 1rem; line-height: 1.5; }
 .pagina-publica app-pie-publico { margin-top: auto; }
-.pagina-publica .contenedor { max-width: var(--ancho-publico); margin-left: auto; margin-right: auto; width: 100%; text-align: left; }
+.pagina-publica .contenedor { max-width: var(--ancho-publico); margin-left: auto; margin-right: auto; width: 100%; text-align: left; padding: var(--sp-5) var(--margen-pagina) var(--sp-8); }
 .pagina-publica .contenedor.centrado { text-align: left; }
-.pagina-publica h1 { font-size: 2rem; color: var(--color-profundo); }
+.pagina-publica h1 { font-size: var(--fs-h1); line-height: 1.2; font-weight: 600; color: var(--color-profundo); margin: 0 0 var(--sp-5); }
+.pagina-publica h1:focus-visible { outline: 0; }
+.pagina-publica h2 { font-size: var(--fs-h2); font-weight: 600; color: var(--color-profundo); margin: 0 0 var(--sp-2); }
 .pagina-publica h1.titulo-portada { font-size: var(--texto-portada); line-height: 1.1; letter-spacing: -.01em; }
-.pagina-publica h2 { font-size: 1.5rem; color: var(--color-profundo); }
-@media (max-width: 40rem) { .pagina-publica h1 { font-size: 1.75rem; } .pagina-publica h1.titulo-portada { font-size: 2.25rem; } }
+.pagina-publica .suave { color: var(--color-texto-suave); }
+.pagina-publica a { text-underline-offset: 3px; }
+.pagina-publica .volver { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 3rem; margin-left: -.25rem; color: var(--color-primario); font-weight: 600; text-decoration: none; }
+.pagina-publica .volver:hover { text-decoration: underline; }
+.pagina-publica .enlace-flecha { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--alto-toque); font-weight: 600; }
+
+/* Controles del sitio publico: un solo estilo, sin sombras. */
+.pagina-publica .btn { min-height: var(--alto-control); padding: 0 1.5rem; border-radius: var(--radio); border: 1px solid var(--color-primario); }
+.pagina-publica .btn-primario { background: var(--color-primario); color: var(--color-sobre-primario); }
+.pagina-publica .btn-secundario { background: var(--color-fondo); color: var(--color-primario); border-color: var(--color-borde); }
+.pagina-publica .btn-secundario:hover:not(:disabled) { background: var(--color-superficie); }
+.pagina-publica input[type='search'], .pagina-publica input[type='text'], .pagina-publica select { min-height: var(--alto-control); border: 1px solid var(--color-borde); }
+.pagina-publica label, .pagina-publica legend { font-weight: 600; }
+.pagina-publica .campo { margin-bottom: 0; }
+.pagina-publica .alerta { border-radius: var(--radio); }
+.pagina-publica .vacio { padding: var(--sp-7) 0; color: var(--color-texto-suave); }
+.pagina-publica .vacio p { margin: 0 0 var(--sp-3); }
+
+/* Lista de filas con linea fina: documentos, ultimos documentos, resultados. */
+.pagina-publica .filas { list-style: none; margin: 0; padding: 0; }
+.pagina-publica .filas > li { border-bottom: 1px solid var(--color-borde-suave); }
+.pagina-publica .filas > li:last-child { border-bottom: 0; }
+
+@media (prefers-reduced-motion: reduce) { .pagina-publica * { scroll-behavior: auto !important; } }

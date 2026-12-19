@@ -2,6 +2,7 @@
 
 - **Última actualización:** `2026-12-18` (hora de Paraguay)
 - **Rama integradora:** `develop`
+- **Traspaso (2026-12-18):** ver `docs/PENDIENTES.md` para el siguiente paso exacto (cerrar el rediseño visual aprobado, letras de las leyes, detalles y requisitos antes de producción).
 - **Estado general:** `CIERRE DE SUBMENÚS, CATEGORÍAS Y MEDIOS (2026-12-18) — feat/submenus-categorias integrada a develop con las pruebas E2E 37/37; front público y Fase 3 integrados. NO EN PRODUCCIÓN: quedan los REQUISITOS ANTES DE PRODUCCIÓN (sección visible abajo)`
 - **Cierre 2026-12-18 (`feat/submenus-categorias`):** menú Transparencia desplegable con tres grupos guardados en la base (migración `20261218120000_GruposDeModulos`: Rendición y control, Leyes de transparencia, Normativa y documentos); API de módulos con `totalPublicaciones`; carrusel de fotos, videos en reproductor directo y "Procedencia" quitada de la pantalla. Bugs corregidos con regresión: foto de portada que tapaba buscador y accesos; fotos repetidas por miniaturas de WordPress (21 publicaciones, unas 60 imágenes de más, ocultas en pantalla, no borradas); respuesta vieja que pisaba a la nueva al navegar rápido.
   - **Resultados:** Vitest 291; .NET unitarias 191; integración 194; regresión 16; importador 185; E2E 37/37; `trivy` sin licencias prohibidas, secretos ni HIGH/CRITICAL. Revisión de código APROBADO (revisor en sonnet).
@@ -135,3 +136,13 @@ Decisión del dueño (2026-12-18): estos puntos se dejan para antes de publicar.
 - `tests/e2e/run-e2e.sh` corregido: fuerza `MFA_OBLIGATORIO=true` en el stack efímero y `--down` funciona sin variables previas.
 - Mejoras de severidad baja pendientes: (a) `ValidadorSvg` y nodos de texto de `<style>` (evasión de `url(`/`@import`, mitigado por CSP sandbox); (b) `LectorCsv` sin tope de celda en comillas escapadas (hasta 20 MB por lectura); (c) cupo de concurrencia de `/csv` liberado antes de terminar el hilo si el cliente cancela.
 - **Siguiente paso exacto:** corregir esas tres con regresión y definir con Dalvi la Fase 4 o el respaldo automático de base y documentos.
+
+## OLA1-REDISENO-PUBLICO — Cierre de feat/rediseno-publico (2026-12-19)
+
+- **Rama / commit:** `feat/rediseno-publico` (`3027439`), con dictamen **`APROBADO`** de `security-qa-reviewer` para merge `--no-ff` a `develop`.
+- **Verificación real (100 % verde):**
+  - Angular Vitest (`docker build --no-cache --target test --progress=plain -t portal-web-test web/`): `48/48` archivos, `297/297` tests pasados (`cabecera-publica.spec.ts` `11/11`, `0` fallos).
+  - `.NET` (`dotnet test` con `TEST_POSTGRES` real): `401/401` pasados (`191` unitarias, `194` integración, `16` regresión, `0` fallos, `0` omitidos).
+  - Playwright E2E (`tests/e2e/run-e2e.sh` + `--down`): `37/37` pasados, stack efímero bajado.
+  - Licencias (`trivy fs --scanners license --quiet .`): `0` hallazgos prohibidos (solo `MIT`, `Apache-2.0`, `PostgreSQL` y `0BSD` para `tslib`).
+- **Siguiente paso exacto:** ejecutar merge `--no-ff` de `feat/rediseno-publico` a `develop` y `git push origin develop` tras orden expresa de `@coordinator` / dueño.

@@ -38,9 +38,8 @@ async function crear(modulos: unknown[] | 'error' | null = null) {
 }
 
 describe('CabeceraPublica', () => {
-  it('muestra el nombre en texto, la franja y los seis enlaces del menú', async () => {
+  it('muestra el nombre en texto y los seis enlaces del menú', async () => {
     const { el } = await crear();
-    expect(el.textContent).toContain('Canindeyú, Paraguay');
     expect(el.textContent).toContain('Puerto Adela');
     const hrefs = Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual(['/', '/servicios', '/noticias', '/autoridades', '/transparencia', '/contacto']);
@@ -57,43 +56,54 @@ describe('CabeceraPublica', () => {
     expect(el.querySelectorAll('nav a[aria-current]').length).toBe(1);
   });
 
-  it('menú móvil: aria-expanded, Escape devuelve el foco y navegar lo cierra', async () => {
+  it('menú móvil: diálogo a pantalla completa, foco en Cerrar, Escape devuelve el foco y navegar lo cierra', async () => {
     const { fixture, el, router } = await crear();
-    const boton = el.querySelector('button[aria-controls="menu-principal"]') as HTMLButtonElement;
-    boton.style.display = 'inline-flex'; // jsdom no aplica el media query móvil: el botón queda oculto y no admitiría foco
+    const boton = el.querySelector('button[aria-controls="menu-movil"]') as HTMLButtonElement;
+    boton.style.display = 'inline-flex'; // jsdom aplica el media query de PC: el botón quedaría oculto y no admitiría foco
     expect(boton.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    boton.focus();
     boton.click();
     fixture.detectChanges();
+    (el.querySelector('[role="dialog"]') as HTMLElement).style.display = 'block'; // jsdom aplica el media query de PC
+    (el.querySelector('[role="dialog"] .btn-menu') as HTMLElement).style.display = 'inline-flex';
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r, 20));
     expect(boton.getAttribute('aria-expanded')).toBe('true');
-    expect(el.querySelector('nav')!.classList.contains('abierto')).toBe(true);
+    const dialogo = el.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialogo.getAttribute('aria-modal')).toBe('true');
+    expect(Array.from(dialogo.querySelectorAll('nav a')).map((a) => a.getAttribute('href'))).toEqual(['/', '/servicios', '/noticias', '/autoridades', '/transparencia', '/contacto']);
+    expect(document.activeElement?.textContent).toContain('Cerrar');
+    expect(document.body.style.overflow).toBe('hidden');
 
-    (el.querySelector('nav a') as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    (dialogo.querySelector('nav a') as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
-    expect(boton.getAttribute('aria-expanded')).toBe('false');
+    await fixture.whenStable();
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.body.style.overflow).toBe('');
     expect(document.activeElement).toBe(boton);
 
     boton.click();
     fixture.detectChanges();
     await router.navigateByUrl('/servicios');
     fixture.detectChanges();
-    expect(boton.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('el buscador se despliega y envía a /transparencia?q=', async () => {
-    const { fixture, el, router } = await crear();
-    const abrir = el.querySelector('button[aria-controls="buscador-sitio"]') as HTMLButtonElement;
-    expect(el.querySelector('#buscar-sitio')).toBeNull();
-    abrir.click();
+  it('menú móvil: Tab da la vuelta dentro del diálogo', async () => {
+    const { fixture, el } = await crear();
+    (el.querySelector('button[aria-controls="menu-movil"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     await fixture.whenStable();
-    const campo = el.querySelector('#buscar-sitio') as HTMLInputElement;
-    campo.value = ' ordenanza ';
-    campo.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    (el.querySelector('.buscador form') as HTMLFormElement).dispatchEvent(new Event('submit'));
-    await fixture.whenStable();
-    await new Promise((r) => setTimeout(r, 20));
-    expect(router.url).toBe('/transparencia?q=ordenanza');
+    const dialogo = el.querySelector('[role="dialog"]') as HTMLElement;
+    dialogo.style.display = 'block';
+    (dialogo.querySelector('.btn-menu') as HTMLElement).style.display = 'inline-flex';
+    const enlaces = Array.from(dialogo.querySelectorAll<HTMLElement>('a.n1, button.btn-menu'));
+    const ultimo = enlaces[enlaces.length - 1];
+    ultimo.focus();
+    const ev = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    dialogo.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
   });
 
   describe('submenú de Transparencia', () => {
@@ -168,17 +178,21 @@ describe('CabeceraPublica', () => {
       expect(hrefs).toEqual(['/', '/servicios', '/noticias', '/autoridades', '/transparencia', '/contacto']);
     });
 
-    it('móvil: el submenú vive dentro del menú hamburguesa y se cierra con él', async () => {
+    it('móvil: Transparencia es un acordeón dentro del menú a pantalla completa', async () => {
       const { fixture, el } = await crear(MODULOS);
-      const hamburguesa = el.querySelector('button[aria-controls="menu-principal"]') as HTMLButtonElement;
-      expect(el.querySelector('nav')!.contains(panel(el))).toBe(true);
-      hamburguesa.click();
-      boton(el).click();
+      (el.querySelector('button[aria-controls="menu-movil"]') as HTMLButtonElement).click();
       fixture.detectChanges();
-      expect(boton(el).getAttribute('aria-expanded')).toBe('true');
-      hamburguesa.click();
+      const acordeon = el.querySelector('button[aria-controls="submenu-transparencia-movil"]') as HTMLButtonElement;
+      const sub = el.querySelector('#submenu-transparencia-movil') as HTMLElement;
+      expect(acordeon.getAttribute('aria-expanded')).toBe('false');
+      expect(sub.hidden).toBe(true);
+      acordeon.click();
       fixture.detectChanges();
-      expect(boton(el).getAttribute('aria-expanded')).toBe('false');
+      expect(acordeon.getAttribute('aria-expanded')).toBe('true');
+      expect(sub.hidden).toBe(false);
+      expect(Array.from(sub.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual([
+        '/transparencia', '/transparencia/ley-a', '/transparencia/ley-b', '/transparencia/fonacide', '/transparencia/suelto',
+      ]);
     });
 
     it('una sola petición de módulos aunque se cree otra cabecera', async () => {

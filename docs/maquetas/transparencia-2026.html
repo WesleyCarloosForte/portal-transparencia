@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es-PY">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta UI-01 - Portal de Transparencia de Puerto Adela</title>
+<style>
+:root{
+  --fondo:#ffffff; --texto:#243d32; --suave:#4a6355; --primario:#1c553e; --profundo:#143d2f;
+  --arena:#e1d6a8; --linea:#cfdccb; --borde:#5f7a6b; --suave-fondo:#f0f4e9; --foco:#944a00;
+  --fuente:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --m:20px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--fuente);font-size:1rem;line-height:1.5;color:var(--texto);background:var(--fondo);font-weight:400}
+a{color:var(--primario);text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.saltar{position:absolute;left:-9999px;top:8px;background:#fff;color:var(--profundo);padding:12px 16px;z-index:50;font-weight:600}
+.saltar:focus{left:8px}
+.wrap{max-width:72rem;margin:0 auto;padding:0 var(--m)}
+@media(min-width:720px){:root{--m:32px}}
+@media(min-width:1100px){:root{--m:48px}}
+
+/* Cabecera */
+.cab{background:var(--profundo);color:#fff;border-bottom:3px solid var(--arena)}
+.cab .wrap{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:24px}
+.marca{color:#fff;text-decoration:none;display:block;line-height:1.15;padding:8px 0}
+.marca small{display:block;font-size:.75rem;font-weight:400}
+.marca b{display:block;font-size:1.25rem;font-weight:600}
+.cab :focus-visible{outline-color:var(--arena)}
+.nav-pc{display:none}
+.nav-pc a{color:#fff;text-decoration:none;display:inline-flex;align-items:center;min-height:48px;padding:0 12px;border-bottom:3px solid transparent;margin-bottom:-3px}
+.nav-pc a:hover{border-bottom-color:rgba(255,255,255,.6)}
+.nav-pc a[aria-current]{border-bottom-color:#fff;font-weight:600}
+.btn-menu{background:none;border:0;color:#fff;min-height:48px;min-width:48px;padding:0 0 0 12px;display:inline-flex;align-items:center;gap:8px;font-weight:600}
+@media(min-width:960px){.nav-pc{display:flex}.btn-menu{display:none}}
+
+/* Menu movil */
+.menu{position:fixed;inset:0;background:#fff;z-index:40;overflow:auto;display:none}
+.menu.abierto{display:block}
+.menu-cab{background:var(--profundo);border-bottom:3px solid var(--arena)}
+.menu-cab .wrap{display:flex;justify-content:space-between;align-items:center;min-height:64px}
+.menu-cab :focus-visible{outline-color:var(--arena)}
+.menu ul{list-style:none;margin:0;padding:0}
+.menu>nav>ul>li{border-bottom:1px solid var(--linea)}
+.menu a.n1,.menu button.n1{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:64px;padding:0;background:none;border:0;text-align:left;font-size:1.375rem;font-weight:600;color:var(--profundo);text-decoration:none}
+.menu .sub{padding:0 0 16px}
+.menu .sub h3{font-size:.875rem;font-weight:600;color:var(--suave);margin:16px 0 0}
+.menu .sub a{display:flex;align-items:center;min-height:48px;font-size:1.0625rem;text-decoration:none;color:var(--texto)}
+.menu .sub a:hover{text-decoration:underline}
+.menu .sub[hidden]{display:none}
+.chev{transition:transform .2s}
+button[aria-expanded=true] .chev{transform:rotate(180deg)}
+
+/* Pagina */
+main{padding:24px 0 64px;outline:0}
+.volver{display:inline-flex;align-items:center;gap:4px;min-height:48px;margin-left:-4px;color:var(--primario);font-weight:600;text-decoration:none}
+.volver:hover{text-decoration:underline}
+h1:focus-visible{outline:0}
+h1{font-size:1.75rem;line-height:1.2;font-weight:600;color:var(--profundo);margin:0 0 24px;outline:0}
+@media(min-width:720px){h1{font-size:2.25rem}}
+h2{font-weight:600}
+.suave{color:var(--suave)}
+
+/* Buscador y filtros */
+.herr{display:flex;gap:8px;position:relative}
+.campo{position:relative;flex:1;min-width:0}
+.campo svg{position:absolute;left:14px;top:14px;color:var(--suave);pointer-events:none}
+.campo input{width:100%;height:48px;padding:0 16px 0 44px;border:1px solid var(--borde);border-radius:6px;font:inherit;background:#fff;color:var(--texto)}
+.campo input::placeholder{color:var(--suave);opacity:1}
+@media(min-width:720px){.campo{max-width:30rem}.herr{justify-content:flex-start}}
+.btn-filtros{height:48px;min-width:48px;padding:0 16px;border:1px solid var(--borde);border-radius:6px;background:#fff;font-weight:600;color:var(--primario);display:inline-flex;align-items:center;gap:8px}
+.btn-filtros[aria-expanded=true]{border-color:var(--primario);background:var(--suave-fondo)}
+.btn-filtros .num[hidden]{display:none}
+.btn-filtros .num{font-weight:600;background:var(--primario);color:#fff;border-radius:99px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:.8125rem;padding:0 6px}
+.velo{position:fixed;inset:0;background:rgba(20,61,47,.45);z-index:30;display:none}
+.hoja{position:fixed;left:0;right:0;bottom:0;max-height:85vh;overflow:auto;background:#fff;z-index:31;padding:24px var(--m) 24px;border-radius:16px 16px 0 0;display:none}
+.hoja.abierta,.velo.abierto{display:block}
+.hoja h2{font-size:1.25rem;margin:0 0 8px;color:var(--profundo)}
+.hoja fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
+.hoja legend{font-weight:600;color:var(--suave);font-size:.875rem;padding:8px 0}
+.opcion{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.opcion input{width:20px;height:20px;accent-color:var(--primario);margin:0}
+.meses{display:grid;grid-template-columns:repeat(3,1fr);column-gap:8px}
+.meses .opcion{gap:8px}
+.hoja-pie{display:flex;gap:16px;align-items:center;margin-top:8px}
+.btn{min-height:48px;padding:0 24px;border-radius:6px;border:0;background:var(--primario);color:#fff;font-weight:600}
+.btn:hover{background:var(--profundo)}
+.link-btn{background:none;border:0;color:var(--primario);font-weight:600;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+@media(min-width:720px){
+  .velo.abierto{background:transparent}
+  .hoja{position:absolute;left:auto;right:auto;top:56px;bottom:auto;width:24rem;max-height:none;border:1px solid var(--borde);border-radius:6px;padding:16px 24px 16px;z-index:31}
+  .hoja{width:28rem}
+  .tipos{display:grid;grid-template-columns:repeat(2,1fr);column-gap:16px}
+}
+.activos{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.activos button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 8px 0 16px;border:1px solid var(--borde);border-radius:99px;background:#fff;color:var(--texto)}
+.activos button svg{flex:none}
+
+/* Tira de anios */
+.anios{display:flex;gap:4px;overflow-x:auto;margin:24px calc(var(--m) * -1) 0;padding:0 var(--m);border-bottom:1px solid var(--linea);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.anios::-webkit-scrollbar{display:none}
+.anios button{flex:none;min-height:48px;padding:0 16px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;color:var(--suave);font-size:1.125rem;font-variant-numeric:tabular-nums}
+.anios button:first-child{padding-left:0}
+.anios button:hover{color:var(--profundo)}
+.anios button[aria-pressed=true]{color:var(--profundo);font-weight:600;border-bottom-color:var(--primario)}
+@media(min-width:1100px){.anios{margin:24px 0 0;padding:0}}
+
+/* Bloques por anio */
+.bloque h2.anio{display:flex;align-items:baseline;gap:16px;font-size:2.25rem;line-height:1;color:var(--profundo);margin:40px 0 8px;font-variant-numeric:tabular-nums}
+@media(min-width:720px){.bloque h2.anio{font-size:3rem}}
+.anio .cant{font-size:.875rem;font-weight:400;color:var(--suave)}
+ul.docs{list-style:none;margin:0;padding:0}
+ul.docs>li{display:flex;align-items:center;gap:16px;padding:12px 0;min-height:72px;border-bottom:1px solid var(--linea)}
+ul.docs>li:last-child{border-bottom:0}
+.doc-txt{flex:1;min-width:0}
+.doc-nom{font-weight:600;font-size:1rem;line-height:1.35;overflow-wrap:anywhere;color:var(--texto)}
+.doc-nom a{color:inherit;text-decoration:none}
+.doc-nom a:hover{text-decoration:underline}
+.doc-dat{font-size:.875rem;color:var(--suave);margin-top:2px}
+a.accion{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-weight:600;color:var(--primario);text-decoration:underline;text-underline-offset:3px}
+.vacio{padding:40px 0;color:var(--suave)}
+
+/* Layout categoria */
+.cat-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:48px}
+.lateral h2{font-size:1rem;color:var(--profundo);margin:0 0 8px}
+.lateral ul{list-style:none;margin:0;padding:0}
+.lateral a{display:flex;align-items:center;min-height:44px;color:var(--texto);text-decoration:none}
+.lateral a:hover{text-decoration:underline}
+@media(min-width:960px){.cat-grid{grid-template-columns:minmax(0,1fr) 15rem;gap:64px}.lateral{padding-top:0;position:sticky;top:24px;align-self:start}}
+@media(max-width:959px){.lateral{border-top:1px solid var(--linea);padding-top:24px}}
+
+/* Transparencia */
+.grupos{display:grid;gap:40px;margin-top:40px}
+@media(min-width:900px){.grupos{grid-template-columns:repeat(3,minmax(0,1fr));gap:64px}}
+.grupo h2{font-size:1.25rem;color:var(--profundo);margin:0 0 8px}
+.grupo ul{list-style:none;margin:0;padding:0}
+.grupo li{border-bottom:1px solid var(--linea)}
+.grupo li:last-child{border-bottom:0}
+.grupo a{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:52px;padding:8px 0;color:var(--texto);text-decoration:none}
+.grupo a:hover span:first-child{text-decoration:underline}
+.grupo .c{color:var(--suave);font-variant-numeric:tabular-nums;font-size:.9375rem}
+.ult{margin-top:64px}
+.ult h2{font-size:1.25rem;color:var(--profundo);margin:0 0 8px}
+@media(min-width:900px){.ult{max-width:48rem}}
+
+/* Publicacion */
+.meta-linea{color:var(--suave);margin:-8px 0 24px}
+.carrusel{position:relative;margin:0 calc(var(--m) * -1)}
+@media(min-width:720px){.carrusel{margin:0}}
+.pistas{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth;background:var(--suave-fondo)}
+.pistas::-webkit-scrollbar{display:none}
+.pistas figure{margin:0;flex:0 0 100%;scroll-snap-align:center;aspect-ratio:4/3;display:grid;place-items:center}
+.pistas img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;display:block}
+@media(min-width:720px){.pistas figure{aspect-ratio:16/10;max-height:70vh}}
+.car-btn{position:absolute;top:50%;margin-top:-24px;width:48px;height:48px;border-radius:50%;border:1px solid var(--borde);background:#fff;display:none;place-items:center;color:var(--profundo)}
+.car-btn.ant{left:12px}.car-btn.sig{right:12px}
+@media(min-width:720px){.car-btn{display:grid}}
+.car-pie{display:flex;justify-content:space-between;align-items:center;margin:8px 0 0;color:var(--suave);font-size:.875rem;padding:0 var(--m)}
+@media(min-width:720px){.car-pie{padding:0}}
+details.datos{margin-top:32px;border-top:1px solid var(--linea)}
+details.datos summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;font-weight:600;color:var(--profundo);cursor:pointer;list-style:none}
+details.datos summary::-webkit-details-marker{display:none}
+details.datos[open] .chev{transform:rotate(180deg)}
+details.datos dl{margin:0 0 16px;display:grid;grid-template-columns:max-content 1fr;gap:8px 24px}
+details.datos dt{color:var(--suave)}
+details.datos dd{margin:0;overflow-wrap:anywhere}
+.archivos{margin-top:32px}
+.archivos h2{font-size:1.25rem;color:var(--profundo);margin:0 0 8px}
+.col-pub{max-width:52rem}
+
+/* Noticias */
+.destacada{display:block;color:inherit;text-decoration:none;margin-bottom:40px}
+.destacada .foto{aspect-ratio:16/9;background:var(--suave-fondo);overflow:hidden;margin:0 calc(var(--m) * -1)}
+@media(min-width:720px){.destacada .foto{margin:0}}
+.destacada img,.n-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.destacada .fecha{margin-top:16px}
+.destacada h2{font-size:1.5rem;line-height:1.25;margin:4px 0 0;color:var(--profundo)}
+@media(min-width:960px){.destacada{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:48px;align-items:center}.destacada h2{font-size:2rem}.destacada .fecha{margin-top:0}}
+.destacada:hover h2,.nota:hover .n-tit{text-decoration:underline}
+.destacada .fecha,.nota .fecha{font-size:.875rem;color:var(--suave)}
+ul.notas{list-style:none;margin:0;padding:0}
+.nota{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--linea);color:inherit;text-decoration:none;min-height:72px}
+ul.notas>li:last-child .nota{border-bottom:0}
+.n-foto{flex:none;width:96px;aspect-ratio:1;background:var(--suave-fondo);overflow:hidden;order:2;border-radius:4px}
+.n-tit{font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+@media(min-width:720px){
+  ul.notas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 32px}
+  .nota{display:block;border:0;padding:0}
+  .n-foto{width:100%;aspect-ratio:4/3;order:-1;margin-bottom:12px;border-radius:0}
+}
+.sin-foto{background:var(--suave-fondo)}
+
+/* pie */
+.pie{border-top:1px solid var(--linea);padding:24px 0 40px;color:var(--suave);font-size:.875rem}
+.aviso{font-size:.875rem;color:var(--suave);border-top:1px solid var(--linea);margin-top:48px;padding-top:16px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<header class="cab">
+  <div class="wrap">
+    <a class="marca" href="#/" aria-label="Municipalidad de Puerto Adela, inicio">
+      <small>Municipalidad de</small><b>Puerto Adela</b>
+    </a>
+    <nav class="nav-pc" aria-label="Principal" id="nav-pc"></nav>
+    <button class="btn-menu" id="abrir-menu" aria-haspopup="dialog" aria-controls="menu">
+      Menú
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menú principal">
+  <div class="menu-cab"><div class="wrap">
+    <span class="marca" style="color:#fff"><small>Municipalidad de</small><b>Puerto Adela</b></span>
+    <button class="btn-menu" id="cerrar-menu">Cerrar
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div></div>
+  <nav class="wrap" aria-label="Menú móvil" id="nav-movil"></nav>
+</div>
+
+<main id="contenido" tabindex="-1"><div class="wrap" id="vista"></div></main>
+
+<footer class="pie"><div class="wrap">Municipalidad de Puerto Adela, Canindeyú, Paraguay<br>Maqueta de diseño para aprobación, con datos reales de la API local.</div></footer>
+
+<script>
+const DATA = {"mods":[{"slug":"nominas","nombre":"Nóminas","padre":"rendicion-y-control"},{"slug":"rendicion-y-control","nombre":"Rendición y control","padre":null},{"slug":"leyes-de-transparencia","nombre":"Leyes de transparencia","padre":null},{"slug":"ley-5189-2014","nombre":"Transparencia – Ley N° 5189/2014","padre":"leyes-de-transparencia"},{"slug":"ley-5282-2014","nombre":"Transparencia – Ley N° 5282/2014","padre":"leyes-de-transparencia"},{"slug":"fonacide","nombre":"FONACIDE","padre":"rendicion-y-control"},{"slug":"contrataciones-y-resoluciones","nombre":"Contrataciones y Resoluciones","padre":"normativa-y-documentos"},{"slug":"normativa-y-documentos","nombre":"Normativa y documentos","padre":null},{"slug":"ordenanzas-y-presupuesto","nombre":"Ordenanzas y Presupuesto","padre":"normativa-y-documentos"},{"slug":"rendicion-de-cuentas-cgr","nombre":"Rendición de Cuentas y CGR","padre":"rendicion-y-control"},{"slug":"control-interno-mecip-uta","nombre":"Control Interno (MECIP y UTA)","padre":"rendicion-y-control"},{"slug":"viajes-oficiales-y-viaticos","nombre":"Informes de Viajes Oficiales","padre":"rendicion-y-control"},{"slug":"documentos-institucionales","nombre":"Documentos Institucionales","padre":"normativa-y-documentos"},{"slug":"noticias-y-actividades","nombre":"Noticias y Actividades Municipales","padre":null}],"pubs":[{"id":"f4acef19-8d3b-4e74-86a8-e3f9ade3aeea","t":"UTA / PATIP – Plan Anticorrupción y Seguimiento (2026)","tp":"informe","f":null,"y":2026,"n":null,"pt":"anual","dep":"Unidad de Transparencia y Anticorrupción (UTA)","v":1,"pub":"2026-12-16T11:39:23.331417+00:00","m":["control-interno-mecip-uta"],"a":[["3d28766f-c222-48eb-8a20-6d8e3e066994","pdf"],["33fc8288-ac57-40e1-accf-1f5dd22e4762","pdf"]],"na":2},{"id":"8baf858a-1128-4cfb-abbe-20fd1bd3c5dd","t":"Nómina de Funcionarios (SICCA) – Octubre 2026","tp":"nomina","f":"2026-10-01","y":2026,"n":10,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:23.013673+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["bc7a74f9-df4e-4af9-b5ff-c9d3cd36286d","csv"]],"na":1},{"id":"130a148c-dfa4-4385-a1bb-39413f43926b","t":"Nómina de Funcionarios (SICCA) – Setiembre 2026","tp":"nomina","f":"2026-09-01","y":2026,"n":9,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:23.233829+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["33ae3787-26c4-4e62-b3f3-41279b34c9fd","csv"],["c3c7ea70-dab6-4871-8354-a724600361d6","csv"]],"na":2},{"id":"97a17742-6264-4aff-ad7e-a0b53e230858","t":"Nómina de Funcionarios (SICCA) – Agosto 2026","tp":"nomina","f":"2026-08-01","y":2026,"n":8,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:23.205468+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["16703ac4-a8bb-4db6-9c46-c0e799a02d6e","csv"]],"na":1},{"id":"668cd961-c45d-4325-b112-3a55a492d2b0","t":"Nómina de Funcionarios (SICCA) – Julio 2026","tp":"nomina","f":"2026-07-01","y":2026,"n":7,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:23.174506+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["de7f3736-e3dc-4d2d-9b35-c86c8533691a","csv"]],"na":1},{"id":"d0fb72a0-2b5e-4640-9381-6cbf89720b61","t":"Nómina de Funcionarios (SICCA) – Junio 2026","tp":"nomina","f":"2026-06-01","y":2026,"n":6,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:23.145295+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["a6fc6c92-57aa-4f7f-9d8f-743e58c8233f","csv"]],"na":1},{"id":"d485fbcf-620d-4d73-bf80-ffb159640215","t":"Nómina de Funcionarios (SICCA) – Abril 2026","tp":"nomina","f":"2026-04-01","y":2026,"n":4,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:23.107143+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["06215669-4aa8-45eb-841b-babd861ee70d","csv"]],"na":1},{"id":"27ce6ec3-e72b-4fcd-8642-a4b6246ab5ae","t":"Nómina de Funcionarios (SICCA) – Marzo 2026","tp":"nomina","f":"2026-03-01","y":2026,"n":3,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:23.062387+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["d7ffbe0a-cf48-413d-b1b1-6135ed2c4545","csv"]],"na":1},{"id":"df234dda-45ce-449d-be23-6959eedf30e8","t":"Audiencia Pública Gestión 2025 Rendición de Cuentas","tp":"noticia","f":"2026-02-12","y":2026,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:21.230139+00:00","m":["noticias-y-actividades","rendicion-de-cuentas-cgr"],"a":[["a8fcde34-1011-4497-9d4c-a58216af8692","pdf"],["c6e70a90-6a76-4c91-8276-405a3f64d2f9","jpeg"],["ebeb3576-4d22-497a-902a-d103d7182d79","jpeg"],["1e235bc2-f182-4001-8ccd-d3eb3445f969","jpeg"],["6d9e30ee-c48d-4d6c-9902-ce31f4a8865d","jpeg"],["1a84b8a3-d81c-42e5-82b7-9112aa479d19","jpeg"],["0fad3f5f-6042-4c0a-96a2-b0f3a1b926d2","jpeg"],["fb0fc778-9697-46d5-b107-85a33cc6d9aa","jpeg"]],"na":8},{"id":"c3e99019-f9af-4a52-b405-2a13f78dd54b","t":"Nómina de Funcionarios (SICCA) – Enero 2026","tp":"nomina","f":"2026-01-01","y":2026,"n":1,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.981026+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["a4816a70-56c4-40cd-88e4-7a45125f1a91","csv"],["813c5918-0eaf-4938-b42d-b18f671d7f06","csv"],["54434ba4-b97e-444f-9d3c-d1f304e9b5d3","csv"]],"na":3},{"id":"f935f68c-7da4-48cc-a7bd-0679986e2989","t":"Registro Fotográfico de Actividades Municipales (2026)","tp":"noticia","f":null,"y":2026,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:19.289851+00:00","m":["noticias-y-actividades"],"a":[["90d5e6f0-4dac-46f3-b0bd-4605b9680449","jpeg"]],"na":1},{"id":"9d2b3dad-093f-4f11-b24e-98bf2ed9db34","t":"Resumen Anual de Asignaciones – Art. 7 Ley N° 5189/2014 (2025)","tp":"nomina","f":"2025-12-31","y":2025,"n":null,"pt":"anual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.421533+00:00","m":["ley-5189-2014","nominas"],"a":[["5424b894-7f6a-4244-9791-f76d29eddd3b","xls"]],"na":1},{"id":"72699cfb-0ce7-4dea-bcca-26d11124b851","t":"Nómina de Funcionarios (SICCA) – Diciembre 2025","tp":"nomina","f":"2025-12-01","y":2025,"n":12,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.751214+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["cbe5e2d1-25f0-4431-aad3-eeaeec41b92c","csv"]],"na":1},{"id":"ce4305e3-3d03-48a6-8930-1229e57cfde8","t":"UTA / PATIP – Plan Anticorrupción y Seguimiento (2025)","tp":"informe","f":null,"y":2025,"n":null,"pt":"anual","dep":"Unidad de Transparencia y Anticorrupción (UTA)","v":2,"pub":"2026-12-16T11:45:39.299423+00:00","m":["control-interno-mecip-uta","ley-5282-2014"],"a":[["9e974a0d-54d9-405b-98e3-bb2fcca37b77","pdf"],["62d7f606-de62-47c2-ad77-4d2d61b60b22","pdf"],["fe2bd769-966a-4098-bdb7-fbc61cc90e50","pdf"]],"na":3},{"id":"bc0ed64f-548e-47ed-b61f-69eb1ecfe239","t":"Informe UOC – Plan Anual de Contrataciones (PAC 2025)","tp":"informe","f":null,"y":2025,"n":null,"pt":"anual","dep":"Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:23.266719+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["e33fa58e-2aab-4635-88cb-86ee169026ec","pdf"]],"na":1},{"id":"471aef21-df12-489e-8ddf-66c59e1af76f","t":"Resoluciones de Intendencia Municipal (RIM) – 2025","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:22.215722+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["074f7c04-92c5-4627-933e-618b4182d0c3","pdf"],["14e8d6ae-a642-407e-96d3-59b315d04b86","pdf"],["d3ddff85-129d-4842-b6b3-509aa1a70c24","pdf"],["3849f8b3-6119-40e5-86bd-64279217682d","pdf"],["80e6d7d8-53a8-41de-83f0-c78bb1aea75b","pdf"],["f48a1f4b-8f32-49a9-8785-ce42370bc2b8","pdf"],["feadfc1d-36ae-46c7-83de-5667d8bd185d","pdf"],["b2944280-a00d-47ca-8f6e-c5623183cf4c","pdf"],["51b34da6-aad0-4e29-8992-ea20ff722c36","pdf"],["a278c96d-1897-4b93-979e-00569b53a541","pdf"],["8a123b99-259f-456b-a62e-0b75283e9b47","pdf"],["6eba24a9-c52a-4585-987a-4deb3b8243fe","pdf"],["17785521-685f-4c9f-a544-7c327da52617","pdf"],["a5828fb4-f61e-4d12-9fa3-b6df15f45f63","pdf"],["d4e27158-42d7-4a7d-83fd-957a29b90560","pdf"],["032e059a-d1ac-4b2e-a30e-4cc354d5f4c6","pdf"],["752af0f6-a162-47e2-b64b-23d0fc2af25c","pdf"],["808a6c26-37e4-4192-87f2-cca8fdf8344b","pdf"],["811fd1d5-0eb4-45cb-b771-01f9fe7f4970","pdf"],["d3ee242b-9b8f-4f50-984d-5d48d9b286b1","pdf"],["42a5c95d-2595-4d82-b34c-b8fc555a5ea4","pdf"],["b147eddf-9141-49b7-b6d7-476536b98e54","pdf"],["5537c5a7-7ec8-42a4-ad1a-235742a24b8b","pdf"],["c5bb3dca-2cde-4f39-acad-bb40c4232b84","pdf"]],"na":24},{"id":"e135e22e-2189-4516-af54-c162d3be2c2c","t":"Proceso de Contratación MCN-NO13-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:22.031949+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["fcc13e29-7adf-48c5-b059-34e4b7ffdf37","pdf"],["d0188496-2eab-41fb-a7bd-69d0699cfb66","pdf"],["f5f47aef-d3db-4940-b3a8-d5c4cd18c6c6","pdf"]],"na":3},{"id":"f9601157-ce99-469e-9e5c-d9456230807a","t":"Proceso de Contratación MCN-NO12-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.999803+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["0a7c90d5-2546-448b-beae-6576c4752503","pdf"],["54203998-80c4-4f1f-a362-0ea29b7e0a86","pdf"],["77d43690-6f09-4d72-97c2-ff701e474f26","pdf"],["4fe27425-f8df-4222-a9ec-a7543fbcc8fa","pdf"]],"na":4},{"id":"51f2e7a9-a9b3-4abe-a258-9c53f3283180","t":"Proceso de Contratación MCN-NO11-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.969876+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["3d977a57-d705-4bf5-976f-3144b78c2961","pdf"],["843d1819-3f63-48a6-8978-452cf81b8319","pdf"],["8dfad2aa-cfc8-4997-9fc6-7f373c4170b3","pdf"],["d6cfb1a9-e09a-4816-b65c-dd18714ed81f","pdf"]],"na":4},{"id":"64599a40-f826-40fc-b4ac-45b969a5f6ed","t":"Proceso de Contratación MCN-NO10-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.938803+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["bcc6f2d6-6b21-4501-b569-ba038bfe1bee","pdf"],["7b980752-2dc5-4e0d-a4d5-d3460a206866","pdf"],["d9908c8f-a7d0-40b6-ba60-40e4a4b9719f","pdf"],["3cf16362-07ca-4893-bd71-cf99a9b82640","pdf"]],"na":4},{"id":"f2fe6879-72b3-499a-bc8e-70614cd9ff0a","t":"Proceso de Contratación MCN-NO09-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.908299+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["71376416-9725-405c-9f8e-030406f208a2","pdf"],["c9604756-92d9-49b0-8d4a-5c9abd70cb49","pdf"],["6ca4746c-44c2-4477-9026-36778d95cf8e","pdf"]],"na":3},{"id":"bc6255f9-826d-47d2-9673-d3c49be3bbc7","t":"Proceso de Contratación MCN-NO08-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.880701+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["01441d03-8c0a-4150-9521-fbaf47de0563","pdf"],["8335c0f1-49d2-482e-bf7e-1f965fa00724","pdf"],["c4ce98c0-9e87-466a-9691-9299a4b4809e","pdf"],["2e85ec29-baae-4167-8fff-f1b819d308f8","pdf"]],"na":4},{"id":"a6ed78ba-b740-4f0c-8875-5f55b4d4087c","t":"Proceso de Contratación MCNNO07-2027 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.854519+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["baf489c0-beb3-404c-b3e1-60b923905683","pdf"]],"na":1},{"id":"7c8d3564-2b68-4af4-82b0-0fb8066e3803","t":"Proceso de Contratación MCN-NO07-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.82795+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["75ec64e8-c580-485c-beef-1fcfad2dc8e3","pdf"],["e74e64de-6e1d-4653-a441-ae36b8ddb2a7","pdf"],["2ed37f72-fb7c-4035-894f-0871f892f5ba","pdf"],["92503124-e2e9-4b4a-8019-836fb3e2f3bb","pdf"]],"na":4},{"id":"2a5df168-c067-4ca3-9167-0d07f2d2e278","t":"Proceso de Contratación MCN-NO06-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.802501+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["61bc34d0-88a5-43b2-90ca-1f5852949dcc","pdf"],["c14a02f4-adfb-48a1-9bcf-8c472ec6ce6a","pdf"],["659341cc-5949-4e87-add5-fd93cf4defbe","pdf"],["f8b618be-ba96-491f-b093-576172e28baf","pdf"],["cbde8a30-83c2-4a75-892d-716143333b8c","pdf"]],"na":5},{"id":"bff2680e-723c-48a7-8928-e8a94fc6e073","t":"Proceso de Contratación MCN-NO05-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.772878+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["d0de37d7-9b88-46a2-9c23-4581e1b7a601","pdf"],["76681295-a87c-4a13-828c-3e308624a0d8","pdf"],["86c2bcc8-b987-42e6-862a-d4e34cee1b84","pdf"],["e2929226-3e2c-4e33-ab3a-3d4c9a0deafc","pdf"]],"na":4},{"id":"23807b56-9179-4478-b234-7505f6ff81a3","t":"Proceso de Contratación MCNNO04-2902 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.743522+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["f8e357ef-cc86-40a4-9c17-e889037076f9","pdf"]],"na":1},{"id":"df32c1f7-d68e-4814-a885-d0603b897de1","t":"Proceso de Contratación MCN-NO04-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.709885+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["16bd4ef6-e09c-4f19-be36-b8e936f9c174","pdf"]],"na":1},{"id":"07f9fb5c-86fb-4b8c-b4e5-7010a146346b","t":"Proceso de Contratación MCNNO03-25 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.680338+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["109aaa72-f5e0-4d9f-a139-9cca7a1c8906","pdf"],["31004a60-28e8-422f-92cf-9c72c3d60ec8","pdf"]],"na":2},{"id":"4df1fa5c-f335-4ecf-8300-a03dbc516796","t":"Proceso de Contratación MCN-NO03-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.650142+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["35bfe2ab-af14-4cab-a5b5-1b6c213bb1e1","pdf"],["fb325681-82c9-4e8a-b2cf-30632f4be927","pdf"]],"na":2},{"id":"0391aaea-bc37-4d25-9dce-3ef5a1b3c477","t":"Proceso de Contratación MCNNO02-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.62103+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["dba362ca-5ba7-4bd1-a4f9-96e7ca5be30a","pdf"],["8712dc3b-628f-460d-a431-4606e0a4db0d","pdf"]],"na":2},{"id":"e5532757-379b-414e-988c-51ff19c8e1cb","t":"Proceso de Contratación MCNNO01-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.59199+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["db236203-18d5-44a5-8c9d-4984430e1cc1","pdf"],["2dcfda3c-962f-4ec7-9bad-993a6cb52473","pdf"]],"na":2},{"id":"71b51f46-08d6-400a-a932-9c4e97e121bd","t":"Proceso de Contratación LMCNNO09-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.565219+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["a8dd6aa5-43b1-410f-86a1-41e391863dcf","pdf"]],"na":1},{"id":"af9a998f-d4ed-4743-b3f7-520d327eb853","t":"Proceso de Contratación LMCN-NO04-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.534605+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["4ef5812c-34ea-4b20-9eb7-5a0140772a0f","pdf"]],"na":1},{"id":"e28fb6b2-103c-4ec0-beec-da0a02e87669","t":"Proceso de Contratación LMCN-NO03-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.500681+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["360b5c7a-c194-437c-a4ee-843f6101aa79","pdf"]],"na":1},{"id":"69c772d0-2bec-498e-9ffe-1d0d3fa65a78","t":"Proceso de Contratación LMCN-NO02-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.469568+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["98e7b0c7-e167-4d8b-82e0-6a12d13e40b0","pdf"]],"na":1},{"id":"8c8a94b7-55c6-4734-beba-9886479bac67","t":"Proceso de Contratación LMCN-NO01-2025 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.441037+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["638974d0-c8ba-42af-861d-481720df69e2","pdf"]],"na":1},{"id":"d2d15c3c-ac41-4092-b05d-4c8a1bfd4d87","t":"Proceso de Contratación IDNO473981 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.41216+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["3a837885-dd20-4633-8cb6-3623d15b1293","pdf"],["74f59163-9d4a-4ba4-86b3-6fc15d7a05bd","pdf"]],"na":2},{"id":"c2be6592-9371-4f9b-8228-d676d363822e","t":"Proceso de Contratación IDNO473969 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.372528+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["3693fede-5ab8-48b2-916c-371ea02bac12","pdf"],["37afe72e-4732-40bb-af62-c27b5d070717","pdf"]],"na":2},{"id":"34a8efd0-eccc-4c56-a4f5-efac2477bb77","t":"Proceso de Contratación IDNO473968 – Resoluciones y Contrato","tp":"resolucion","f":null,"y":2025,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:21.287974+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["ebf031b6-fb85-4035-9e55-7c91b6e22388","pdf"]],"na":1},{"id":"21689057-c6c9-4aff-a8c3-6ddc5c463a99","t":"Ordenanza Tributaria Municipal – Ejercicio Fiscal 2025","tp":"ordenanza","f":null,"y":2025,"n":null,"pt":"anual","dep":"Junta Municipal / Intendencia","v":1,"pub":"2026-12-16T11:39:20.506018+00:00","m":["ley-5282-2014","ordenanzas-y-presupuesto"],"a":[["86767c61-2d9c-412f-9690-7dd188953f0c","pdf"]],"na":1},{"id":"f2076c34-c436-4fa0-ade3-cfd83141e3b4","t":"Ordenanzas Presupuestarias y Modificaciones PGM (2025)","tp":"ordenanza","f":null,"y":2025,"n":null,"pt":"anual","dep":"Junta Municipal / Intendencia","v":1,"pub":"2026-12-16T11:39:20.477107+00:00","m":["ley-5282-2014","ordenanzas-y-presupuesto"],"a":[["09ccc74e-de32-4bef-a5b7-6b3d2d5c96b9","pdf"],["ac8f2d79-7a8f-4ff9-ab69-f3e02f22ee1c","pdf"],["45edb8f9-2d71-4764-bbef-625fddbb9398","pdf"],["f7f84d8c-8b5c-4dce-b555-14ec0be0e75e","pdf"],["bea6b3d2-463f-4568-93be-1bd2beb510b9","pdf"],["a3e15973-7639-4047-b19b-171a90cfdfa3","pdf"]],"na":6},{"id":"059c4f56-9905-490e-817b-99862ebaca3f","t":"Detalle de Vacancias de Personal – 2025","tp":"planilla","f":null,"y":2025,"n":null,"pt":"anual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:20.242334+00:00","m":["ley-5189-2014","nominas"],"a":[["6dce0346-2729-4d07-b35f-f79d96b3482c","pdf"]],"na":1},{"id":"7f0722fb-1eae-4d07-86ec-51b2f3192b0b","t":"Planillas y Anexos Ley N° 5189/2014 – 2025","tp":"planilla","f":null,"y":2025,"n":null,"pt":"anual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:19.677508+00:00","m":["ley-5189-2014","nominas"],"a":[["aa9fced8-a585-4d64-8cfa-72b15fecb186","pdf"],["aadebfd0-ccaa-4701-8b06-0ccaecf4bf72","pdf"]],"na":2},{"id":"5f44b160-7126-49eb-a5cc-cde8d851db77","t":"Detalle de Personal Comisionado – 2025","tp":"planilla","f":null,"y":2025,"n":null,"pt":"anual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:19.460511+00:00","m":["ley-5189-2014","nominas"],"a":[["41d53a76-979e-4506-b3ad-7dede5771daf","pdf"],["be85bb4d-d27a-4ca3-bf51-1e0be4de6e4b","pdf"]],"na":2},{"id":"59713a99-014c-46a2-8f41-571563bad350","t":"Nómina de Funcionarios (SICCA) – Noviembre 2025","tp":"nomina","f":"2025-11-01","y":2025,"n":11,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.726839+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["e7d7a13a-aa90-4990-b84c-49aa77c3f4d9","csv"]],"na":1},{"id":"860ce107-2efa-4b57-ad6c-da2aa422744b","t":"Informes de Viajes Oficiales y Viáticos – Octubre 2025","tp":"informe","f":"2025-10-01","y":2025,"n":10,"pt":"mensual","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:23.35611+00:00","m":["ley-5189-2014","ley-5282-2014","viajes-oficiales-y-viaticos"],"a":[["30f1587e-bb25-48fa-a319-df6fcbaf3108","pdf"]],"na":1},{"id":"3eb335c2-e216-4cd7-9719-064451ad4aa8","t":"Nómina de Funcionarios (SICCA) – Octubre 2025","tp":"nomina","f":"2025-10-01","y":2025,"n":10,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.700927+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["0c52116d-7df7-4a8b-bf3f-f4bf87925a4f","csv"]],"na":1},{"id":"918cf859-463b-4b5d-a0d0-b3ca84762caf","t":"Detalle de Vacancias de Personal – Octubre 2025","tp":"planilla","f":"2025-10-01","y":2025,"n":10,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:20.317607+00:00","m":["ley-5189-2014","nominas"],"a":[["a6e50658-96ed-47ef-818a-538875154248","pdf"]],"na":1},{"id":"3b516e89-d0f5-40bf-992e-ab083d4a25dd","t":"Detalle de Rubros 800 y Transferencias – Octubre 2025","tp":"planilla","f":"2025-10-01","y":2025,"n":10,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:20.15464+00:00","m":["ley-5189-2014","nominas"],"a":[["0f87b550-f8b3-46d4-8654-4d3baafeb319","pdf"]],"na":1},{"id":"9ba3edfe-152e-4618-b31a-bba61f6576e0","t":"Planillas y Anexos Ley N° 5189/2014 – Octubre 2025","tp":"planilla","f":"2025-10-01","y":2025,"n":10,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:19.735721+00:00","m":["ley-5189-2014","nominas"],"a":[["eeed8693-47c8-4e53-abb8-a63283091dbd","pdf"],["57f04f4c-a097-4958-8b0f-77dbd7eee297","pdf"]],"na":2},{"id":"28badee6-804a-4891-81e6-847665d6484c","t":"Detalle de Personal Comisionado – Octubre 2025","tp":"planilla","f":"2025-10-01","y":2025,"n":10,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:19.502913+00:00","m":["ley-5189-2014","nominas"],"a":[["7a621f22-80f2-4998-8f06-e4f619617b90","pdf"],["de937c38-b0e9-4056-8771-a7e2d4041557","pdf"]],"na":2},{"id":"14bca296-d279-485c-828e-838d56ccb22f","t":"Bonificaciones y Gratificaciones – Octubre 2025","tp":"planilla","f":"2025-10-01","y":2025,"n":10,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:19.374957+00:00","m":["ley-5189-2014","nominas"],"a":[["5b9e9e2c-db92-4ce5-8278-04584bf41a8c","pdf"]],"na":1},{"id":"dfe8affc-6c74-49b2-97e2-c5f268729c5a","t":"Informes de Viajes Oficiales y Viáticos – Septiembre 2025","tp":"informe","f":"2025-09-01","y":2025,"n":9,"pt":"mensual","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:23.410806+00:00","m":["ley-5189-2014","ley-5282-2014","viajes-oficiales-y-viaticos"],"a":[["ebd0b92a-26d4-4820-bd3b-a2874314b485","pdf"]],"na":1},{"id":"889249f3-7bdb-408c-8cab-d1296a2da664","t":"Nómina de Funcionarios (SICCA) – Septiembre 2025","tp":"nomina","f":"2025-09-01","y":2025,"n":9,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.942764+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["f53f6a79-e592-439b-aa35-91240a004ff0","csv"]],"na":1},{"id":"0130cac6-86c2-4c73-ab57-a6e07b621039","t":"Detalle de Vacancias de Personal – Septiembre 2025","tp":"planilla","f":"2025-09-01","y":2025,"n":9,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:20.360621+00:00","m":["ley-5189-2014","nominas"],"a":[["0abf8902-7ae4-46f8-8ef1-ea26b2756efb","pdf"]],"na":1},{"id":"b9c59857-c6a7-4df9-b280-14e38bfb4e9e","t":"Planillas y Anexos Ley N° 5189/2014 – Septiembre 2025","tp":"planilla","f":"2025-09-01","y":2025,"n":9,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:19.989197+00:00","m":["ley-5189-2014","nominas"],"a":[["d83479c6-e7a3-46cc-9b17-b2e07f91b1cb","pdf"],["3508656b-1989-4ad9-a3b2-2a65a74fd809","pdf"]],"na":2},{"id":"094658ba-dfec-49e0-964d-c10aa8a633a6","t":"Detalle de Personal Comisionado – Setiembre 2025","tp":"planilla","f":"2025-09-01","y":2025,"n":9,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:19.554058+00:00","m":["ley-5189-2014","nominas"],"a":[["61d34044-c0ae-4921-b15e-ff6aa9f273cf","pdf"],["72a9a8e8-1d65-4192-928f-27281f929830","pdf"]],"na":2},{"id":"2eb85628-cb3a-4c57-a2da-b786bec094d2","t":"Bonificaciones y Gratificaciones – Septiembre 2025","tp":"planilla","f":"2025-09-01","y":2025,"n":9,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:19.432268+00:00","m":["ley-5189-2014","nominas"],"a":[["cebb16ca-ba4d-4221-9348-43a1406679f1","pdf"]],"na":1},{"id":"c9325214-a697-400c-8cde-fc1593002166","t":"Informes de Viajes Oficiales y Viáticos – Agosto 2025","tp":"informe","f":"2025-08-01","y":2025,"n":8,"pt":"mensual","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:23.384737+00:00","m":["ley-5189-2014","ley-5282-2014","viajes-oficiales-y-viaticos"],"a":[["620ef5df-ffe7-447d-b590-98fe94d99e97","pdf"]],"na":1},{"id":"f45d7221-87ea-46c5-8bdd-28ff31331d3f","t":"Nómina de Funcionarios (SICCA) – Agosto 2025","tp":"nomina","f":"2025-08-01","y":2025,"n":8,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.916038+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["495d9f5b-1a53-4de0-bff9-ce86e208e07f","csv"]],"na":1},{"id":"18c542ab-cef3-43b6-bcc1-835554df50c8","t":"Planillas y Anexos Ley N° 5189/2014 – Agosto 2025","tp":"planilla","f":"2025-08-01","y":2025,"n":8,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:19.899589+00:00","m":["ley-5189-2014","nominas"],"a":[["2a1e0435-494a-4d7e-9a74-2fef4a05b177","pdf"]],"na":1},{"id":"8ba8166e-dfec-4ebf-b26c-bba7c21f7e8c","t":"Ejecución de Ingresos (Ley N° 5189/2014) – Agosto 2025","tp":"planilla","f":"2025-08-01","y":2025,"n":8,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:19.633155+00:00","m":["ley-5189-2014","nominas"],"a":[["3cbcb686-a42d-4673-8763-164a7a37d4de","pdf"]],"na":1},{"id":"98e2835f-269c-40eb-a0a8-f78558711f09","t":"Bonificaciones y Gratificaciones – Agosto 2025","tp":"planilla","f":"2025-08-01","y":2025,"n":8,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:19.404886+00:00","m":["ley-5189-2014","nominas"],"a":[["a260d253-5d5c-4734-94b6-1af1ed39375e","pdf"]],"na":1},{"id":"23eac389-9412-45f5-8ac5-fe16aa395446","t":"Nómina de Funcionarios (SICCA) – Julio 2025","tp":"nomina","f":"2025-07-01","y":2025,"n":7,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.883991+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["11d7171f-1fc2-4b05-af5e-3ab56f66f5e0","csv"]],"na":1},{"id":"7bd3bb9f-344f-44cf-be1f-716d1879c9c8","t":"El Distrito de Puerto Adela cumple su 7mo. Aniversario de Emancipación!","tp":"noticia","f":"2025-06-14","y":2025,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":2,"pub":"2026-12-16T13:26:23.432909+00:00","m":["noticias-y-actividades"],"a":[["34b9b517-2dc4-4c20-98d8-a71340734a35","jpeg"],["d2bc92d1-a379-47c8-a486-15fcd8761c45","jpeg"],["b5730262-0339-4b6d-9052-04bfc16fc459","jpeg"],["4fa6e878-f828-4a51-9f96-6fbb5ea0cb45","jpeg"],["ce52c32b-7562-4e4e-8eac-0cc713c54c14","jpeg"],["128fc36d-b8a8-4ed3-bfb9-0f071e64daed","jpeg"],["cb0842d3-ec86-47dd-a146-9a5fe72c1201","jpeg"],["e7378d3f-7d3e-4dec-ab7d-2e32ff4948fe","jpeg"],["a9acbe4b-9747-449e-851e-9d66064bce15","jpeg"],["e5bf0b1c-ae57-478e-9013-bc44712c5c5c","mp4"],["9aac9211-68a1-473c-8037-0b5d13bd0c7a","mp4"],["ad7448fe-eb8d-4d08-947a-78992121f35d","mp4"],["658005bf-7b71-4234-bc18-a95894eed4cb","mp4"]],"na":13},{"id":"5d579a31-2c27-411a-ad38-e7cff2b98b73","t":"Nómina de Funcionarios (SICCA) – Junio 2025","tp":"nomina","f":"2025-06-01","y":2025,"n":6,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.856815+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["ed25df0f-f173-410a-8c87-093f206f3604","csv"]],"na":1},{"id":"f45c0461-042a-49ae-aa5f-1d2871939130","t":"Campaña Nacional de Previsión y Denuncia del Abuso Sexual y todo tipo de Violencia hacia Niñas, Niños y Adolescentes","tp":"noticia","f":"2025-05-30","y":2025,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:21.134712+00:00","m":["noticias-y-actividades"],"a":[["2fde5a31-897e-4d59-8d0a-122b340b732b","jpeg"],["eb62a74d-6b88-48aa-bd84-bd1f675d38ff","jpeg"],["ce8c3d1f-4d6a-4f3e-89a1-5c14eebd94c7","jpeg"],["8e2f511e-4fff-4efb-9d99-0fc62ecf921f","jpeg"]],"na":4},{"id":"7c42c740-0699-47bb-8892-e39689147155","t":"Construcción de Cancha de Fútbol con Césped Sintética, obra concluida!","tp":"noticia","f":"2025-04-23","y":2025,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:21.098726+00:00","m":["noticias-y-actividades"],"a":[["0f0974d9-b123-4159-8a5f-74098ca1a433","jpeg"],["6a293c1c-6432-4bcb-b48e-c5f5dc910f76","jpeg"],["0f7b372c-21c7-41e9-986c-9d562b6cf5c5","jpeg"],["40f9bea3-5bcb-41db-ac98-9ff68abc6e15","jpeg"],["bdf6406a-0fd6-4160-9593-afd9013faad9","jpeg"],["89cea979-79e3-4560-ac60-f0a1d06b8768","jpeg"],["b8a27551-0c7a-4cc2-b66e-0e4370055420","jpeg"],["52769bb5-247b-42cd-949d-b68d5f12ef57","jpeg"],["cb3c8c02-c28f-44df-b79c-647abcbf7834","jpeg"]],"na":9},{"id":"46aa0b9c-fc0f-4338-a09a-f580cc9a2844","t":"Nómina de Funcionarios (SICCA) – Abril 2025","tp":"nomina","f":"2025-04-01","y":2025,"n":4,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.831433+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["517d9ffa-8f79-453d-9d1c-2dc361f67c21","csv"]],"na":1},{"id":"680b608a-c77b-4a50-9ea0-973f8819f62c","t":"Nómina de Funcionarios (SICCA) – Marzo 2025","tp":"nomina","f":"2025-03-01","y":2025,"n":3,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.799653+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["7e1a6e54-7a60-4cdf-a920-246686e4963a","csv"]],"na":1},{"id":"e66c03c0-b8c0-476e-928d-e33dd9398168","t":"Nómina de Funcionarios (SICCA) – Febrero 2025","tp":"nomina","f":"2025-02-01","y":2025,"n":2,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.775524+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["c269d6ad-74ee-4d65-8b4c-be5b01db559c","csv"]],"na":1},{"id":"0e74441d-97df-46f6-b18a-c9073b61eec0","t":"Nómina de Funcionarios (SICCA) – Enero 2025","tp":"nomina","f":"2025-01-01","y":2025,"n":1,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.672339+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["a027dbb8-2dc9-4c8b-8746-79819eb74928","csv"]],"na":1},{"id":"3e07d9d5-8078-4028-85a3-8bc652cdf70d","t":"Convenios Interinstitucionales – Municipalidad de Puerto Adela (2025)","tp":"documento","f":null,"y":2025,"n":null,"pt":"eventual","dep":"Intendencia Municipal","v":1,"pub":"2026-12-16T11:39:18.609175+00:00","m":["documentos-institucionales","ley-5282-2014"],"a":[["87344086-d7c0-49b0-b7f1-0f75f1e6ba20","pdf"]],"na":1},{"id":"a01df4b6-651d-4801-8a94-af6ad28737eb","t":"Resumen Anual de Asignaciones – Art. 7 Ley N° 5189/2014 (2024)","tp":"nomina","f":"2024-12-31","y":2024,"n":null,"pt":"anual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.393166+00:00","m":["ley-5189-2014","nominas"],"a":[["bd55b6d5-3a40-4802-9670-514813dcfe5a","xls"]],"na":1},{"id":"9ff3a74a-9ffc-4224-a0ef-65c16c6383f8","t":"Resoluciones de Intendencia Municipal (RIM) – 2024","tp":"resolucion","f":null,"y":2024,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:22.17944+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["ebab6656-499d-4ac5-b3d3-ce03facec0d4","pdf"]],"na":1},{"id":"88dcc903-dd04-457b-b69c-b36ecd93a823","t":"Rendición de Cuentas y Memoria de Gestión (2024)","tp":"rendicion_cuentas","f":null,"y":2024,"n":null,"pt":"anual","dep":"Intendencia Municipal","v":1,"pub":"2026-12-16T11:39:22.061856+00:00","m":["ley-5282-2014","rendicion-de-cuentas-cgr"],"a":[["f14c9ea4-2580-4f1d-82dd-3179aeeec2d5","pdf"],["b5792877-4051-4ffb-9565-91993eaf5939","pdf"]],"na":2},{"id":"f592fd5d-ad72-4ae3-abf8-ad71d470017f","t":"La Municipalidad presenta en tiempo y forma rendición de cuenta ante la CGR","tp":"noticia","f":"2024-05-17","y":2024,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:21.062753+00:00","m":["noticias-y-actividades"],"a":[["e5705518-5932-4334-aef3-b8cf536cd3a2","jpeg"],["7347bcdf-cd9c-496b-b7a4-abc454744b12","jpeg"],["73ba7efc-b7cd-4043-bc56-239bb37fcc02","jpeg"],["da277621-d65e-4a7b-bb89-f9e5f868097c","jpeg"],["715d4f70-3b66-4cd0-b7a3-07ccb4859fcc","jpeg"]],"na":5},{"id":"2cdde8ff-5f9c-4dd4-b9ca-9481faad1ffd","t":"FONACIDE 2024 – Primer Cuatrimestre","tp":"informe_financiero","f":null,"y":2024,"n":1,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:19.234989+00:00","m":["fonacide"],"a":[["efef6d81-9939-4b9d-ad74-4066aad6e266","pdf"],["167bdb69-41d9-44c6-b9bf-24c811b644aa","pdf"],["8dc6836c-c5b6-43ea-a607-d560e3546031","pdf"],["a8e1c97a-17ad-4e6b-b93b-3c8ec0c6a098","pdf"],["b5449803-a452-4f86-8bfd-7616bbe83253","pdf"],["f8026c10-65f0-4a74-9cd9-c00067c27a25","pdf"],["a794454f-6d43-44fa-b72d-722744fac37c","pdf"],["dae961ba-9595-4798-841b-bdf15827b13b","pdf"],["de1b3c93-4238-4834-8a82-3ab03296d9ac","pdf"]],"na":9},{"id":"ab40a0c4-cc3d-4eca-9687-db564565a6a8","t":"El Asfaltado Doble Avenida, la principal de la Ciudad ha culminado!","tp":"noticia","f":"2024-03-12","y":2024,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:21.027979+00:00","m":["noticias-y-actividades"],"a":[["37133910-fb34-4152-a8e0-c8d3238a25a5","jpeg"],["d3bedeb9-06d5-4d34-9426-6cd9c72e181e","jpeg"],["00f59a9e-3056-4f0b-bec1-454fb4b8c534","jpeg"],["06c6ff2d-e9c0-4ba3-99c1-38d0fd5e84e9","jpeg"],["65784bf1-e102-4351-a5ce-a4a0d816edaa","jpeg"],["77e4e749-c21e-43cd-af3c-b724be11613e","jpeg"],["6b5c2624-c9fb-47d1-9af6-bb87ba51ef8b","jpeg"],["07737670-dd74-4d62-b7fd-c47eb658ac78","jpeg"],["a0de90e9-5ced-4ce3-8cc5-de2a397be284","jpeg"],["2a025b35-f8d1-4d97-b7fb-a677c1b44630","jpeg"],["11ea5f05-faa7-4967-bb5c-1b2da450f727","jpeg"],["053031ab-0d92-4684-833b-6d807242d114","jpeg"],["27a11631-6b8f-4b9c-9c96-0e4e5a78ab59","jpeg"],["d53b332c-b384-4a9c-b515-2d244bdc71b4","jpeg"],["a034267b-0098-4261-9b68-c81e4e1a408d","jpeg"],["76ec7f53-3be6-4977-be1b-c3430b23bacd","jpeg"],["1e12c138-411c-4dc9-8d90-6af81b9dba92","jpeg"],["718d1427-6b5f-4d7f-a931-f4b685f2deaf","jpeg"],["1de52864-acff-4ad6-b914-4a914c9ee70b","jpeg"]],"na":19},{"id":"dda80541-7e7a-463d-9de0-625c7b9bf298","t":"Cumplimiento Art. 7 Ley N° 5189/2014 – Material Informativo","tp":"informe","f":null,"y":2024,"n":null,"pt":"eventual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:19.586681+00:00","m":["ley-5189-2014","nominas"],"a":[["2ef0f6b5-136c-48a6-aac2-e7ba26beea16","jpeg"],["10e09e45-57d0-4837-9577-9102401cb3e0","jpeg"]],"na":2},{"id":"5b62224f-a428-410b-8abd-2942faf79ec0","t":"Resumen Anual de Asignaciones – Art. 7 Ley N° 5189/2014 (2023)","tp":"nomina","f":"2023-12-31","y":2023,"n":null,"pt":"anual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.364007+00:00","m":["ley-5189-2014","nominas"],"a":[["9e7d6229-6df8-4eca-8933-297fd0ae1ecf","xls"]],"na":1},{"id":"de27ae6a-1626-43fe-a2a8-39bd2c234d19","t":"FONACIDE 2023 – Tercer Cuatrimestre / Anual","tp":"informe_financiero","f":null,"y":2023,"n":3,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:19.186572+00:00","m":["fonacide"],"a":[["0c3352ec-64e5-4976-8a5c-b8f646ff9159","pdf"],["82191e81-9a39-4717-b5a2-8b067948546b","pdf"],["ff886682-d202-4d8b-8fdb-c450cbcc82be","pdf"]],"na":3},{"id":"b1bb074e-b3f3-42f2-9828-353c83c69eb8","t":"Funcionarios de SENEPA realizan trabajo en conjunto con la Municipalidad consiste en la eliminación de mosquitos trasmisores del Dengue!","tp":"noticia","f":"2023-11-18","y":2023,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":2,"pub":"2026-12-16T13:26:22.324911+00:00","m":["noticias-y-actividades"],"a":[["ac2648db-080d-4dbc-a349-e5bb6209597c","jpeg"],["4c994929-df33-4439-9b36-fdd72046854e","jpeg"],["356a04cf-b859-4086-aac3-92c9a0b7af07","jpeg"],["343feeaf-a849-4cbb-b729-31ec15f0b22a","jpeg"],["6919067d-e924-46cb-a90a-893eff54e106","jpeg"],["aa108235-a25f-4587-8953-0681a3513840","jpeg"],["1395ade9-2af0-458e-b4f1-9ee0416d4552","jpeg"],["e9a18847-79cf-4775-bd52-6daa46b4c132","jpeg"],["311f72df-3e3c-45e5-9eed-4303ecc560bb","jpeg"],["2fc29d2a-d076-4675-aab1-15cad032e8b4","jpeg"],["d0c9395f-6e3b-49a1-b6f7-e6d30b614c49","jpeg"],["d253e1eb-b5df-494d-b08b-cd9dc19e0e2a","jpeg"],["a1eb2203-d254-49a8-9ca6-a4eddf6b5fcf","jpeg"],["5a3ca5f4-a18a-423e-9cca-346de58f02f7","jpeg"],["078c3786-6fdc-4ad0-953c-b80beea4581e","jpeg"],["831337bc-7d30-4877-b4e6-cc6e01f338bc","jpeg"],["02d55ca7-f239-41cc-8ff3-4e5cc998e64c","jpeg"],["807bdd5e-801b-48c7-845d-34e1420f8802","jpeg"],["b8f34b75-8206-40b3-bae9-e871b4efb7fd","jpeg"],["14a08d50-1583-4f47-a418-44d7c6097ffd","jpeg"],["7cae457b-328e-4a18-b872-62df6144eb4a","jpeg"],["78e5107c-dd57-4132-964f-d86003858530","jpeg"],["3932ff97-ca2f-41d2-b766-ce019646efd0","jpeg"],["4b5f35dc-38b1-4cfb-a4cc-ecf004b57b84","jpeg"],["3a561c44-0bc5-4c7e-8a6d-ca80d47ccaf4","mp4"]],"na":25},{"id":"b8e36184-f00a-4f09-aec0-1d2cb35c1a50","t":"FONACIDE 2023 – Segundo Cuatrimestre","tp":"informe_financiero","f":null,"y":2023,"n":2,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:19.130035+00:00","m":["fonacide"],"a":[["fb194c97-89da-4dcf-a3f4-770dc9908e13","pdf"]],"na":1},{"id":"1d367aaf-e30b-4bb4-9c8e-9f8cb21bf0bb","t":"FONACIDE 2023 – Informes y Anexos","tp":"informe_financiero","f":null,"y":2023,"n":1,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:19.094007+00:00","m":["fonacide"],"a":[["1708b784-6b98-4afc-849a-2bd4da567821","pdf"],["d523009d-05ab-48d0-8e2d-8f8f1afcfb5b","pdf"],["5ce288b3-2bd7-4e62-8b07-d26a4c130ccf","pdf"],["bef40019-7619-4932-934b-1bb8ad811899","pdf"],["f8c7d9ad-c3a7-4687-a539-8d3f98b4a3f3","pdf"]],"na":5},{"id":"0a359ee1-1a1b-4eec-b89b-1f8bb2a92a4c","t":"El Jefe Comunal, Sr. Agapito melgarejo realizó la Audiencia Publica de Rendición de cuentas año 2022","tp":"rendicion_cuentas","f":"2023-03-17","y":2023,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":2,"pub":"2026-12-16T13:26:22.171192+00:00","m":["noticias-y-actividades","rendicion-de-cuentas-cgr"],"a":[["ddbd3ebc-698a-480a-85aa-70c8c5cd89f6","png"],["7581f4db-5ba6-4a14-8d74-23d1fce40ef6","png"],["5fcc8949-3579-4860-a786-414b6718afbd","png"],["43e1da29-973e-496a-8d72-40def459e0ee","pdf"],["5eefca3c-3b7a-4cbf-8a9e-a005366d05ec","pptx"]],"na":5},{"id":"117cb8e0-3e27-48c6-9584-b32fa65347e5","t":"Intendente Municipal invita a la Audiencia Publica de Rendición de cuentas año 2022","tp":"rendicion_cuentas","f":"2023-02-17","y":2023,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:20.920831+00:00","m":["noticias-y-actividades","rendicion-de-cuentas-cgr"],"a":[["9b27cdc6-94c2-44d5-bd3a-c4726f38e578","png"],["0bf64926-acb4-48cc-88a1-9b9b793529a2","png"],["a1241264-d8fa-4a5a-8386-a09a33dd2007","png"]],"na":3},{"id":"b83b2400-ff98-43e2-a31e-8e5d65ec177a","t":"Resumen Anual de Asignaciones – Art. 7 Ley N° 5189/2014 (2022)","tp":"nomina","f":"2022-12-31","y":2022,"n":null,"pt":"anual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.333916+00:00","m":["ley-5189-2014","nominas"],"a":[["f7b8fbd4-9020-4aab-9859-ee5c24bf4a33","xlsx"]],"na":1},{"id":"4e6ef97d-a8d4-4d67-9c23-a78c2dc37a24","t":"FONACIDE 2022 – Tercer Cuatrimestre / Anual","tp":"informe_financiero","f":null,"y":2022,"n":3,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:19.056557+00:00","m":["fonacide"],"a":[["fc60dfd9-af76-4d51-a810-1b8d785a1971","pdf"],["4956b6ee-6ddc-47ab-818a-027f5bbabae2","pdf"],["dfb2b9b9-f6a0-4c2a-8a28-b7cf5af56476","pdf"]],"na":3},{"id":"5c9f2079-1588-4346-af39-c32c1cd82e30","t":"FONACIDE 2022 – Segundo Cuatrimestre","tp":"informe_financiero","f":null,"y":2022,"n":2,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:19.023453+00:00","m":["fonacide"],"a":[["65c5e193-0d5a-4746-a6f4-d2ca35c2f8e3","pdf"],["2a6a75f9-3b40-4da8-9e9b-25408213cd2d","pdf"]],"na":2},{"id":"b3e9e091-9e4d-4bfd-ba60-814ee3d8396b","t":"Presupesto General de la Municipalidad ejercicio fiscal 2022","tp":"ordenanza","f":"2022-05-17","y":2022,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:20.893016+00:00","m":["noticias-y-actividades","ordenanzas-y-presupuesto"],"a":[["99ea36ac-34e2-4826-a1ea-0b8767a21adb","pdf"]],"na":1},{"id":"6b43f37f-2343-444d-90a2-7d32ef7ac722","t":"La Municipalidad de Puerto Adela Presenta la reglamentacion tributaria, a partir de este año fiscal.","tp":"ordenanza","f":"2022-05-17","y":2022,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:20.866138+00:00","m":["noticias-y-actividades","ordenanzas-y-presupuesto"],"a":[["26d1b7bf-b528-4f60-aaf4-41d35768e43d","pdf"]],"na":1},{"id":"db98e10f-3391-4a89-a295-0c9edaa02e71","t":"FONACIDE 2022 – Informes y Anexos","tp":"informe_financiero","f":null,"y":2022,"n":1,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:18.998887+00:00","m":["fonacide"],"a":[["b399d48e-d32c-49fa-9f2b-64f6b00b2ea1","pdf"],["77d186fb-dd8a-4cb7-9956-3d9e7dbd8b38","pdf"],["361cfcf1-b15b-42bc-ac33-af31f6bfec62","pdf"],["a3ad7660-a860-4b43-85a1-6764bb0213b7","pdf"],["79736da6-43b3-4fc0-be42-9e8c5c12def9","pdf"],["b661b79e-77f6-4994-a71d-ed1c32c57092","pdf"]],"na":6},{"id":"2a212392-1f54-48f6-a0e0-d00004d528f6","t":"ENTREGA DE EQUIPOS DE OFICINA AL COLEGIO NACIONAL HERMINIA CORTÁZAR DE LEITE.","tp":"noticia","f":"2022-03-17","y":2022,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:20.836265+00:00","m":["noticias-y-actividades"],"a":[["32194498-d8b3-40b9-94e3-f5eb6111127c","jpeg"],["78975f11-1bd7-4b1a-bca9-82c1b12bf2ad","jpeg"],["a2f71199-0b49-4f1f-9212-d49bcce748e3","jpeg"],["45d24067-62de-4e76-93ee-130895775096","jpeg"],["803fae42-add5-477c-9167-cc491ea22cc7","jpeg"],["87339e45-4383-4f75-8a20-d1ad2c89cbc5","jpeg"]],"na":6},{"id":"09717dae-f080-4df3-90e6-7b7a5afdafef","t":"La Municipalidad realiza limpieza en Instituciones Publica.","tp":"noticia","f":"2022-03-15","y":2022,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:20.787185+00:00","m":["noticias-y-actividades"],"a":[["89cccd69-b467-4ac2-9b47-deb39547ade1","jpeg"],["8321a924-ed0f-4cf5-9f84-2b89ee4237ff","jpeg"],["4188354f-4521-4dd6-9f19-fec397778a35","jpeg"],["e45f73f8-9f60-4cd8-802c-1e9ddd343b48","jpeg"],["1010caca-14fb-4a67-924f-81e05cf6f2bc","jpeg"],["3775df06-4d88-4f40-9589-ae80aa0d5578","jpeg"],["77d87c01-4e7d-4bc5-a880-22e6c1402105","jpeg"],["aa904c11-3635-4b73-8c91-2f27d4769c1d","jpeg"]],"na":8},{"id":"2bb3c624-be90-43ff-8ea0-fe7cba40adeb","t":"La comuna local trabaja en el mantenimiento de caminos vecinales.","tp":"noticia","f":"2022-03-15","y":2022,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:20.74796+00:00","m":["noticias-y-actividades"],"a":[["937da2b0-0bd7-4a69-9eef-b84da8cb8644","jpeg"],["150342af-e4e0-445c-9e92-3a4ad47a87ca","jpeg"],["a7583774-b3fe-4151-b19e-7fc7e1a25e4b","jpeg"],["4222bb50-16b6-4add-89d1-dce45be780fd","jpeg"],["6b5c2229-362b-415b-b914-7bb804aa61ea","jpeg"],["5e7cb65c-dfc3-4dbc-b73f-16d47c78e55c","jpeg"]],"na":6},{"id":"57c5f220-3a9e-47c6-a914-f731b62fa219","t":"Resumen Anual de Asignaciones – Art. 7 Ley N° 5189/2014 (2021)","tp":"nomina","f":"2021-12-31","y":2021,"n":null,"pt":"anual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.302667+00:00","m":["ley-5189-2014","nominas"],"a":[["9e8f7487-ede6-4717-98f5-cf9d3558722b","xlsx"]],"na":1},{"id":"c99c0fbc-ac6d-422d-a7b1-f91edc7a7da8","t":"FONACIDE 2021 – Tercer Cuatrimestre / Anual","tp":"informe_financiero","f":null,"y":2021,"n":3,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:18.969527+00:00","m":["fonacide"],"a":[["9991763e-0ceb-47dc-bb08-0184ff911ac8","pdf"],["eb522394-db57-4123-9c1c-b868ea67ac4a","pdf"],["de8bfa6f-d92f-437b-a3e5-c6d2f580be61","pdf"],["21e3e0cf-b43b-4de0-a065-945b4ef28c46","pdf"]],"na":4},{"id":"ed292cd6-25bc-44f5-a590-0c4c9d4ccd95","t":"FONACIDE 2021 – Segundo Cuatrimestre","tp":"informe_financiero","f":null,"y":2021,"n":2,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:18.942248+00:00","m":["fonacide"],"a":[["7ba62526-a3ef-4bc1-bef7-55db40aceae1","pdf"],["41cb0bf9-51b4-47c5-bb30-5fbfed5c0ae9","pdf"],["1faa52ca-1219-4f2c-b960-05b11e9825ca","pdf"],["437f1c00-2433-4d7f-b987-18b9f3682480","pdf"],["bed14407-fe01-4a91-9309-6e53946da3d3","pdf"]],"na":5},{"id":"998b4da5-485e-4db7-bae0-a3d21f79e577","t":"7 de Abril dia Mundial de la Salud ! Felicitaciones al el personal de la USF de Puerto Adela","tp":"noticia","f":"2021-04-07","y":2021,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:20.690969+00:00","m":["noticias-y-actividades"],"a":[["39abb627-4d66-4bf1-8345-b699a0bd7cd9","jpeg"],["95ed9a27-82c3-4f56-8692-78e246622a9c","jpeg"],["4abc7481-5c1e-4ef1-9b30-5777f9c887be","jpeg"],["5bb88698-0bc7-4bc6-8424-e8b552fde1d0","jpeg"],["bc8d4f63-2919-44f8-812a-0b4813ede7d6","jpeg"],["ce5c0289-dd18-4b51-8d21-24555ba683d2","jpeg"],["71557017-55b1-4b06-94a0-3bc07109a054","jpeg"]],"na":7},{"id":"3ef06870-ca72-4c07-881f-a73ff9054c01","t":"FONACIDE 2021 – Informes y Anexos","tp":"informe_financiero","f":null,"y":2021,"n":1,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:18.913744+00:00","m":["fonacide"],"a":[["3deb87ef-f9d6-4068-8083-a9c07e6c9499","pdf"],["807f4dda-5f52-4a12-8ec7-a7e72f5db949","pdf"],["2b2827e7-876e-4d07-90f5-cc10aa732366","pdf"],["9ca0c20c-bee8-4cce-ae86-a8bc069cb267","pdf"],["a4304b66-96ba-4236-a8be-81cc5f2e7b4b","pdf"],["584e28af-7327-42d4-90db-d9d17404c243","pdf"],["0506975e-4592-4588-b59a-2adb38eb06a7","pdf"]],"na":7},{"id":"e2cbbca8-6851-4030-964e-3d2949dd035c","t":"Pago de la cuota correspondiente al Ejercicio 2021 a la Empresa CARGA GRANEL S.A","tp":"noticia","f":"2021-03-16","y":2021,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:20.65552+00:00","m":["noticias-y-actividades"],"a":[["f5024e70-fc84-4515-9c8f-4ca4820c8080","jpeg"],["6b86f8a5-23c7-44bf-9c4e-1f2c0917a615","jpeg"],["d3100473-483d-4f94-995f-46ce542f6ea9","jpeg"]],"na":3},{"id":"65687a4e-e3a5-49f2-85b7-6b06989fcd91","t":"Resumen Anual de Asignaciones – Art. 7 Ley N° 5189/2014 (2020)","tp":"nomina","f":"2020-12-31","y":2020,"n":null,"pt":"anual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.271467+00:00","m":["ley-5189-2014","nominas"],"a":[["2e938743-49df-486e-9bd1-92e1a74ead27","xls"]],"na":1},{"id":"40c922fa-d3b9-4a34-bf03-3244190f86ef","t":"Beneficiarios del Programa TEKOPORÃ,  gestionado por la municipalidad de Puerto Adela – Canindeyú.","tp":"noticia","f":"2020-12-20","y":2020,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:20.627517+00:00","m":["noticias-y-actividades"],"a":[["3dc0105b-92ae-4dbf-9730-d682d6ffb09f","jpeg"],["d2f19470-b07c-4a25-a728-bfe13542f030","jpeg"],["a765c12c-ecdf-4a09-86a8-eb687803d344","jpeg"],["2e9a4d7a-aa4a-44f3-87c1-c0e94bbec1c3","pdf"],["21e98192-7055-404f-9bda-345ec2e8f7af","xlsx"]],"na":5},{"id":"29445044-6db0-437d-8114-a0c182c07778","t":"Resoluciones de Intendencia Municipal (RIM) – 2020","tp":"resolucion","f":null,"y":2020,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":1,"pub":"2026-12-16T11:39:22.137823+00:00","m":["contrataciones-y-resoluciones","ley-5282-2014"],"a":[["730afd0f-2f41-493b-936e-3aa577b9dd78","pdf"]],"na":1},{"id":"a2c645bf-5325-4dd6-a41c-afb2745dd39e","t":"Ejecución y Ordenanzas Presupuestarias (2020)","tp":"informe_financiero","f":null,"y":2020,"n":null,"pt":"anual","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:20.441009+00:00","m":["ley-5282-2014","ordenanzas-y-presupuesto"],"a":[["512a0b7b-b574-476f-95b4-e79e879ca435","pdf"]],"na":1},{"id":"974617ce-dd02-453a-815d-d9804b18fc5a","t":"FONACIDE 2020 – Tercer Cuatrimestre / Anual","tp":"informe_financiero","f":null,"y":2020,"n":3,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:18.879638+00:00","m":["fonacide"],"a":[["f39e718d-cd6c-467c-9737-b6b3f590fb5b","pdf"]],"na":1},{"id":"b412a4eb-4ae4-4a37-b59a-028cde987d9a","t":"Informes y Constancias ante la Contraloría General de la República (2020)","tp":"constancia","f":null,"y":2020,"n":null,"pt":"anual","dep":"Intendencia Municipal","v":1,"pub":"2026-12-16T11:39:18.579118+00:00","m":["rendicion-de-cuentas-cgr"],"a":[["d0efc43d-f474-41af-9854-af8d91b287ed","pdf"],["792a1245-723c-4901-a593-043867725ee0","png"],["5e4f0bac-4e44-4d97-bcd6-0ca65ccb435f","png"],["b12d9dcc-2952-4982-96b8-c609d6a05f97","png"],["802ad4e9-a465-40f2-a4c3-96e498cabbbd","pdf"]],"na":5},{"id":"08224b6b-1dd2-4bd4-94db-a5c3ba392ffe","t":"FONACIDE 2020 – Segundo Cuatrimestre","tp":"informe_financiero","f":null,"y":2020,"n":2,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:18.840664+00:00","m":["fonacide"],"a":[["7da130b4-63ff-4a73-b7fe-f28ce9ac35a8","pdf"]],"na":1},{"id":"26351b30-eab9-468c-bed0-1b6eadee81da","t":"FONACIDE 2020 – Informes y Anexos","tp":"informe_financiero","f":null,"y":2020,"n":1,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:18.763459+00:00","m":["fonacide"],"a":[["213ff42b-5466-4fee-8970-d01ed47315df","pdf"],["3fa35740-27f9-4606-a511-6faaeddbe64d","pdf"],["65e92261-44f1-41aa-8681-1b8bf7c9e2f9","pdf"],["93d03cf3-8490-4acb-bb05-734b36468066","pdf"]],"na":4},{"id":"8b891a13-88b3-4296-aa95-791b12c172f1","t":"Autogestión con los productores de la comuna local","tp":"noticia","f":"2020-01-28","y":2020,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:20.596602+00:00","m":["noticias-y-actividades"],"a":[["4146d5fe-8854-4ff1-9c7d-2c8c714e2ce9","jpeg"],["d9bcf3f0-47a4-4eb9-a3f7-af13e1d91ec6","jpeg"],["6a891e26-b73f-4a8b-a960-dd3f255b16e7","jpeg"],["5a401430-35b7-41ff-aed5-90760ba038d4","jpeg"],["79c37b45-633e-4e6d-8acb-1f5b41684cd2","jpeg"],["0ca4b59f-79f6-43d5-99af-10b3563ae1f0","jpeg"]],"na":6},{"id":"53e9b98f-0775-4505-b373-cc8db7aeb315","t":"4ta. Jornada Catastral","tp":"noticia","f":"2020-01-20","y":2020,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:20.562437+00:00","m":["noticias-y-actividades"],"a":[["7ba5e0ff-eac6-4b7c-87b6-df0373914a1b","jpeg"],["e919c458-14bc-4893-89e3-83d329f644eb","jpeg"]],"na":2},{"id":"710174f2-12cb-49ce-99fe-9b98befe7876","t":"Resumen Anual de Asignaciones – Art. 7 Ley N° 5189/2014 (2019)","tp":"nomina","f":"2019-12-31","y":2019,"n":null,"pt":"anual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.245287+00:00","m":["ley-5189-2014","nominas"],"a":[["b0ccb9e6-5b70-49e5-88d1-d9f7d095f5f3","xls"]],"na":1},{"id":"c997c35a-924d-4d3a-9584-d0a3db3e9e16","t":"Nómina de Funcionarios (SICCA) – Diciembre 2019","tp":"nomina","f":"2019-12-01","y":2019,"n":12,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.486901+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["aecd8e43-3ecd-4fd8-a7a5-3436d677563d","xls"]],"na":1},{"id":"405ecb7c-1962-4fb5-b437-be64d25ffe23","t":"Resoluciones de Intendencia Municipal (RIM) – 2019","tp":"resolucion","f":null,"y":2019,"n":null,"pt":"anual","dep":"Intendencia / Unidad Operativa de Contrataciones (UOC)","v":2,"pub":"2026-12-16T11:45:39.228418+00:00","m":["contrataciones-y-resoluciones","documentos-institucionales","ley-5282-2014"],"a":[["fef2f3a1-b066-4f42-86cf-5551712a2813","pdf"]],"na":1},{"id":"7c13b5fb-2238-4f90-9d4d-782ff177e157","t":"MECIP – Adopción e Informes a la CGR (2019)","tp":"resolucion","f":null,"y":2019,"n":null,"pt":"anual","dep":"Unidad de Control Interno (MECIP)","v":1,"pub":"2026-12-16T11:39:20.404869+00:00","m":["control-interno-mecip-uta"],"a":[["75946b37-ca98-4afa-ad4d-c8d237bce78a","pdf"],["06d3df00-9483-490c-840a-733a69cae709","pdf"]],"na":2},{"id":"8fc7ab9f-b128-42b4-94cb-73700d79d5a4","t":"FONACIDE 2019 – Tercer Cuatrimestre / Anual","tp":"informe_financiero","f":null,"y":2019,"n":3,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:18.718669+00:00","m":["fonacide"],"a":[["f219e603-b011-48d2-8d1c-4af015f433ed","pdf"]],"na":1},{"id":"e5a33f2f-faa2-453c-8382-72e87ee6ce7d","t":"Informes y Constancias ante la Contraloría General de la República (2019)","tp":"constancia","f":null,"y":2019,"n":null,"pt":"anual","dep":"Intendencia Municipal","v":1,"pub":"2026-12-16T11:39:18.52278+00:00","m":["rendicion-de-cuentas-cgr"],"a":[["5c0bbc1a-24b8-47ca-983a-a35d4a320441","pdf"],["d0837f52-ae9d-4538-a560-fddeb042a254","pdf"],["c86f7549-0d08-4911-b78f-ec4f3e0d099d","jpeg"]],"na":3},{"id":"f0e9afa1-bcb9-43c4-9f85-78e4e7269c6b","t":"Nómina de Funcionarios (SICCA) – Noviembre 2019","tp":"nomina","f":"2019-11-01","y":2019,"n":11,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.452514+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["3152717a-e570-41a5-9193-47433c278a4f","csv"]],"na":1},{"id":"9c6f148d-bfa2-4a8f-a6a8-d5b2157ba3e1","t":"Nómina de Funcionarios (SICCA) – Setiembre 2019","tp":"nomina","f":"2019-09-01","y":2019,"n":9,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.645066+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["14548753-d718-41eb-9ad0-fc2d0745c97c","csv"]],"na":1},{"id":"b0cc6515-9924-488e-befe-909f4c50f147","t":"Nómina de Funcionarios (SICCA) – Agosto 2019","tp":"nomina","f":"2019-08-01","y":2019,"n":8,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.614344+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["1b1b7e05-a405-4c8a-bc79-bc17ea4c44d6","csv"]],"na":1},{"id":"0da8cef5-f855-423b-8f16-8f14593036e4","t":"FONACIDE 2019 – Segundo Cuatrimestre","tp":"informe_financiero","f":null,"y":2019,"n":2,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:18.690036+00:00","m":["fonacide"],"a":[["00dbd842-2d23-4f17-b457-9c72b7a429c6","pdf"]],"na":1},{"id":"4f40a448-646b-4845-a701-8c4b15432e60","t":"INFORME A LA CONTRALORÍA GENERAL DE LA REPÚBLICA, FONACIDE PRIMER SEMESTRE 2019.","tp":"noticia","f":"2019-07-17","y":2019,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:20.532812+00:00","m":["noticias-y-actividades"],"a":[["af5da408-f4b1-4b14-9e2f-1efeae5d1235","png"],["4eed315f-7e0f-4e0b-b3e7-7704e06c9abd","png"]],"na":2},{"id":"5340e492-fb8a-45fb-aab8-aee2cd52ecac","t":"Nómina de Funcionarios (SICCA) – Julio 2019","tp":"nomina","f":"2019-07-01","y":2019,"n":7,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.585962+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["c97a4320-9388-40f2-ba4f-42e4d3911b53","csv"]],"na":1},{"id":"06752e57-54fa-4503-aa9f-40d335957363","t":"Nómina de Funcionarios (SICCA) – Junio 2019","tp":"nomina","f":"2019-06-01","y":2019,"n":6,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.556615+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["d6321519-658d-456e-b715-47610d9e6dc0","csv"]],"na":1},{"id":"5bb52eb2-3844-416d-b975-1344f014b5c3","t":"Nómina de Funcionarios (SICCA) – Mayo 2019","tp":"nomina","f":"2019-05-01","y":2019,"n":5,"pt":"mensual","dep":"Dirección de Recursos Humanos","v":1,"pub":"2026-12-16T11:39:22.52207+00:00","m":["ley-5189-2014","ley-5282-2014","nominas"],"a":[["187ae634-ed42-4e0f-ae17-9a75c59b1d49","csv"]],"na":1},{"id":"07fcd87d-7ab3-4a52-9aaa-a7685ed88283","t":"FONACIDE 2019 – Informes y Anexos","tp":"informe_financiero","f":null,"y":2019,"n":1,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:18.663052+00:00","m":["fonacide"],"a":[["8c16d443-5a57-4a58-afb4-21cbccd63a16","pdf"],["7374a0fc-c904-4412-949a-ad13f12bbb0d","pdf"],["c5ab33f3-2f3f-4e68-942d-aff0c011e87f","pdf"],["67232b98-2f8f-4011-b099-d0a3df4859c1","pdf"]],"na":4},{"id":"57b10de0-99e3-4aed-a009-ac1ca4abd673","t":"Marco Legal de Creación (Ley N° 6098) y Cuentas Institucionales","tp":"documento","f":null,"y":2019,"n":null,"pt":"eventual","dep":"Intendencia Municipal","v":1,"pub":"2026-12-16T11:39:19.345451+00:00","m":["documentos-institucionales"],"a":[["3a4c188f-1926-4364-9bdc-00d40fc35c0c","pdf"],["958f6446-1720-4f07-91b6-c7848b36b769","pdf"],["007385b0-7e14-4697-9a68-bcf6a04a3c10","pdf"]],"na":3},{"id":"6b2e9976-7a40-479a-b6d0-0c4cebea4897","t":"Identidad Visual y Logotipos Oficiales – Municipalidad de Puerto Adela","tp":"institucional","f":null,"y":2019,"n":null,"pt":"eventual","dep":"Intendencia Municipal","v":1,"pub":"2026-12-16T11:39:19.317181+00:00","m":["documentos-institucionales"],"a":[["e748c213-4183-4f37-86a0-7894f6d3fec5","jpeg"],["59e95151-39af-4c5f-812a-c947a3b28ece","png"],["386259d2-8c9c-4216-b1a6-3ba4829a1088","jpeg"],["4507c17c-93dc-44e4-8257-b633002d524c","jpeg"],["4a3761b9-9d20-4f57-929d-6c36c2cfdde0","jpeg"],["fab0b9ef-af61-4b96-9f59-f8a46470adf5","jpeg"],["33b3d12a-7eb4-4fb1-9000-2df41203bd21","jpeg"]],"na":7},{"id":"a94baf5e-29ca-4fc8-bdf6-10768031d1af","t":"Registro Fotográfico de Actividades Municipales (2019)","tp":"noticia","f":null,"y":2019,"n":null,"pt":"eventual","dep":"Municipalidad de Puerto Adela","v":1,"pub":"2026-12-16T11:39:19.265538+00:00","m":["noticias-y-actividades"],"a":[["32bda313-81c1-4ed6-9ddc-4b7102ae3e8e","jpeg"]],"na":1},{"id":"d62df1ad-7549-4c18-bbbf-23415a77b786","t":"FONACIDE 2018 – Primer Cuatrimestre","tp":"informe_financiero","f":null,"y":2018,"n":1,"pt":"cuatrimestral","dep":"Dirección de Administración y Finanzas","v":1,"pub":"2026-12-16T11:39:18.636424+00:00","m":["fonacide"],"a":[["a579f6c5-1f28-4ab9-ac05-86cf8732b6a0","pdf"]],"na":1},{"id":"e26708ac-44f7-4b2d-83cd-4e74c8e67c20","t":"Buzón de Quejas y Sugerencias","tp":null,"f":null,"y":null,"n":null,"pt":null,"dep":null,"v":1,"pub":"2026-12-16T13:27:41.769981+00:00","m":["noticias-y-actividades"],"a":[["1eedc52e-2340-472e-816d-77abc3b88d54","svg"]],"na":1},{"id":"544b9d5a-09d3-405d-995a-84012f704ed3","t":"VID-20250617-WA0007","tp":"noticia","f":null,"y":null,"n":null,"pt":null,"dep":null,"v":1,"pub":"2026-12-16T13:26:22.785571+00:00","m":["noticias-y-actividades"],"a":[["75d053a7-8771-4a5b-8825-53f91de8e051","mp4"]],"na":1},{"id":"b894e48b-b9cf-4912-9be5-83e4e15a99cf","t":"VID-20250617-WA0005","tp":"noticia","f":null,"y":null,"n":null,"pt":null,"dep":null,"v":1,"pub":"2026-12-16T13:26:22.536589+00:00","m":["noticias-y-actividades"],"a":[["54524dc4-7972-4c0c-9dcf-38ef66458391","mp4"]],"na":1},{"id":"dc7641be-90d1-4c04-9811-1524bcd3a2ba","t":"WhatsApp Video 2023-11-17 at 19.33.30","tp":"noticia","f":null,"y":null,"n":null,"pt":null,"dep":null,"v":1,"pub":"2026-12-16T13:26:22.408846+00:00","m":["noticias-y-actividades"],"a":[["5abfce33-98c8-4452-ad76-ee5000198372","mp4"]],"na":1}]};
+const API = 'http://127.0.0.1:4202';
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
+const TIPOS = {nomina:'Nómina',planilla:'Planilla',informe_financiero:'Informe financiero',informe:'Informe',resolucion:'Resolución',ordenanza:'Ordenanza',rendicion_cuentas:'Rendición de cuentas',constancia:'Constancia',documento:'Documento',noticia:'Noticia',institucional:'Institucional'};
+const GRUPOS = [
+  {slug:'rendicion-y-control',nombre:'Rendición y control'},
+  {slug:'leyes-de-transparencia',nombre:'Leyes de transparencia'},
+  {slug:'normativa-y-documentos',nombre:'Normativa y documentos'}
+];
+const NAV = [['Inicio','#/'],['Servicios','#/otra'],['Autoridades','#/otra'],['La ciudad','#/otra'],['Transparencia','#/transparencia'],['Noticias','#/noticias'],['Contacto','#/otra']];
+const ICONO = {
+  chev:'<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  atras:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  lupa:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  x:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  izq:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  der:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'
+};
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mod = slug => DATA.mods.find(m => m.slug === slug);
+const hijas = slug => DATA.mods.filter(m => m.padre === slug).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+const cant = slug => DATA.pubs.filter(p => p.m.includes(slug)).length;
+const fechaLarga = f => { if(!f) return ''; const [y,m,d] = f.slice(0,10).split('-').map(Number); return `${d} de ${MESES[m-1]} de ${y}`; };
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+const anioDe = p => p.y ?? (p.f ? Number(p.f.slice(0,4)) : null);
+const urlArch = (p, aid, inline) => `${API}/api/publico/publicaciones/${p.id}/archivos/${aid}/descargar${inline?'?disposicion=inline':''}`;
+const esImg = t => ['jpeg','jpg','png','webp'].includes(t);
+const fotos = p => p.a.filter(a => esImg(a[1]));
+const docsArch = p => p.a.filter(a => !esImg(a[1]) && a[1] !== 'svg');
+const mesDe = p => p.pt === 'mensual' ? p.n : null;
+
+function periodo(p){
+  if(p.pt==='mensual' && p.n) return `${cap(MESES[p.n-1])} de ${p.y}`;
+  if(p.pt==='cuatrimestral' && p.n) return `${['Primer','Segundo','Tercer'][p.n-1]} cuatrimestre de ${p.y}`;
+  if(p.f) return fechaLarga(p.f);
+  if(p.y) return String(p.y);
+  return '';
+}
+// Nombre corto dentro de una categoria: quita lo que ya dice el titulo de la pagina y el anio del bloque
+function nombreCorto(p){
+  const i = p.t.lastIndexOf(' – ');
+  if(i>0){
+    const cola = p.t.slice(i+3).replace(/\s+\d{4}$/,'').trim();
+    if(/^(enero|febrero|marzo|abril|mayo|junio|julio|agosto|setiembre|octubre|noviembre|diciembre)$/i.test(cola)) return cap(cola.toLowerCase());
+    if(/cuatrimestre|informes y anexos/i.test(cola)) return cola.replace(/\bCuatrimestre\b/,'cuatrimestre').replace(/ \/ Anual/,' y anual');
+  }
+  return p.t;
+}
+function accion(p){
+  const d = docsArch(p);
+  if(d.length === 1) return {href:urlArch(p,d[0][0]), txt:'Descargar', ext:true};
+  return {href:`#/p/${p.id}`, txt:'Abrir', ext:false};
+}
+function datoArchivos(p){
+  const d = docsArch(p), f = fotos(p);
+  const partes = [];
+  if(d.length){
+    const t = [...new Set(d.map(a=>a[1].toUpperCase()))].join(' y ');
+    partes.push(d.length===1 ? t : `${d.length} archivos ${t}`);
+  }
+  if(f.length) partes.push(f.length===1?'1 foto':`${f.length} fotos`);
+  return partes.join(', ');
+}
+function filaDoc(p, opts={}){
+  const a = accion(p);
+  const nom = opts.completo ? p.t : nombreCorto(p);
+  const per = periodo(p);
+  const sec = opts.completo ? [per && !p.t.includes(per) ? per : '', opts.cat].filter(Boolean).join(', ') : datoArchivos(p);
+  const enlaceNom = `<a href="#/p/${p.id}">${esc(nom)}</a>`;
+  return `<li><div class="doc-txt"><div class="doc-nom">${enlaceNom}</div>${sec?`<div class="doc-dat">${esc(sec)}</div>`:''}</div>`+
+    (opts.sinAccion?'':`<a class="accion" href="${a.href}"${a.ext?` download aria-label="Descargar ${esc(p.t)}"`:` aria-label="Abrir ${esc(p.t)}"`}>${a.txt}</a>`)+`</li>`;
+}
+
+/* ---------- Estado ---------- */
+const est = {};  // por categoria: {q, anio, tipo, mes}
+const get = slug => est[slug] ??= {q:'',anio:null,tipo:'',mes:null};
+
+/* ---------- Vistas ---------- */
+function vistaTransparencia(){
+  const hoy = DATA.pubs.filter(p=>p.tp && p.tp!=='noticia' && docsArch(p).length).sort((a,b)=>b.pub.localeCompare(a.pub)).slice(0,5);
+  return `
+  <h1>Transparencia</h1>
+  <div class="herr"><div class="campo">${ICONO.lupa}<label class="sr" for="q-global">Buscar un documento</label><input id="q-global" type="search" placeholder="Buscar un documento" autocomplete="off"></div></div>
+  <div id="resultados-global" hidden></div>
+  <div id="contenido-global">
+    <div class="grupos">
+      ${GRUPOS.map(g=>`<section class="grupo" aria-labelledby="g-${g.slug}"><h2 id="g-${g.slug}">${esc(g.nombre)}</h2><ul>
+        ${hijas(g.slug).map(c=>`<li><a href="#/c/${c.slug}"><span>${esc(c.nombre.replace('Transparencia – ',''))}</span><span class="c" aria-label="${cant(c.slug)} documentos">${cant(c.slug)}</span></a></li>`).join('')}
+      </ul></section>`).join('')}
+    </div>
+    <section class="ult" aria-labelledby="ult-t"><h2 id="ult-t">Últimos publicados</h2><ul class="docs">
+      ${hoy.map(p=>filaDoc(p,{completo:true,sinAccion:true,cat:mod(p.m.find(s=>mod(s)?.padre && !s.startsWith('ley-')) || p.m[0])?.nombre})).join('')}
+    </ul></section>
+  </div>
+`;
+}
+function enlazarTransparencia(){
+  const q = $('#q-global');
+  q.addEventListener('input',()=>{
+    const t = q.value.trim().toLowerCase();
+    $('#contenido-global').hidden = !!t;
+    const r = $('#resultados-global'); r.hidden = !t;
+    if(!t) return;
+    const hit = DATA.pubs.filter(p=>p.t.toLowerCase().includes(t) && p.tp!=='noticia').slice(0,20);
+    r.innerHTML = `<h2 class="sr">Resultados</h2>`+(hit.length?`<ul class="docs">${hit.map(p=>filaDoc(p,{completo:true})).join('')}</ul>`:`<p class="vacio">No encontramos documentos con ese texto.</p>`);
+  });
+}
+
+function filtrar(slug){
+  const e = get(slug);
+  return DATA.pubs.filter(p=>p.m.includes(slug)).filter(p=>{
+    if(e.q && !p.t.toLowerCase().includes(e.q.toLowerCase())) return false;
+    if(e.tipo && p.tp!==e.tipo) return false;
+    if(e.mes && mesDe(p)!==e.mes) return false;
+    return true;
+  });
+}
+function bloquesAnio(lista, anioSel){
+  const por = new Map();
+  lista.forEach(p=>{ const a = anioDe(p) ?? 0; if(anioSel && a!==anioSel) return; (por.get(a)||por.set(a,[]).get(a)).push(p); });
+  const anios = [...por.keys()].sort((a,b)=>b-a);
+  if(!anios.length) return `<p class="vacio">No hay documentos con esos filtros.</p>`;
+  return anios.map(a=>{
+    const items = por.get(a).sort((x,y)=>(y.n??0)-(x.n??0) || (y.f||'').localeCompare(x.f||'') || x.t.localeCompare(y.t,'es'));
+    return `<section class="bloque" aria-labelledby="y${a}"><h2 class="anio" id="y${a}">${a||'Sin año'}<span class="cant">${items.length===1?'1 documento':items.length+' documentos'}</span></h2>
+      <ul class="docs">${items.map(p=>filaDoc(p)).join('')}</ul></section>`;
+  }).join('');
+}
+function vistaCategoria(slug){
+  const m = mod(slug); if(!m) return vistaOtra();
+  const todos = DATA.pubs.filter(p=>p.m.includes(slug));
+  const anios = [...new Set(todos.map(p=>anioDe(p)).filter(Boolean))].sort((a,b)=>b-a);
+  const tipos = [...new Set(todos.map(p=>p.tp).filter(Boolean))];
+  const meses = [...new Set(todos.map(mesDe).filter(Boolean))].sort((a,b)=>a-b);
+  const e = get(slug);
+  const grupo = mod(m.padre);
+  const hermanas = hijas(m.padre).filter(h=>h.slug!==slug);
+  return `
+  <a class="volver" href="#/transparencia">${ICONO.atras}Transparencia</a>
+  <h1>${esc(m.nombre.replace('Transparencia – ',''))}</h1>
+  <div class="cat-grid"><div>
+    <div class="herr">
+      <div class="campo">${ICONO.lupa}<label class="sr" for="q-cat">Buscar en ${esc(m.nombre)}</label><input id="q-cat" type="search" placeholder="Buscar" value="${esc(e.q)}" autocomplete="off"></div>
+      <button class="btn-filtros" id="btn-filtros" aria-expanded="false" aria-controls="hoja">Filtros<span class="num" id="num-filtros" hidden></span></button>
+      <div class="velo" id="velo"></div>
+      <div class="hoja" id="hoja" role="dialog" aria-modal="false" aria-labelledby="hoja-t">
+        <h2 id="hoja-t">Filtros</h2>
+        ${tipos.length>1?`<fieldset><legend>Tipo</legend><div class="tipos">
+          <label class="opcion"><input type="radio" name="tipo" value=""> Todos</label>
+          ${tipos.map(t=>`<label class="opcion"><input type="radio" name="tipo" value="${t}"> ${esc(TIPOS[t]||t)}</label>`).join('')}</div></fieldset>`:''}
+        ${meses.length?`<fieldset><legend>Mes</legend><div class="meses">
+          <label class="opcion"><input type="radio" name="mes" value=""> Todos</label>
+          ${meses.map(n=>`<label class="opcion"><input type="radio" name="mes" value="${n}"> ${cap(MESES[n-1])}</label>`).join('')}</div></fieldset>`:''}
+        <div class="hoja-pie"><button class="btn" id="hoja-listo" type="button">Ver documentos</button><button class="link-btn" id="hoja-limpiar" type="button">Quitar filtros</button></div>
+      </div>
+    </div>
+    <div class="anios" role="group" aria-label="Año"></div>
+    <div class="activos" id="activos" aria-label="Filtros activos"></div>
+    <div id="lista" aria-live="polite"></div>
+  </div>
+  <aside class="lateral" aria-labelledby="lat-t"><h2 id="lat-t">Otras en ${esc(grupo?.nombre||'')}</h2><ul>
+    ${hermanas.map(h=>`<li><a href="#/c/${h.slug}">${esc(h.nombre.replace('Transparencia – ',''))}</a></li>`).join('')}
+  </ul></aside></div>`;
+}
+function enlazarCategoria(slug){
+  const todos = DATA.pubs.filter(p=>p.m.includes(slug));
+  const anios = [...new Set(todos.map(p=>anioDe(p)).filter(Boolean))].sort((a,b)=>b-a);
+  const e = get(slug);
+  const hoja = $('#hoja'), velo = $('#velo'), btn = $('#btn-filtros');
+  const pintar = ()=>{
+    const lista = filtrar(slug);
+    // tira de anios: solo los que tienen resultados
+    const dis = new Set(lista.map(p=>anioDe(p)));
+    if(e.anio && !dis.has(e.anio)) e.anio = null;
+    $('.anios').innerHTML = `<button type="button" aria-pressed="${!e.anio}" data-a="">Todos</button>`+anios.filter(a=>dis.has(a)).map(a=>`<button type="button" aria-pressed="${e.anio===a}" data-a="${a}">${a}</button>`).join('');
+    $('#lista').innerHTML = bloquesAnio(lista, e.anio);
+    const act = [];
+    if(e.tipo) act.push(['tipo',`Tipo: ${TIPOS[e.tipo]||e.tipo}`]);
+    if(e.mes) act.push(['mes',`Mes: ${cap(MESES[e.mes-1])}`]);
+    $('#activos').innerHTML = act.map(([k,t])=>`<button type="button" data-q="${k}" aria-label="Quitar filtro ${esc(t)}">${esc(t)}${ICONO.x}</button>`).join('');
+    const n = $('#num-filtros'); n.hidden = !act.length; n.textContent = act.length;
+    $('#hoja-listo').textContent = `Ver ${lista.length===1?'1 documento':lista.length+' documentos'}`;
+    hoja.querySelectorAll('input[name=tipo]').forEach(i=>i.checked = i.value===e.tipo);
+    hoja.querySelectorAll('input[name=mes]').forEach(i=>i.checked = i.value===String(e.mes||''));
+  };
+  const abrir = on=>{ hoja.classList.toggle('abierta',on); velo.classList.toggle('abierto',on); btn.setAttribute('aria-expanded',on); if(on) (hoja.querySelector('input:checked')||hoja.querySelector('input,button'))?.focus(); else btn.focus(); };
+  btn.onclick = ()=>abrir(!hoja.classList.contains('abierta'));
+  velo.onclick = ()=>abrir(false);
+  $('#hoja-listo').onclick = ()=>abrir(false);
+  $('#hoja-limpiar').onclick = ()=>{ e.tipo=''; e.mes=null; pintar(); };
+  hoja.addEventListener('keydown',ev=>{ if(ev.key==='Escape') abrir(false); });
+  hoja.addEventListener('change',ev=>{ if(ev.target.name==='tipo') e.tipo=ev.target.value; if(ev.target.name==='mes') e.mes=ev.target.value?Number(ev.target.value):null; pintar(); });
+  $('.anios').addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b) return; e.anio = b.dataset.a?Number(b.dataset.a):null; pintar(); });
+  $('#activos').addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b) return; if(b.dataset.q==='tipo') e.tipo=''; else e.mes=null; pintar(); });
+  $('#q-cat').addEventListener('input',ev=>{ e.q=ev.target.value.trim(); pintar(); });
+  pintar();
+}
+
+function vistaPublicacion(id){
+  const p = DATA.pubs.find(x=>x.id===id); if(!p) return vistaOtra();
+  const f = fotos(p), d = docsArch(p);
+  const sec = mod(p.m.find(s=>s!=='noticias-y-actividades'&&s!=='ley-5189-2014'&&s!=='ley-5282-2014') || p.m[0]);
+  const esNoticia = p.tp==='noticia';
+  const volver = esNoticia ? ['#/noticias','Noticias'] : [`#/c/${sec.slug}`, sec.nombre.replace('Transparencia – ','')];
+  const fechaTxt = p.f ? fechaLarga(p.f) : periodo(p);
+  return `<div class="col-pub">
+  <a class="volver" href="${volver[0]}">${ICONO.atras}${esc(volver[1])}</a>
+  <h1>${esc(p.t)}</h1>
+  <p class="meta-linea">${esc([fechaTxt, sec?.nombre].filter(Boolean).join(', '))}</p></div>
+  ${f.length?`<div class="carrusel" role="region" aria-roledescription="carrusel" aria-label="Fotos de la publicación">
+    <div class="pistas" id="pistas" tabindex="0" aria-label="Fotos, deslizá para ver más">
+      ${f.map((a,i)=>`<figure><img src="${urlArch(p,a[0],true)}" alt="Foto ${i+1} de ${f.length}: ${esc(p.t)}" ${i?'loading="lazy"':''}></figure>`).join('')}
+    </div>
+    <button class="car-btn ant" id="car-ant" aria-label="Foto anterior" type="button">${ICONO.izq}</button>
+    <button class="car-btn sig" id="car-sig" aria-label="Foto siguiente" type="button">${ICONO.der}</button>
+  </div>
+  <div class="car-pie"><span id="car-cont" aria-live="polite">Foto 1 de ${f.length}</span></div>`:''}
+  <div class="col-pub">
+  ${d.length?`<section class="archivos" aria-labelledby="arch-t"><h2 id="arch-t">${d.length===1?'Documento':'Documentos'}</h2><ul class="docs">
+    ${d.slice(0,8).map((a,i)=>`<li><div class="doc-txt"><div class="doc-nom">${d.length===1?'Documento completo':'Archivo '+(i+1)}</div><div class="doc-dat">${a[1].toUpperCase()}</div></div><a class="accion" href="${urlArch(p,a[0])}" download aria-label="Descargar ${d.length===1?'documento':'archivo '+(i+1)}">Descargar</a></li>`).join('')}
+  </ul>${d.length>8?`<p class="suave">Y ${d.length-8} archivos más en el portal.</p>`:''}</section>`:''}
+  <details class="datos"><summary>Datos del documento${ICONO.chev}</summary><dl>
+    <dt>Tipo</dt><dd>${esc(TIPOS[p.tp]||'Sin dato')}</dd>
+    <dt>Dependencia</dt><dd>${esc(p.dep||'Sin dato')}</dd>
+    <dt>Versión</dt><dd>${esc(p.v)}</dd>
+    <dt>Publicado</dt><dd>${esc(fechaLarga(p.pub))}</dd>
+    <dt>Archivos</dt><dd>${p.na}</dd>
+  </dl></details></div>`;
+}
+function enlazarPublicacion(){
+  const t = $('#pistas'); if(!t) return;
+  const n = t.children.length, c = $('#car-cont');
+  const ir = d => t.scrollBy({left:d*t.clientWidth});
+  $('#car-ant').onclick = ()=>ir(-1); $('#car-sig').onclick = ()=>ir(1);
+  t.addEventListener('keydown',ev=>{ if(ev.key==='ArrowRight'){ir(1);ev.preventDefault()} if(ev.key==='ArrowLeft'){ir(-1);ev.preventDefault()} });
+  t.addEventListener('scroll',()=>{ c.textContent = `Foto ${Math.round(t.scrollLeft/t.clientWidth)+1} de ${n}`; },{passive:true});
+}
+
+function vistaNoticias(){
+  const ns = DATA.pubs.filter(p=>p.tp==='noticia' && p.f && fotos(p).length).sort((a,b)=>b.f.localeCompare(a.f));
+  const [d,...resto] = ns;
+  const img = p => `<img src="${urlArch(p,fotos(p)[0][0],true)}" alt="" loading="lazy" onerror="this.remove()">`;
+  return `<h1>Noticias</h1>
+  <a class="destacada" href="#/p/${d.id}"><div class="foto">${img(d)}</div><div><div class="fecha">${fechaLarga(d.f)}</div><h2>${esc(d.t)}</h2></div></a>
+  <ul class="notas">${resto.slice(0,9).map(p=>`<li><a class="nota" href="#/p/${p.id}"><div><div class="n-tit">${esc(p.t)}</div><div class="fecha">${fechaLarga(p.f)}</div></div><div class="n-foto">${img(p)}</div></a></li>`).join('')}</ul>`;
+}
+function vistaOtra(){ return `<a class="volver" href="#/transparencia">${ICONO.atras}Transparencia</a><h1>Fuera de esta maqueta</h1><p class="suave">Esta pantalla no forma parte de la propuesta.</p>`; }
+
+/* ---------- Navegacion ---------- */
+function menuMovil(){
+  const bloques = GRUPOS.map(g=>`<h3>${esc(g.nombre)}</h3>`+hijas(g.slug).map(c=>`<a href="#/c/${c.slug}">${esc(c.nombre.replace('Transparencia – ',''))}</a>`).join('')).join('');
+  $('#nav-movil').innerHTML = `<ul>${NAV.map(([t,h])=> t==='Transparencia'
+    ? `<li><button class="n1" id="exp-transp" aria-expanded="false" aria-controls="sub-transp" type="button">Transparencia${ICONO.chev}</button><div class="sub" id="sub-transp" hidden><a href="#/transparencia" style="font-weight:600">Ver todo Transparencia</a>${bloques}</div></li>`
+    : `<li><a class="n1" href="${h}">${t}</a></li>`).join('')}</ul>`;
+  $('#exp-transp').onclick = e=>{ const b=e.currentTarget, s=$('#sub-transp'); const on=b.getAttribute('aria-expanded')!=='true'; b.setAttribute('aria-expanded',on); s.hidden=!on; };
+}
+function marcarNav(ruta){
+  const act = ruta.startsWith('#/noticias') ? 'Noticias' : ruta==='#/' ? 'Inicio' : (ruta.startsWith('#/transparencia')||ruta.startsWith('#/c/')) ? 'Transparencia' : '';
+  $('#nav-pc').innerHTML = NAV.map(([t,h])=>`<a href="${h}"${t===act?' aria-current="page"':''}>${t}</a>`).join('');
+}
+function abrirMenu(on){
+  $('#menu').classList.toggle('abierto',on);
+  document.body.style.overflow = on ? 'hidden' : '';
+  (on ? $('#cerrar-menu') : $('#abrir-menu')).focus();
+}
+$('#abrir-menu').onclick = ()=>abrirMenu(true);
+$('#cerrar-menu').onclick = ()=>abrirMenu(false);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('#menu').classList.contains('abierto')) abrirMenu(false); });
+$('#menu').addEventListener('click',e=>{ if(e.target.closest('a')){ $('#menu').classList.remove('abierto'); document.body.style.overflow=''; } });
+
+function ruta(){
+  const h = location.hash || '#/transparencia';
+  marcarNav(h);
+  const v = $('#vista');
+  let t = 'Portal de Transparencia - Puerto Adela';
+  if(h.startsWith('#/c/')){ const s=h.slice(4); v.innerHTML = vistaCategoria(s); if(mod(s)){ enlazarCategoria(s); t = mod(s).nombre+' - '+t; } }
+  else if(h.startsWith('#/p/')){ v.innerHTML = vistaPublicacion(h.slice(4)); enlazarPublicacion(); }
+  else if(h==='#/noticias'){ v.innerHTML = vistaNoticias(); t='Noticias - '+t; }
+  else if(h==='#/transparencia' || h==='#/'){ v.innerHTML = vistaTransparencia(); enlazarTransparencia(); t='Transparencia - '+t; }
+  else v.innerHTML = vistaOtra();
+  document.title = t;
+  window.scrollTo(0,0);
+  const h1 = $('h1'); if(h1){ h1.tabIndex = -1; if(window.__navegado) h1.focus({preventScroll:true}); }
+  window.__navegado = true;
+}
+menuMovil();
+window.addEventListener('hashchange',ruta);
+ruta();
+</script>
+</body>
+</html>

@@ -122,6 +122,18 @@ async function titulosEnLista(page: Page): Promise<string[]> {
   return (await page.locator('app-lista-documentos a.titulo').allInnerTexts()).map((t) => t.trim());
 }
 
+/** Abre el panel de filtros (Mes, Tipo, Limpiar filtros viven ahí). */
+async function abrirFiltros(page: Page): Promise<void> {
+  const boton = page.getByRole('button', { name: /^Filtros/ });
+  if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click();
+  await expect(page.getByRole('group', { name: 'Filtros', exact: true })).toBeVisible();
+}
+
+async function cerrarFiltros(page: Page): Promise<void> {
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('group', { name: 'Filtros', exact: true })).toBeHidden();
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Datos compartidos por las pruebas de transparencia (sección propia, solo con fichas de esta ejecución)
 // ---------------------------------------------------------------------------------------------------------------------
@@ -257,21 +269,30 @@ test.describe('Sitio público - lista por año', () => {
       await expect.poll(() => titulosEnLista(page)).toEqual([`FP ${SUFIJO} Noviembre 2025`, `FP ${SUFIJO} Marzo 2025`]);
 
       // Mes (encima del año)
+      await abrirFiltros(page);
       await page.getByLabel('Mes', { exact: true }).selectOption('11');
+      await cerrarFiltros(page);
       await expect(page).toHaveURL(/[?&]mes=11(&|$)/);
       await expect(page).toHaveURL(/[?&]anio=2025(&|$)/);
       await expect.poll(() => titulosEnLista(page)).toEqual([`FP ${SUFIJO} Noviembre 2025`]);
 
-      // Limpiar quita todo de la URL y vuelve a la lista completa.
+      // El filtro activo se ve como botón que lo quita; Limpiar quita todo de la URL y vuelve a la lista completa.
+      await expect(page.getByRole('button', { name: 'Quitar filtro Mes: Noviembre' })).toBeVisible();
+      await abrirFiltros(page);
       await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+      await cerrarFiltros(page);
       await expect(page).not.toHaveURL(/anio=|mes=|tipo=/);
       await expect(page.getByRole('group', { name: 'Año', exact: true }).getByRole('button', { name: 'Todos', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await abrirFiltros(page);
       await expect(page.getByLabel('Mes', { exact: true })).toHaveValue('');
+      await cerrarFiltros(page);
       await expect.poll(async () => (await titulosEnLista(page)).length).toBeGreaterThanOrEqual(ORDEN_ESPERADO.length);
 
       // Tipo: los informes de 2025 y 2026 y 2024 (no las resoluciones).
+      await abrirFiltros(page);
       await page.getByRole('group', { name: 'Tipo de documento', exact: true }).getByRole('button', { name: /^Resolución \(/ }).click();
       await expect(page).toHaveURL(/[?&]tipo=resolucion(&|$)/);
+      await cerrarFiltros(page);
       await expect.poll(() => titulosEnLista(page)).toEqual([`FP ${SUFIJO} Enero 2026`, `FP ${SUFIJO} Noviembre 2025`]);
 
       // Filtros combinados y ficha: al volver se conservan en URL, listas y resultado.
@@ -284,7 +305,9 @@ test.describe('Sitio público - lista por año', () => {
       await expect(page).toHaveURL(new RegExp(`/transparencia/${SLUG_SECCION}\\?.*tipo=resolucion`));
       await expect(page).toHaveURL(/[?&]anio=2025(&|$)/);
       await expect(page.getByRole('group', { name: 'Año', exact: true }).getByRole('button', { name: /^2025 \(/ })).toHaveAttribute('aria-pressed', 'true');
+      await abrirFiltros(page);
       await expect(page.getByRole('group', { name: 'Tipo de documento', exact: true }).getByRole('button', { name: /^Resolución \(/ })).toHaveAttribute('aria-pressed', 'true');
+      await cerrarFiltros(page);
       await expect.poll(() => titulosEnLista(page)).toEqual([`FP ${SUFIJO} Noviembre 2025`]);
     } finally {
       await ctx.close();
@@ -396,44 +419,55 @@ test.describe('Sitio público - menú', () => {
     }
   });
 
-  test('menú móvil: se abre con teclado, los enlaces reciben foco y Escape lo cierra devolviendo el foco', async ({ browser }) => {
+  test('menú móvil: pantalla completa, se abre con teclado, foco atrapado y Escape devuelve el foco', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 360, height: 800 } });
     try {
       const page = await ctx.newPage();
       await page.goto('/');
-      const boton = page.getByRole('button', { name: 'Abrir menú' });
-      const nav = page.getByRole('navigation', { name: 'Principal', exact: true });
+      const boton = page.getByRole('button', { name: 'Menú', exact: true });
+      const dialogo = page.getByRole('dialog', { name: 'Menú principal' });
       await expect(boton).toBeVisible();
       await expect(boton).toHaveAttribute('aria-expanded', 'false');
-      await expect(nav).toBeHidden();
+      await expect(dialogo).toHaveCount(0);
 
       await boton.focus();
       await page.keyboard.press('Enter');
-      const cerrar = page.getByRole('button', { name: 'Cerrar menú' });
-      await expect(cerrar).toHaveAttribute('aria-expanded', 'true');
-      await expect(nav).toBeVisible();
+      await expect(dialogo).toBeVisible();
+      await expect(boton).toHaveAttribute('aria-expanded', 'true');
+      // A pantalla completa.
+      const caja = await dialogo.boundingBox();
+      expect(caja?.width).toBe(360);
+      expect(caja?.height).toBe(800);
+      await expect(dialogo.getByRole('button', { name: 'Cerrar' })).toBeFocused();
 
-      const enlaces = nav.getByRole('link');
-      await expect(enlaces).toHaveCount(6);
+      // Seis entradas de primer nivel, cada una con área de toque de al menos 44 px y foco visible.
+      const entradas = dialogo.locator('.n1');
+      await expect(entradas).toHaveCount(6);
       for (let i = 0; i < 6; i++) {
-        const e = enlaces.nth(i);
+        const e = entradas.nth(i);
         await e.focus();
         await expect(e).toBeFocused();
+        expect((await e.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         const contorno = await e.evaluate((el) => parseFloat(getComputedStyle(el).outlineWidth));
-        expect(contorno, 'Foco visible en el enlace del menú').toBeGreaterThanOrEqual(2);
+        expect(contorno, 'Foco visible en el menú').toBeGreaterThanOrEqual(2);
+      }
+      // Tab no sale del diálogo.
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press('Tab');
+        expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(true);
       }
 
       await page.keyboard.press('Escape');
-      await expect(nav).toBeHidden();
-      await expect(page.getByRole('button', { name: 'Abrir menú' })).toBeFocused();
-      await expect(page.getByRole('button', { name: 'Abrir menú' })).toHaveAttribute('aria-expanded', 'false');
+      await expect(dialogo).toHaveCount(0);
+      await expect(boton).toBeFocused();
+      await expect(boton).toHaveAttribute('aria-expanded', 'false');
 
       // Elegir un enlace con teclado navega y deja el menú cerrado.
-      await page.getByRole('button', { name: 'Abrir menú' }).click();
-      await nav.getByRole('link', { name: 'Contacto' }).focus();
+      await boton.click();
+      await dialogo.getByRole('link', { name: 'Contacto' }).focus();
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(/\/contacto$/);
-      await expect(nav).toBeHidden();
+      await expect(dialogo).toHaveCount(0);
     } finally {
       await ctx.close();
     }
@@ -478,20 +512,24 @@ test.describe('Sitio público - menú', () => {
     }
   });
 
-  test('submenú móvil: acordeón dentro del menú hamburguesa, sin desborde horizontal', async ({ browser }) => {
+  test('submenú móvil: acordeón dentro del menú a pantalla completa, sin desborde horizontal', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 360, height: 800 } });
     try {
       const page = await ctx.newPage();
       await page.goto('/');
-      await page.getByRole('button', { name: 'Abrir menú' }).click();
-      const boton = page.getByRole('button', { name: 'Categorías de Transparencia' });
-      await boton.click();
-      await expect(boton).toHaveAttribute('aria-expanded', 'true');
-      await expect(page.locator('#submenu-transparencia').getByRole('link').first()).toBeVisible();
+      await page.getByRole('button', { name: 'Menú', exact: true }).click();
+      const dialogo = page.getByRole('dialog', { name: 'Menú principal' });
+      const acordeon = dialogo.getByRole('button', { name: 'Transparencia', exact: true });
+      await expect(acordeon).toHaveAttribute('aria-expanded', 'false');
+      await acordeon.click();
+      await expect(acordeon).toHaveAttribute('aria-expanded', 'true');
+      const sub = page.locator('#submenu-transparencia-movil');
+      await expect(sub.getByRole('link', { name: 'Ver todo Transparencia' })).toBeVisible();
+      await expect(sub.getByRole('link').nth(1)).toBeVisible();
       const desborde = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(desborde).toBeLessThanOrEqual(1);
-      await boton.click();
-      await expect(page.locator('#submenu-transparencia')).toBeHidden();
+      await acordeon.click();
+      await expect(sub).toBeHidden();
     } finally {
       await ctx.close();
     }

@@ -2,6 +2,18 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-19 — OLA1-REDISENO-PUBLICO: rediseño visual del sitio público (feat/rediseno-publico)
+### Cambiado
+- Rediseño visual del sitio público en `feat/rediseno-publico` (`3027439`), manteniendo landmarks semánticos, diálogo móvil accesible (`role="dialog"`, `aria-modal="true"`, trampa de foco, `Escape`), `prefers-reduced-motion: reduce`, áreas de toque >= 44 px y foco visible (`3px`).
+### Verificado
+- Angular Vitest (sin caché): `48/48` archivos, `297/297` tests pasados (`cabecera-publica.spec.ts` `11/11`).
+- `.NET` (`TEST_POSTGRES` real): `401/401` pasados (`191` unitarias, `194` integración, `16` regresión).
+- Playwright E2E (`tests/e2e/run-e2e.sh`): `37/37` pasados, stack efímero bajado (`--down`).
+- Licencias (`trivy fs --scanners license --quiet .`): `0` hallazgos prohibidos.
+- Dictamen `security-qa-reviewer`: **APROBADO** para merge `--no-ff` a `develop`.
+### Pendiente
+- Siguiente paso exacto: merge `--no-ff` de `feat/rediseno-publico` a `develop` y `git push origin develop` (pendiente de orden expresa).
+
 ## [Unreleased] — 2026-12-18 — CIERRE-SUBMENUS: submenú, categorías y medios; merge a develop (feat/submenus-categorias)
 ### Agregado
 - Menú Transparencia desplegable con tres grupos guardados en la base (migración `20261218120000_GruposDeModulos`): Rendición y control, Leyes de transparencia, Normativa y documentos. Filtrar por un grupo incluye sus categorías.

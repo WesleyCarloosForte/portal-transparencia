@@ -11,13 +11,14 @@ import { ArchivoPublico } from '../models/archivo-publico';
   selector: 'app-reproductor-videos',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    :host { display: block; margin: 1rem 0; }
-    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
-    figure { margin: 0; display: grid; gap: .5rem; }
-    .marco { aspect-ratio: 16 / 9; max-height: 36rem; width: 100%; background: #000; border: 1px solid var(--color-borde-suave); border-radius: var(--radio); overflow: hidden; display: grid; }
+    :host { display: block; margin: 0 calc(var(--margen-pagina) * -1) var(--sp-5); }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-5); }
+    figure { margin: 0; display: grid; gap: var(--sp-1); }
+    .marco { aspect-ratio: 16 / 9; max-height: 36rem; width: 100%; background: #000; overflow: hidden; display: grid; }
     video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
-    .fallo { margin: 0; padding: 1rem; align-self: center; text-align: center; color: var(--color-texto-suave); background: var(--color-superficie); height: 100%; box-sizing: border-box; display: grid; place-items: center; }
-    .descarga { font-size: var(--texto-chico); justify-self: start; min-height: 2.75rem; display: inline-flex; align-items: center; }
+    .fallo { margin: 0; padding: var(--sp-4); align-self: center; text-align: center; color: var(--color-texto-suave); background: var(--color-superficie); height: 100%; box-sizing: border-box; display: grid; place-items: center; }
+    .descarga { font-size: var(--fs-chico); justify-self: start; min-height: var(--alto-toque); display: inline-flex; align-items: center; margin-left: var(--margen-pagina); }
+    @media (min-width: 45rem) { :host { margin-left: 0; margin-right: 0; } .marco { border-radius: var(--radio); } .descarga { margin-left: 0; } }
   `,
   template: `
     <ul>

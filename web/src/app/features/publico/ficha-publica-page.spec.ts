@@ -50,8 +50,7 @@ describe('FichaPublicaPage', () => {
     const ver = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find((b) => b.getAttribute('aria-label')?.startsWith('Ver '))!;
     expect(fixture.nativeElement.querySelector('a[download]').getAttribute('aria-label')).toBe('Descargar datos.csv');
     expect(ver.getAttribute('aria-label')).toBe('Ver datos.csv');
-    expect(ver.textContent!.trim()).toBe('');
-    expect(ver.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(ver.textContent!.trim()).toBe('Ver');
     ver.focus();
     ver.click();
     fixture.detectChanges();
@@ -92,15 +91,13 @@ describe('FichaPublicaPage', () => {
 
   const enlaces = (el: HTMLElement) => Array.from(el.querySelectorAll('a')).map((a) => [a.textContent!.trim(), a.getAttribute('href')]);
 
-  it('migas y volver según la sección real, sin "Nóminas" fijo', () => {
+  it('volver según la sección real, sin "Nóminas" fijo', () => {
     const { fixture, http } = crear('nomina-1');
     http.expectOne('/api/publico/publicaciones/nomina-1').flush({ ...ficha('publicada'), modulos: [{ id: 'm2', slug: 'rendicion-de-cuentas', nombre: 'Rendición de cuentas' }] });
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const migas = Array.from(el.querySelectorAll('nav[aria-label="Ubicación"] li')).map((l) => l.textContent!.trim());
-    expect(migas).toEqual(['Inicio', 'Transparencia', 'Rendición de cuentas', 'Nómina de prueba']);
-    expect(el.querySelector('p.volver a')!.getAttribute('href')).toBe('/transparencia/rendicion-de-cuentas');
-    expect(el.querySelector('p.volver')!.textContent).toContain('Volver a Rendición de cuentas');
+    expect(el.querySelector('a.volver')!.getAttribute('href')).toBe('/transparencia/rendicion-de-cuentas');
+    expect(el.querySelector('a.volver')!.textContent).toContain('Volver a Rendición de cuentas');
     expect(el.textContent).not.toContain('Volver a Nóminas');
   });
 
@@ -108,7 +105,7 @@ describe('FichaPublicaPage', () => {
     const { fixture, http } = crear('nomina-1', '/nominas?anio=2026&mes=3&pagina=2');
     http.expectOne('/api/publico/publicaciones/nomina-1').flush(ficha('publicada'));
     fixture.detectChanges();
-    const volver = (fixture.nativeElement as HTMLElement).querySelector('p.volver a')!;
+    const volver = (fixture.nativeElement as HTMLElement).querySelector('a.volver')!;
     expect(volver.getAttribute('href')).toBe('/nominas?anio=2026&mes=3&pagina=2');
     expect(volver.textContent).toContain('Volver a Nóminas');
   });
@@ -118,7 +115,7 @@ describe('FichaPublicaPage', () => {
     http.expectOne('/api/publico/publicaciones/nomina-1').flush(ficha('publicada'));
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('p.volver a')!.getAttribute('href')).toBe('/nominas');
+    expect(el.querySelector('a.volver')!.getAttribute('href')).toBe('/nominas');
     expect(enlaces(el).some(([, h]) => /malo|javascript|admin/.test(h ?? ''))).toBe(false);
   });
 
@@ -136,15 +133,14 @@ describe('FichaPublicaPage', () => {
     http.expectOne('/api/publico/publicaciones/noticia-1').flush({ ...ficha('publicada'), titulo: 'Una noticia', modulos: [{ id: 'n', slug: 'noticias-y-actividades', nombre: 'Noticias y actividades' }] });
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('p.volver a')!.getAttribute('href')).toBe('/noticias');
-    expect(Array.from(el.querySelectorAll('nav[aria-label="Ubicación"] li')).map((l) => l.textContent!.trim())).toEqual(['Inicio', 'Noticias', 'Una noticia']);
+    expect(el.querySelector('a.volver')!.getAttribute('href')).toBe('/noticias');
   });
 
-  it('retirada conserva migas y vuelta', () => {
+  it('retirada conserva la vuelta', () => {
     const { fixture, http } = crear('nomina-1', '/nominas');
     http.expectOne('/api/publico/publicaciones/nomina-1').flush(ficha('retirada'));
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('p.volver a')!.getAttribute('href')).toBe('/nominas');
+    expect((fixture.nativeElement as HTMLElement).querySelector('a.volver')!.getAttribute('href')).toBe('/nominas');
   });
 
   it('tamanoLegible', () => {
@@ -183,10 +179,10 @@ describe('FichaPublicaPage', () => {
       expect(el.querySelector('.lista-archivos')).toBeNull();
       expect(el.querySelector('app-visor-documento')).toBeNull();
       expect(el.textContent).not.toContain('foto-1');
-      expect(el.textContent).not.toContain('Foto 1');
+      expect(el.textContent).not.toMatch(/Foto 1(?! de)/);
       expect(el.textContent).not.toContain('Procedencia');
       expect(el.textContent).not.toContain('no tiene archivos');
-      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('1 de 3');
+      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('Foto 1 de 3');
       expect(galeria(el).querySelector('.contador')!.getAttribute('aria-live')).toBe('polite');
     });
 
@@ -214,19 +210,19 @@ describe('FichaPublicaPage', () => {
       expect(minis().map((m) => m.getAttribute('aria-current'))).toEqual(['true', null, null]);
       flecha(el, 'ant').click();
       fixture.detectChanges();
-      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('1 de 3');
+      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('Foto 1 de 3');
       flecha(el, 'sig').click();
       fixture.detectChanges();
-      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('2 de 3');
+      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('Foto 2 de 3');
       expect(flecha(el, 'ant').getAttribute('aria-disabled')).toBe('false');
       minis()[2].click();
       fixture.detectChanges();
-      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('3 de 3');
+      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('Foto 3 de 3');
       expect(minis().map((m) => m.getAttribute('aria-current'))).toEqual([null, null, 'true']);
       expect(flecha(el, 'sig').getAttribute('aria-disabled')).toBe('true');
       flecha(el, 'sig').click();
       fixture.detectChanges();
-      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('3 de 3');
+      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('Foto 3 de 3');
       expect(flecha(el, 'sig').getAttribute('aria-label')).toBe('Imagen siguiente');
       expect(minis()[1].getAttribute('aria-label')).toBe('Ir a la imagen 2 de 3');
     });
@@ -241,11 +237,11 @@ describe('FichaPublicaPage', () => {
       const tecla = (key: string) => { const e = new KeyboardEvent('keydown', { key, cancelable: true }); pista.dispatchEvent(e); fixture.detectChanges(); return e; };
       tecla('ArrowRight');
       tecla('ArrowRight');
-      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('3 de 3');
+      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('Foto 3 de 3');
       tecla('ArrowRight');
-      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('3 de 3');
+      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('Foto 3 de 3');
       tecla('ArrowLeft');
-      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('2 de 3');
+      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('Foto 2 de 3');
       expect(tecla('Tab').defaultPrevented).toBe(false);
     });
 
@@ -262,7 +258,7 @@ describe('FichaPublicaPage', () => {
       expect(el.querySelector('.lista-archivos')!.textContent).toContain('acta.pdf');
       expect(el.querySelector('.lista-archivos button[aria-label="Ver acta.pdf"]')).not.toBeNull();
       expect(imgs(el)).toHaveLength(1);
-      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('1 de 2');
+      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('Foto 1 de 2');
       expect(el.textContent).not.toContain('Procedencia');
     });
 
@@ -280,7 +276,7 @@ describe('FichaPublicaPage', () => {
     it('miniaturas de WordPress de la misma foto (sha256 distinto): una sola foto en el carrusel, la original', () => {
       const w = (n: number, nombre: string) => ({ ...img(n), nombre, sha256: `w-${n}` });
       const el = conArchivos([w(1, 'foto-250x175.jpg'), w(2, 'foto-1024x768.jpg'), w(3, 'foto.jpg'), w(4, 'otra-scaled.jpeg'), w(5, 'otra-1024x768.jpeg')]);
-      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('1 de 2');
+      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('Foto 1 de 2');
       expect(imgs(el)[0].getAttribute('src')).toContain('/archivos/i-3/');
     });
 
@@ -297,7 +293,7 @@ describe('FichaPublicaPage', () => {
       fixture.detectChanges();
       expect(imgs(el)).toHaveLength(1);
       expect(imgs(el)[0].alt).toBe('Nómina de prueba, imagen 2 de 2');
-      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('2 de 2');
+      expect(galeria(el).querySelector('.contador')!.textContent!.trim()).toBe('Foto 2 de 2');
     });
 
     describe('videos', () => {
@@ -325,10 +321,10 @@ describe('FichaPublicaPage', () => {
         expect(d.getAttribute('href')).toContain('/archivos/v-1/descargar');
       });
 
-      it('varios videos llevan "video N de M"; orden: otros archivos, videos y fotos', () => {
+      it('varios videos llevan "video N de M"; orden: videos, fotos y otros archivos', () => {
         const el = conArchivos([img(1), vid(1), vid(2), pdf]);
         expect(videos(el).map((v) => v.getAttribute('aria-label'))).toEqual(['Nómina de prueba, video 1 de 2', 'Nómina de prueba, video 2 de 2']);
-        const orden = ['.lista-archivos', 'app-reproductor-videos', 'app-galeria-imagenes'].map((q) => Array.from(el.querySelectorAll('main *')).indexOf(el.querySelector(q)!));
+        const orden = ['app-reproductor-videos', 'app-galeria-imagenes', '.lista-archivos'].map((q) => Array.from(el.querySelectorAll('main *')).indexOf(el.querySelector(q)!));
         expect(orden[0]).toBeGreaterThanOrEqual(0);
         expect(orden).toEqual([...orden].sort((a, b) => a - b));
         expect(el.querySelectorAll('.lista-archivos li')).toHaveLength(1);

@@ -86,17 +86,17 @@ describe('ListadoPublicoPage', () => {
     fixture.detectChanges();
     expect(el.querySelector('#f-seccion')).not.toBeNull();
     // Categorías agrupadas: un grupo con sus hijas (nombre, descripción y cantidad) y las raíces sin hijos aparte; sin noticias ni vacías.
-    const grupos = Array.from(el.querySelectorAll('.grupo-indice'));
-    expect(grupos.map((g) => g.querySelector('h3')?.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Leyes 5 documentos', 'Otras secciones']);
+    const grupos = Array.from(el.querySelectorAll('nav.grupos .grupo'));
+    expect(grupos.map((g) => g.querySelector('h2')?.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Leyes', 'Otras secciones']);
     const hijas = Array.from(grupos[0].querySelectorAll('ul a'));
     expect(hijas.map((a) => a.getAttribute('href'))).toEqual(['/transparencia/ley-a', '/nominas']);
-    expect(hijas[0].textContent).toContain('Descripción A');
-    expect(hijas[0].textContent).toContain('3 documentos');
+    expect(hijas[0].textContent).toContain('Ley A');
+    expect(hijas[0].querySelector('.cuenta')!.getAttribute('aria-label')).toBe('3 documentos');
     expect(el.textContent).not.toContain('Vacía');
     expect(el.textContent).not.toContain('Noticias');
   });
 
-  it('categoría: migas con el grupo, hermanas con la actual marcada y accesos por año y tipo', () => {
+  it('categoría: volver al grupo, hermanas con la actual marcada y accesos por año y tipo', () => {
     const { fixture, http, router, lista, filtros, el } = crear();
     fixture.componentRef.setInput('slug', 'ley-a');
     fixture.detectChanges();
@@ -105,20 +105,19 @@ describe('ListadoPublicoPage', () => {
     lista().flush(vacio);
     filtros().flush(opciones);
     fixture.detectChanges();
-    const migas = Array.from(el.querySelectorAll('nav[aria-label="Ubicación"] li')).map((li) => li.textContent?.trim());
-    expect(migas).toEqual(['Inicio', 'Transparencia', 'Leyes', 'Ley A']);
-    expect(el.querySelector('nav[aria-label="Ubicación"] li[aria-current="page"]')?.textContent?.trim()).toBe('Ley A');
+    expect(el.querySelector('a.volver')?.getAttribute('href')).toBe('/transparencia/leyes');
+    expect(el.querySelector('a.volver')?.textContent?.trim()).toBe('Leyes');
     const hermanas = Array.from(el.querySelectorAll('app-categorias-relacionadas a'));
     expect(hermanas.map((a) => a.getAttribute('href'))).toEqual(['/transparencia/ley-a', '/nominas']);
     expect(hermanas.map((a) => a.getAttribute('aria-current'))).toEqual(['page', null]);
     // Un solo control por filtro: botones de acceso, sin las listas Año y Tipo.
     expect(el.querySelector('#f-anio')).toBeNull();
     expect(el.querySelector('#f-tipo')).toBeNull();
-    const anios = Array.from(el.querySelectorAll('[aria-labelledby="g-anio"] button')).map((b) => b.textContent?.trim());
+    const anios = Array.from(el.querySelectorAll('[aria-label="Año"] button')).map((b) => b.textContent?.trim());
     expect(anios).toEqual(['Todos', '2026 (3)', '2025 (1)']);
     const tipos = Array.from(el.querySelectorAll('[aria-labelledby="g-tipo"] button')).map((b) => b.textContent?.trim());
     expect(tipos[0]).toBe('Todos');
-    ((el.querySelectorAll('[aria-labelledby="g-anio"] button')[2]) as HTMLButtonElement).click();
+    ((el.querySelectorAll('[aria-label="Año"] button')[2]) as HTMLButtonElement).click();
     expect(router.navigate).toHaveBeenCalledWith([], { queryParams: { q: null, anio: 2025, mes: null, seccion: null, tipo: null, pagina: null }, queryParamsHandling: 'merge' });
   });
 
@@ -135,7 +134,7 @@ describe('ListadoPublicoPage', () => {
     expect(hijas).toEqual(['/transparencia/ley-a', '/nominas']);
   });
 
-  it('si la API de módulos falla, la página sigue con migas simples', () => {
+  it('si la API de módulos falla, la página sigue con el volver a Transparencia', () => {
     const { fixture, http, lista, filtros, el } = crear();
     fixture.componentRef.setInput('slug', 'ley-a');
     fixture.componentRef.setInput('titulo', 'Ley A');
@@ -144,7 +143,7 @@ describe('ListadoPublicoPage', () => {
     lista().flush(vacio);
     filtros().flush(opciones);
     fixture.detectChanges();
-    expect(Array.from(el.querySelectorAll('nav[aria-label="Ubicación"] li')).map((li) => li.textContent?.trim())).toEqual(['Inicio', 'Transparencia', 'Ley A']);
+    expect(el.querySelector('a.volver')?.getAttribute('href')).toBe('/transparencia');
     expect(el.querySelector('app-categorias-relacionadas a')).toBeNull();
   });
 
@@ -185,7 +184,7 @@ describe('ListadoPublicoPage', () => {
     lista().flush({ ...vacio, pagina: 4 });
     filtros().flush(opciones);
     fixture.detectChanges();
-    const botones = Array.from(el.querySelectorAll('[aria-labelledby="g-anio"] button')) as HTMLButtonElement[];
+    const botones = Array.from(el.querySelectorAll('[aria-label="Año"] button')) as HTMLButtonElement[];
     expect(botones.map((b) => b.textContent?.trim())).toEqual(['Todos', '2026 (3)', '2025 (1)']);
     botones[2].click();
     expect(router.navigate).toHaveBeenCalledWith([], { queryParams: { q: null, anio: 2025, mes: null, seccion: null, tipo: null, pagina: null }, queryParamsHandling: 'merge' });
@@ -215,7 +214,7 @@ describe('ListadoPublicoPage', () => {
     lista().flush(vacio);
     filtros().flush(opciones);
     fixture.detectChanges();
-    const botones = Array.from(el.querySelectorAll('[aria-labelledby="g-anio"] button')) as HTMLButtonElement[];
+    const botones = Array.from(el.querySelectorAll('[aria-label="Año"] button')) as HTMLButtonElement[];
     expect(botones.map((b) => b.textContent?.trim())).toContain('1999 (0)');
     expect(botones.find((b) => b.textContent?.includes('1999'))?.getAttribute('aria-pressed')).toBe('true');
     expect(el.textContent).toContain('0 documentos');

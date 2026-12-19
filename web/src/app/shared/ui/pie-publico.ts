@@ -11,19 +11,17 @@ import { MENU_PUBLICO } from './menu-publico';
   imports: [RouterLink, IconoSitio],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    :host { display: block; background: var(--color-profundo); color: #fff; }
-    .interior { max-width: var(--ancho-publico); margin: 0 auto; padding: 2rem var(--espacio); display: grid; gap: 1.5rem 3rem; grid-template-columns: 1.2fr 1fr 1fr; }
+    :host { display: block; margin-top: 0; border-top: 1px solid var(--color-borde-suave); color: var(--color-texto-suave); font-size: var(--fs-chico); }
+    .interior { max-width: var(--ancho-publico); margin: 0 auto; padding: var(--sp-6) var(--margen-pagina); display: grid; gap: var(--sp-5) var(--sp-7); grid-template-columns: 1.4fr 1fr 1fr; }
     p { margin: 0; }
-    .nombre { font-size: 1.25rem; font-weight: 700; }
-    .lugar { color: var(--color-arena); margin-top: .25rem; }
-    h2 { font-size: 1rem; margin: 0 0 .5rem; color: var(--color-arena); }
-    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; }
-    a { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; color: #fff; text-underline-offset: 3px; }
-    a:hover { color: var(--color-arena); }
-    a:focus-visible { outline-color: var(--color-arena); }
-    .dato { margin-top: .25rem; overflow-wrap: anywhere; }
-    .personal { border-top: 1px solid rgba(225, 214, 168, .35); }
-    .personal .interior { padding-top: 1rem; padding-bottom: 1rem; display: block; }
+    .nombre { font-size: 1rem; font-weight: 600; color: var(--color-profundo); }
+    .dato { margin-top: var(--sp-1); overflow-wrap: anywhere; }
+    h2 { font-size: var(--fs-chico); font-weight: 600; margin: 0 0 var(--sp-1); color: var(--color-profundo); }
+    ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 var(--sp-4); }
+    a { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--alto-toque); color: var(--color-primario); text-underline-offset: 3px; }
+    a:hover { color: var(--color-primario-hover); }
+    .personal { border-top: 1px solid var(--color-borde-suave); }
+    .personal .interior { display: block; padding-top: var(--sp-2); padding-bottom: var(--sp-2); }
     @media (max-width: 48rem) { .interior { grid-template-columns: 1fr; } }
   `,
   template: `
@@ -31,7 +29,7 @@ import { MENU_PUBLICO } from './menu-publico';
       <div class="interior">
         <div>
           <p class="nombre">Municipalidad de Puerto Adela</p>
-          <p class="lugar">Canindeyú, República del Paraguay</p>
+          <p class="dato">Canindeyú, República del Paraguay</p>
           @if (direccion(); as d) { <p class="dato">{{ d }}</p> }
           @if (correo(); as c) { <p class="dato"><a [href]="'mailto:' + c">{{ c }}</a></p> }
         </div>

@@ -1,17 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { mensajeDeError } from '../../core/http/mensaje-de-error';
 import { FiltrosPublicos } from '../../shared/models/filtros-publicos';
-import { Miga } from '../../shared/models/miga';
 import { PagedResult } from '../../shared/models/paged-result';
 import { PublicacionPublicaResumen } from '../../shared/models/publicacion-publica-resumen';
 import { ValoresFiltrosDocumentos } from '../../shared/models/valores-filtros-documentos';
 import { CategoriasRelacionadas } from '../../shared/ui/categorias-relacionadas';
 import { FiltrosDocumentos } from '../../shared/ui/filtros-documentos';
 import { ListaDocumentos } from '../../shared/ui/lista-documentos';
-import { Migas } from '../../shared/ui/migas';
+import { IconoSitio } from '../../shared/ui/icono-sitio';
 import { Paginador } from '../../shared/ui/paginador';
-import { ancestros, buscarNodo } from '../../shared/util/arbol-modulos';
+import { buscarNodo } from '../../shared/util/arbol-modulos';
 import { columnasTransparencia } from '../../shared/util/columnas-transparencia';
 import { rutaSeccion } from '../../shared/util/ruta-seccion';
 import { SECCION_NOTICIAS } from '../home/portada-noticias';
@@ -33,47 +33,56 @@ const aNumero = (v: string | undefined): number | null => {
  */
 @Component({
   selector: 'app-listado-publico-page',
-  imports: [RouterLink, Paginador, FiltrosDocumentos, ListaDocumentos, Migas, CategoriasRelacionadas],
+  imports: [NgTemplateOutlet, RouterLink, Paginador, FiltrosDocumentos, ListaDocumentos, CategoriasRelacionadas, IconoSitio],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .intro { max-width: 46rem; margin: 0 0 .5rem; color: var(--color-texto-suave); }
-    .grupo-indice { margin: 0 0 1.5rem; }
-    .grupo-indice h3 { margin: 0 0 .25rem; font-size: 1.1rem; }
-    .grupo-indice h3 a { color: var(--color-profundo); }
-    .grupo-indice > p { margin: 0 0 .6rem; max-width: 46rem; color: var(--color-texto-suave); }
-    .secciones { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: .6rem; }
-    .secciones a { display: block; height: 100%; padding: .7rem .9rem; border: 1px solid var(--color-borde-suave); border-radius: var(--radio); background: #fff; text-decoration: none; color: var(--color-profundo); overflow-wrap: anywhere; }
-    .secciones a:hover { background: var(--color-superficie); border-color: var(--color-primario); }
-    .secciones .nombre { display: block; font-weight: 700; }
-    .secciones .desc { display: block; margin-top: .15rem; font-size: var(--texto-chico); color: var(--color-texto-suave); }
-    .secciones .cuenta, .cuenta { display: block; margin-top: .25rem; font-size: var(--texto-chico); color: var(--color-texto-suave); }
-    h3 .cuenta { display: inline; margin-left: .5rem; font-weight: 400; }
-    h2.sub { margin-top: 1.5rem; font-size: 1.15rem; }
-    .vacio { padding: 1rem 0; }
+    .intro { max-width: 46rem; margin: 0 0 var(--sp-4); color: var(--color-texto-suave); }
+    .grupos { display: grid; gap: var(--sp-6); margin-top: var(--sp-6); }
+    @media (min-width: 56rem) { .grupos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-8); margin-top: var(--sp-7); } }
+    .grupo h2 { margin: 0 0 var(--sp-2); }
+    .grupo h2 a { color: var(--color-profundo); text-decoration: none; }
+    .grupo h2 a:hover { text-decoration: underline; }
+    .grupo ul { list-style: none; margin: 0; padding: 0; }
+    .grupo li { border-bottom: 1px solid var(--color-borde-suave); }
+    .grupo li:last-child { border-bottom: 0; }
+    .grupo li a { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-4); min-height: 3.25rem; padding: var(--sp-2) 0; color: var(--color-texto); text-decoration: none; overflow-wrap: anywhere; }
+    .grupo li a:hover span:first-child { text-decoration: underline; }
+    .cuenta { flex: none; font-size: .9375rem; color: var(--color-texto-suave); font-variant-numeric: tabular-nums; }
+    .resultados { margin-top: var(--sp-8); }
+    .resultados.sin-grupos { margin-top: var(--sp-5); }
+    .cat-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
+    .lateral { border-top: 1px solid var(--color-borde-suave); padding-top: var(--sp-5); }
+    @media (min-width: 60rem) { .cat-grid { grid-template-columns: minmax(0, 1fr) 15rem; gap: var(--sp-8); } .lateral { position: sticky; top: var(--sp-5); align-self: start; border-top: 0; padding-top: 0; } }
+    .hijas { margin-bottom: var(--sp-5); max-width: 36rem; }
+    .reintentar { margin-top: var(--sp-3); }
   `,
   template: `
     <main id="contenido" tabindex="-1" class="contenedor">
       @if (esIndice()) {
         <h1>Transparencia</h1>
-        <p class="intro">Documentos públicos del municipio. Busque por texto o filtre por año, mes, sección y tipo de documento.</p>
-        @if (columnas().length > 0) {
-          <nav aria-label="Categorías de transparencia">
-            <h2 class="sub">Categorías</h2>
+        <app-filtros-documentos
+          [valores]="valores()"
+          [opciones]="opciones()"
+          [mostrarSeccion]="true"
+          [accesos]="false"
+          [total]="cargando() || error() ? null : (datos()?.total ?? null)"
+          [errorOpciones]="errorOpciones()"
+          (cambiar)="aplicar($event)"
+          (limpiar)="limpiar()"
+        />
+        @if (mostrarGrupos() && columnas().length > 0) {
+          <nav class="grupos" aria-label="Categorías de transparencia">
             @for (c of columnas(); track c.grupo?.id ?? 'otras') {
-              <section class="grupo-indice">
-                @if (c.grupo; as g) {
-                  <h3><a [routerLink]="ruta(g.slug)">{{ g.nombre }}</a>&ngsp;@if (g.totalPublicaciones !== undefined) { <span class="cuenta">{{ cantidad(g.totalPublicaciones) }}</span> }</h3>
-                  @if (g.descripcion) { <p>{{ g.descripcion }}</p> }
-                } @else {
-                  <h3>Otras secciones</h3>
-                }
-                <ul class="secciones">
+              <section class="grupo" [attr.aria-labelledby]="'g-' + ($index)">
+                <h2 [id]="'g-' + $index">
+                  @if (c.grupo; as g) { <a [routerLink]="ruta(g.slug)">{{ g.nombre }}</a> } @else { Otras secciones }
+                </h2>
+                <ul>
                   @for (m of c.categorias; track m.id) {
                     <li>
                       <a [routerLink]="ruta(m.slug)">
-                        <span class="nombre">{{ m.nombre }}</span>
-                        @if (m.descripcion) { <span class="desc">{{ m.descripcion }}</span> }
-                        @if (m.totalPublicaciones !== undefined) { <span class="cuenta">{{ cantidad(m.totalPublicaciones) }}</span> }
+                        <span>{{ m.nombre }}</span>
+                        @if (m.totalPublicaciones !== undefined) { <span class="cuenta" [attr.aria-label]="cantidad(m.totalPublicaciones)">{{ m.totalPublicaciones }}</span> }
                       </a>
                     </li>
                   }
@@ -82,30 +91,40 @@ const aNumero = (v: string | undefined): number | null => {
             }
           </nav>
         }
-        <h2 class="sub">Todos los documentos</h2>
+        <section class="resultados" [class.sin-grupos]="!mostrarGrupos() || columnas().length === 0" aria-labelledby="t-resultados">
+          <h2 id="t-resultados" [class.solo-lectores]="hayFiltros()">{{ hayFiltros() ? 'Resultados' : 'Últimos documentos' }}</h2>
+          <ng-container *ngTemplateOutlet="lista" />
+        </section>
       } @else {
-        <app-migas [items]="migas()" />
+        <a class="volver" [routerLink]="volver().ruta"><app-icono-sitio nombre="atras" />{{ volver().nombre }}</a>
         <h1>{{ tituloMostrado() }}</h1>
         @if (descripcion()) { <p class="intro">{{ descripcion() }}</p> }
-        <app-categorias-relacionadas [nodo]="nodo()" />
+        <div class="cat-grid">
+          <div>
+            <div class="hijas"><app-categorias-relacionadas [nodo]="nodo()" modo="hijas" /></div>
+            <app-filtros-documentos
+              [valores]="valores()"
+              [opciones]="opciones()"
+              [mostrarSeccion]="false"
+              [accesos]="true"
+              [total]="cargando() || error() ? null : (datos()?.total ?? null)"
+              [errorOpciones]="errorOpciones()"
+              (cambiar)="aplicar($event)"
+              (limpiar)="limpiar()"
+            />
+            <ng-container *ngTemplateOutlet="lista" />
+          </div>
+          <aside class="lateral" aria-label="Otras categorías"><app-categorias-relacionadas [nodo]="nodo()" modo="hermanas" /></aside>
+        </div>
       }
+    </main>
 
-      <app-filtros-documentos
-        [valores]="valores()"
-        [opciones]="opciones()"
-        [mostrarSeccion]="esIndice()"
-        [accesos]="!esIndice()"
-        [total]="cargando() || error() ? null : (datos()?.total ?? null)"
-        [errorOpciones]="errorOpciones()"
-        (cambiar)="aplicar($event)"
-        (limpiar)="limpiar()"
-      />
-
+    <ng-template #lista>
       @if (cargando()) {
-        <p role="status">Cargando...</p>
+        <p role="status" class="vacio">Cargando...</p>
       } @else if (error()) {
         <p class="alerta alerta-error" role="alert">{{ error() }}</p>
-        <button type="button" class="btn btn-secundario" (click)="cargar()">Reintentar</button>
+        <button type="button" class="btn btn-secundario reintentar" (click)="cargar()">Reintentar</button>
       } @else if (datos(); as d) {
         @if (d.items.length === 0) {
           <div class="vacio">
@@ -113,11 +132,11 @@ const aNumero = (v: string | undefined): number | null => {
             @if (hayFiltros()) { <button type="button" class="btn btn-secundario" (click)="limpiar()">Quitar los filtros</button> }
           </div>
         } @else {
-          <app-lista-documentos [items]="d.items" [desde]="desde()" />
+          <app-lista-documentos [items]="d.items" [desde]="desde()" [seccion]="esIndice() ? null : tituloMostrado()" />
           <app-paginador [pagina]="d.pagina" [tamano]="d.tamano" [total]="d.total" (cambiar)="irAPagina($event)" />
         }
       }
-    </main>
+    </ng-template>
   `,
 })
 export class ListadoPublicoPage {
@@ -150,10 +169,10 @@ export class ListadoPublicoPage {
   protected readonly columnas = computed(() => columnasTransparencia(this.modulos.arbol()));
   /** Nodo del árbol de la sección fija (grupo o categoría); null mientras carga o si la API falla. */
   protected readonly nodo = computed(() => (this.slug() ? buscarNodo(this.modulos.arbol(), this.slug()) : null));
-  protected readonly migas = computed<Miga[]>(() => {
-    const n = this.nodo();
-    const intermedias = n ? ancestros(n).map((a) => ({ texto: a.nombre, ruta: rutaSeccion(a.slug) })) : [];
-    return [{ texto: 'Inicio', ruta: '/' }, { texto: 'Transparencia', ruta: '/transparencia' }, ...intermedias, { texto: this.tituloMostrado() }];
+  /** Destino del enlace "volver": el grupo de la categoría o, si no hay, el índice de Transparencia. */
+  protected readonly volver = computed(() => {
+    const p = this.nodo()?.padre;
+    return p ? { ruta: rutaSeccion(p.slug), nombre: p.nombre } : { ruta: '/transparencia', nombre: 'Transparencia' };
   });
   protected readonly tituloMostrado = computed(() => this.nombreModulo() ?? this.nodo()?.nombre ?? (this.titulo() || 'Publicaciones'));
   protected readonly descripcion = computed(() => this.descripcionModulo() ?? this.nodo()?.descripcion ?? null);
@@ -166,6 +185,8 @@ export class ListadoPublicoPage {
     tipo: this.tipo() ?? '',
   }));
   protected readonly hayFiltros = computed(() => Object.values(this.valores()).some((v) => v.trim() !== ''));
+  /** Las categorías se muestran en el índice sin búsqueda ni filtros y en la primera página. */
+  protected readonly mostrarGrupos = computed(() => this.esIndice() && !this.hayFiltros() && this.paginaActual() === 1);
   /** Sección que se consulta: la fija o, en el índice, la elegida. */
   private readonly moduloConsulta = computed(() => this.slug() || this.valores().seccion || undefined);
   /** En el índice sin sección elegida, las noticias quedan fuera (tienen su propia página). */
