@@ -29,10 +29,18 @@ public static class ZipInventoryRunner
         var rows = new List<ZipInventoryRow>();
         var used = new HashSet<string>(StringComparer.Ordinal);
         var declaredEmpty = new List<string>();
+        var omitted = 0;
         foreach (var d in declared)
         {
             ct.ThrowIfCancellationRequested();
             var ruta = Get(d, "ruta") ?? "";
+            var url = Get(d, "url") ?? "";
+            if (WpAssetFilter.ShouldOmit(ruta, url))
+            {
+                omitted++;
+                if (!string.IsNullOrEmpty(ruta)) used.Add(ruta);
+                continue;
+            }
             var decl = Get(d, "sha256")?.ToLowerInvariant();
             long? declBytes = long.TryParse(Get(d, "bytes"), out var db) ? db : null;
             string? calc = null; long? calcBytes = null; string? estado = null;
@@ -82,7 +90,10 @@ public static class ZipInventoryRunner
         for (var i = 0; i < rows.Count; i++)
             if (rows[i].Sha256Calculado is { } h && groups.TryGetValue(h, out var gid)) rows[i] = rows[i] with { GrupoDuplicado = gid };
 
-        var outside = entries.Keys.Where(k => !used.Contains(k) && k.StartsWith("archivos/", StringComparison.Ordinal)).OrderBy(k => k, StringComparer.Ordinal).ToList();
+        var outside = entries.Keys
+            .Where(k => !used.Contains(k) && k.StartsWith("archivos/", StringComparison.Ordinal) && !WpAssetFilter.ShouldOmit(k, null))
+            .OrderBy(k => k, StringComparer.Ordinal)
+            .ToList();
         var hashed = rows.Count(r => r.Sha256Calculado is not null);
         var summary = new ZipInventorySummary(
             rows.Count, entries.Count, hashed,
@@ -98,7 +109,8 @@ public static class ZipInventoryRunner
             rows.Count(r => string.IsNullOrWhiteSpace(r.AnioPublicacion)),
             rows.Sum(r => r.BytesCalculados ?? 0),
             rows.Count(r => r.NeedsReview), rows.Count(r => r.TituloRecuperado is not null),
-            rows.Count(r => r.FechaPublicacionPagina is not null), rows.Count(r => r.PeriodoDocumento is not null));
+            rows.Count(r => r.FechaPublicacionPagina is not null), rows.Count(r => r.PeriodoDocumento is not null),
+            omitted);
         return new ZipInventoryResult(rows, summary, outside, declaredEmpty);
     }
 

@@ -101,4 +101,26 @@ public class ZipInventoryTests : IDisposable
         Assert.Equal(["https://x.gov.py/otra/"], r.PaginasInventarioFueraDePaginasJson);
         Assert.Equal(["https://x.gov.py/sin-archivos/"], r.PaginasJsonSinArchivosEnInventario);
     }
+
+    [Fact]
+    public async Task Regresion_omits_wp_thumbnails_and_plugin_assets_without_polluting_outside()
+    {
+        var csv = Head +
+            $"https://x.gov.py/wp-content/uploads/foto.jpg,archivos/aa/foto.jpg,archivos/aa/foto.jpg,1,{Sha("ORIG")},Foto,,2025,,[],[],\n" +
+            $"https://x.gov.py/wp-content/uploads/foto-250x175.jpg,archivos/bb/foto-250x175.jpg,archivos/bb/foto-250x175.jpg,1,{Sha("THUMB")},Thumb,,2025,,[],[],\n" +
+            $"https://x.gov.py/wp-content/plugins/wpforms-lite/assets/images/submit-spin.svg,archivos/cc/submit-spin.svg,archivos/cc/submit-spin.svg,1,{Sha("SPIN")},Spin,,2025,,[],[],\n";
+        var zip = MakeZip(
+            csv,
+            ("archivos/aa/foto.jpg", "ORIG"),
+            ("archivos/bb/foto-250x175.jpg", "THUMB"),
+            ("archivos/cc/submit-spin.svg", "SPIN"),
+            ("archivos/dd/extra-1024x768.png", "EXTRA_THUMB"));
+
+        var r = await ZipInventoryRunner.RunAsync(zip);
+
+        Assert.Equal(2, r.Summary.Omitidos);
+        Assert.Single(r.Rows);
+        Assert.True(r.Rows[0].Coincide);
+        Assert.Empty(r.EntradasFueraDeInventario);
+    }
 }
