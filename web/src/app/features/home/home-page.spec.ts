@@ -29,8 +29,7 @@ describe('HomePage', () => {
     expect(el.querySelector('h1')?.textContent).toContain('Una ciudad que crece. Un municipio cerca de vos.');
     expect(el.querySelector('#buscar-portada')).not.toBeNull();
     expect(el.querySelector('form button[type="submit"]')?.textContent).toContain('Buscar');
-    const accesos = Array.from(el.querySelectorAll('.accesos a')).map((a) => a.getAttribute('href'));
-    expect(accesos).toEqual(['/servicios', '/transparencia', '/autoridades', '/ciudad', '/contacto']);
+    expect(el.querySelector('.accesos')).toBeNull();
     const rapidos = Array.from(el.querySelectorAll('.rapidos a')).map((a) => a.getAttribute('href'));
     expect(rapidos).toContain('/transparencia/ordenanzas-y-presupuesto');
     expect(rapidos).toContain('/transparencia/rendicion-de-cuentas-cgr');

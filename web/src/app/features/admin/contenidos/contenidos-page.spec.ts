@@ -53,7 +53,7 @@ describe('ContenidosPage', () => {
     expect(post.request.body.clave).toBe('atencion-al-vecino');
     expect(post.request.body.grupo).toBe('servicio');
     post.flush(base({}), { status: 201, statusText: 'Created' });
-    http.expectOne((r) => r.method === 'GET').flush(LISTA);
+    http.expectOne((r) => r.method === 'GET' && r.url === '/api/admin/contenidos').flush(LISTA);
   });
 
   it('valida < > y enlace sin enviar', () => {
@@ -79,7 +79,7 @@ describe('ContenidosPage', () => {
     expect(put.request.body.clave).toBeUndefined();
     expect(put.request.body.grupo).toBeUndefined();
     put.flush(base({}));
-    http.expectOne((r) => r.method === 'GET').flush(LISTA);
+    http.expectOne((r) => r.method === 'GET' && r.url === '/api/admin/contenidos').flush(LISTA);
   });
 
   it('ante 409 avisa, conserva lo escrito y al recargar renueva la versión', () => {
@@ -93,7 +93,7 @@ describe('ContenidosPage', () => {
     expect(el(fixture).querySelector('#error-contenidos')?.textContent).toContain('Otra persona');
     expect(el(fixture).querySelector<HTMLInputElement>('#c-titulo')!.value).toBe('Mi cambio');
     el(fixture).querySelector<HTMLButtonElement>('#error-contenidos button')!.click();
-    http.expectOne((r) => r.method === 'GET').flush([base({ tokenConcurrencia: 4 }), LISTA[1]]);
+    http.expectOne((r) => r.method === 'GET' && r.url === '/api/admin/contenidos').flush([base({ tokenConcurrencia: 4 }), LISTA[1]]);
     fixture.detectChanges();
     expect(el(fixture).querySelector<HTMLInputElement>('#c-titulo')!.value).toBe('Mi cambio');
     enviar(fixture);
@@ -106,7 +106,7 @@ describe('ContenidosPage', () => {
     const p = http.expectOne('/api/admin/contenidos/c-1/visibilidad');
     expect(p.request.body).toEqual({ visible: false, versionEsperada: 3 });
     p.flush(base({ visible: false }));
-    http.expectOne((r) => r.method === 'GET').flush(LISTA);
+    http.expectOne((r) => r.method === 'GET' && r.url === '/api/admin/contenidos').flush(LISTA);
     fixture.detectChanges();
     el(fixture).querySelector<HTMLButtonElement>('button[aria-label="Mostrar Intendente"]')!.click();
     expect(http.expectOne('/api/admin/contenidos/c-2/visibilidad').request.body).toEqual({ visible: true, versionEsperada: 7 });
