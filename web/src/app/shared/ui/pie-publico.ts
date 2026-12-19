@@ -15,6 +15,9 @@ import { MENU_PUBLICO } from './menu-publico';
     .interior { max-width: var(--ancho-publico); margin: 0 auto; padding: var(--sp-6) var(--margen-pagina); display: grid; gap: var(--sp-5) var(--sp-7); grid-template-columns: 1.4fr 1fr 1fr; }
     p { margin: 0; }
     .nombre { font-size: 1rem; font-weight: 600; color: var(--color-profundo); }
+    .logos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); margin-bottom: var(--sp-3); }
+    .logo-escudo { width: 3rem; height: 3rem; object-fit: contain; flex: none; }
+    .logo-admin { height: 2.75rem; width: auto; max-width: 100%; object-fit: contain; flex: none; }
     .dato { margin-top: var(--sp-1); overflow-wrap: anywhere; }
     h2 { font-size: var(--fs-chico); font-weight: 600; margin: 0 0 var(--sp-1); color: var(--color-profundo); }
     ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 var(--sp-4); }
@@ -28,6 +31,10 @@ import { MENU_PUBLICO } from './menu-publico';
     <footer>
       <div class="interior">
         <div>
+          <div class="logos">
+            <img class="logo-escudo" src="/escudo-puerto-adela.png" alt="Escudo de la Municipalidad de Puerto Adela" width="48" height="48" />
+            <img class="logo-admin" src="/logo-administracion-2026-2031.png" alt="Administración Municipal 2026–2031" width="120" height="44" />
+          </div>
           <p class="nombre">Municipalidad de Puerto Adela</p>
           <p class="dato">Canindeyú, República del Paraguay</p>
           @if (direccion(); as d) { <p class="dato">{{ d }}</p> }

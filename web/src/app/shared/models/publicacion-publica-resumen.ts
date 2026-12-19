@@ -1,5 +1,6 @@
 import { ArchivoPublico } from './archivo-publico';
 import { ModuloReferencia } from './modulo-referencia';
+import { PublicacionLetra } from './publicacion-letra';
 
 export interface PublicacionPublicaResumen {
   id: string;
@@ -16,4 +17,5 @@ export interface PublicacionPublicaResumen {
   publicadoEnUtc: string;
   modulos: ModuloReferencia[];
   archivos: ArchivoPublico[];
+  letras?: PublicacionLetra[] | null;
 }
