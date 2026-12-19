@@ -12,4 +12,5 @@ public sealed record ModuloPublicoDto(
     string Nombre,
     string? Descripcion,
     int Orden,
-    int TotalPublicaciones);
+    int TotalPublicaciones,
+    IReadOnlyList<ModuloLetraPublicaDto>? Letras = null);

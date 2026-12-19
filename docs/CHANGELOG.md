@@ -2,6 +2,19 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-19 — OLA4-LETRAS-LEYES: incisos de Leyes 5189/5282 y logos oficiales (feat/letras-leyes)
+### Agregado
+- Backend/BD: `ModuloLetra`, `PublicacionLetra` y migración EF Core `20261219184407_AgregarModulosLetras` (incisos A–I de Ley 5189, A–Q de Ley 5282 y 103 vínculos `cruzado` resilientes).
+- API pública: `letras` en `GET /api/publico/modulos/{slug}` y `GET /api/publico/publicaciones` (filtro opcional `?letra=`).
+- Frontend: agrupación por incisos en `listado-publico-page.ts` (publicaciones con 2 letras en ambas secciones, bloque "Otros documentos de la ley" y `<details class="incisos-vacios">` plegado).
+- Identidad visual: `/escudo-puerto-adela.png` y `/logo-administracion-2026-2031.png` en `web/public/`, `cabecera-publica.ts` y `pie-publico.ts`; publicación `6b2e9976-7a40-479a-b6d0-0c4cebea4897` actualizada a `version: 3` vía API oficial en el stack local.
+### Verificado
+- Vitest Angular: `48/48` archivos, `298/298` tests pasados.
+- `.NET` (`TEST_POSTGRES` real): `401/401` (`191` unitarias, `194` integración, `16` regresión).
+- Playwright E2E: `37/37` pasados (`--down` ejecutado).
+- `trivy fs --scanners license --quiet .`: `0` hallazgos prohibidos.
+- Dictamen `security-qa-reviewer`: **APROBADO** para commit y merge `--no-ff` a `develop`.
+
 ## [Unreleased] — 2026-12-19 — OLA3-ARCHIVAR-BUZON: baja lógica de Buzón en stack local
 ### Cambiado
 - Archivada vía API oficial (`POST /api/admin/publicaciones/e26708ac-44f7-4b2d-83cd-4e74c8e67c20/archivar` → `200`) la publicación "Buzón de Quejas y Sugerencias" (`submit-spin.svg`) en el stack local por decisión del dueño. El listado público activo (`?busqueda=Buzon`) ya no la incluye; el detalle por ID (`?v=2`) devuelve `200` al quedar `archived` (estado histórico/terminal).

@@ -44,7 +44,10 @@ describe('CabeceraPublica', () => {
     const hrefs = Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual(['/', '/servicios', '/noticias', '/autoridades', '/transparencia', '/contacto']);
     expect(el.querySelector('button[aria-controls="submenu-transparencia"]')).toBeNull();
-    expect(el.querySelector('img')).toBeNull();
+    const escudo = el.querySelector('img.escudo') as HTMLImageElement | null;
+    expect(escudo).not.toBeNull();
+    expect(escudo?.getAttribute('src')).toBe('/escudo-puerto-adela.png');
+    expect(escudo?.getAttribute('alt')).toBe('Escudo de la Municipalidad de Puerto Adela');
   });
 
   it('marca la página activa con aria-current', async () => {

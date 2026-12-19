@@ -14,4 +14,5 @@ public sealed record FiltroPublicacionesPublicas(
     string? Q = null,
     int? Mes = null,
     string? Orden = null,
-    string? ExcluirModuloSlug = null);
+    string? ExcluirModuloSlug = null,
+    string? Letra = null);

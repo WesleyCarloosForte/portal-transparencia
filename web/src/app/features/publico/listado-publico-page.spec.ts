@@ -277,4 +277,64 @@ describe('ListadoPublicoPage', () => {
     expect(t).not.toContain('Doc viejo');
     expect(t).not.toContain('1999');
   });
+
+  describe('agrupación por letras de ley', () => {
+    it('muestra secciones con documentos en orden, duplica fichas con 2 letras, agrupa sin letra en Otros y pliega incisos vacíos', () => {
+      const { fixture, http } = crear();
+      fixture.componentRef.setInput('slug', 'ley-5189-2014');
+      fixture.componentRef.setInput('titulo', undefined);
+      fixture.detectChanges();
+
+      http.expectOne('/api/publico/modulos/ley-5189-2014').flush({
+        id: 'm-5189', parentId: null, slug: 'ley-5189-2014', nombre: 'Ley 5189/2014', descripcion: null, orden: 1,
+        letras: [
+          { id: 'l-a', letra: 'A', titulo: 'Estructura orgánica.', orden: 1, totalPublicaciones: 0 },
+          { id: 'l-c', letra: 'C', titulo: 'Nómina completa de funcionarios.', orden: 3, totalPublicaciones: 1 },
+          { id: 'l-g', letra: 'G', titulo: 'Comisionados a otras instituciones.', orden: 7, totalPublicaciones: 1 },
+          { id: 'l-h', letra: 'H', titulo: 'Comisionados desde otras instituciones.', orden: 8, totalPublicaciones: 1 },
+        ],
+      });
+
+      const pub = (id: string, titulo: string, letras: { moduloSlug: string; letra: string; titulo: string }[]) => ({
+        id, slugId: id, titulo, resumen: null, tipoDocumento: null, fechaDocumento: null,
+        tipoPeriodo: null, anioPeriodo: 2025, numeroPeriodo: null,
+        publicadoEnUtc: '2026-03-02T15:00:00Z', modulos: [], archivos: [], letras,
+      });
+
+      http.match((x) => x.url === '/api/publico/publicaciones').forEach((r) => r.flush(vacio));
+      http.expectOne((x) => x.url === '/api/publico/publicaciones/filtros').flush(opciones);
+      fixture.detectChanges();
+
+      http.expectOne((x) => x.url === '/api/publico/publicaciones' && x.params.get('tamano') === '200').flush({
+        items: [
+          pub('p-c', 'Nómina Enero', [{ moduloSlug: 'ley-5189-2014', letra: 'C', titulo: 'Nómina completa de funcionarios.' }]),
+          pub('p-gh', 'Comisionados Dual', [
+            { moduloSlug: 'ley-5189-2014', letra: 'G', titulo: 'Comisionados a otras instituciones.' },
+            { moduloSlug: 'ley-5189-2014', letra: 'H', titulo: 'Comisionados desde otras instituciones.' },
+          ]),
+          pub('p-art7', 'Resumen Art. 7', []),
+        ],
+        total: 3, pagina: 1, tamano: 200,
+      });
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      const secciones = Array.from(el.querySelectorAll('.seccion-letra'));
+      expect(secciones).toHaveLength(4); // C, G, H + Otros documentos de la ley
+      expect(secciones[0].querySelector('.inciso-tag')!.textContent!.trim()).toBe('Inciso C');
+      expect(secciones[0].textContent).toContain('Nómina Enero');
+      expect(secciones[1].querySelector('.inciso-tag')!.textContent!.trim()).toBe('Inciso G');
+      expect(secciones[1].textContent).toContain('Comisionados Dual');
+      expect(secciones[2].querySelector('.inciso-tag')!.textContent!.trim()).toBe('Inciso H');
+      expect(secciones[2].textContent).toContain('Comisionados Dual');
+      expect(secciones[3].textContent).toContain('Otros documentos de la ley');
+      expect(secciones[3].textContent).toContain('Resumen Art. 7');
+
+      const vacios = el.querySelector('details.incisos-vacios') as HTMLDetailsElement;
+      expect(vacios).not.toBeNull();
+      expect(vacios.open).toBe(false);
+      expect(vacios.textContent).toContain('Inciso A');
+      expect(vacios.textContent).toContain('Estructura orgánica.');
+    });
+  });
 });

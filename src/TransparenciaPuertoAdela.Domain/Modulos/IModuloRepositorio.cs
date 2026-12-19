@@ -1,3 +1,5 @@
+using TransparenciaPuertoAdela.Contracts.Modulos;
+
 namespace TransparenciaPuertoAdela.Domain.Modulos;
 
 /// <summary>Puerto de persistencia de modulos. <c>GuardarAsync</c> lanza <c>ConflictoConcurrenciaException</c> si el token cambio.</summary>
@@ -6,6 +8,7 @@ public interface IModuloRepositorio
     Task<IReadOnlyList<Modulo>> ListarAsync(bool incluirInactivos, CancellationToken ct = default);
 
     Task<IReadOnlyList<Modulo>> ListarPublicosAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<ModuloLetraPublicaDto>> ListarLetrasPublicasPorModuloAsync(Guid moduloId, CancellationToken ct = default);
 
     Task<Modulo?> ObtenerAsync(Guid id, CancellationToken ct = default);
 

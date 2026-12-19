@@ -34,6 +34,7 @@ export class PublicoService {
     if (f.q?.trim()) params = params.set('q', f.q.trim());
     if (f.mes != null) params = params.set('mes', f.mes);
     if (f.tipoDocumento) params = params.set('tipoDocumento', f.tipoDocumento);
+    if (f.letra) params = params.set('letra', f.letra);
     if (f.orden) params = params.set('orden', f.orden);
     return this.http.get<PagedResult<PublicacionPublicaResumen>>(`${BASE}/publicaciones`, { params });
   }

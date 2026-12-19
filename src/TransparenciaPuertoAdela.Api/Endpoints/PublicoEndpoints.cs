@@ -32,7 +32,13 @@ public static class PublicoEndpoints
 
             var dto = ModuloMapeo.ADtosPublicos(await repo.ListarPublicosAsync(ct), await repo.ObtenerMapaPadresAsync(ct), await pubs.TotalesPublicosPorModuloAsync(ct))
                 .FirstOrDefault(d => d.Id == m.Id);
-            return dto is null ? Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado") : Results.Ok(dto);
+            if (dto is null)
+            {
+                return Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado");
+            }
+
+            var letras = await repo.ListarLetrasPublicasPorModuloAsync(m.Id, ct);
+            return Results.Ok(dto with { Letras = letras });
         });
 
         g.MapGet("/contenidos", async (IContenidoRepositorio repo, CancellationToken ct, string? grupo = null) =>
@@ -48,7 +54,7 @@ public static class PublicoEndpoints
         g.MapGet("/publicaciones", async (IPublicacionRepositorio repo, CancellationToken ct,
             int pagina = 1, int tamano = 20, string? moduloSlug = null, string? tipoDocumento = null,
             int? anioPeriodo = null, int? numeroPeriodo = null, string? dependencia = null, string? q = null,
-            int? mes = null, string? orden = null, string? excluirModuloSlug = null) =>
+            int? mes = null, string? orden = null, string? excluirModuloSlug = null, string? letra = null) =>
         {
             if (Paginacion.Validar(pagina, tamano) is { } error)
             {
@@ -61,7 +67,7 @@ public static class PublicoEndpoints
             }
 
             return Results.Ok(await repo.BuscarPublicasAsync(new FiltroPublicacionesPublicas(
-                pagina, tamano, moduloSlug, tipoDocumento, anioPeriodo, numeroPeriodo, dependencia, q, mes, orden, excluirModuloSlug), ct));
+                pagina, tamano, moduloSlug, tipoDocumento, anioPeriodo, numeroPeriodo, dependencia, q, mes, orden, excluirModuloSlug, letra), ct));
         });
 
         // Ruta literal: tiene prioridad sobre /publicaciones/{idOSlugId}.

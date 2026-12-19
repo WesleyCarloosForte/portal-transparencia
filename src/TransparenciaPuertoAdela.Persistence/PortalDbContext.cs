@@ -21,6 +21,8 @@ public sealed partial class PortalDbContext(DbContextOptions<PortalDbContext> op
 
     public DbSet<Modulo> Modulos => Set<Modulo>();
 
+    public DbSet<ModuloLetra> ModulosLetras => Set<ModuloLetra>();
+
     public DbSet<ContenidoInstitucional> ContenidosInstitucionales => Set<ContenidoInstitucional>();
 
     public DbSet<Archivo> Archivos => Set<Archivo>();
@@ -28,6 +30,8 @@ public sealed partial class PortalDbContext(DbContextOptions<PortalDbContext> op
     public DbSet<Publicacion> Publicaciones => Set<Publicacion>();
 
     public DbSet<PublicacionModulo> PublicacionesModulos => Set<PublicacionModulo>();
+
+    public DbSet<PublicacionLetra> PublicacionesLetras => Set<PublicacionLetra>();
 
     public DbSet<PublicacionArchivo> PublicacionesArchivos => Set<PublicacionArchivo>();
 

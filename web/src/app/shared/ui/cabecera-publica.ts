@@ -28,7 +28,9 @@ const FOCALIZABLES = 'a[href], button:not([disabled])';
     .cab { background: var(--color-profundo); color: #fff; border-bottom: 3px solid var(--color-arena); }
     .interior { max-width: var(--ancho-publico); margin: 0 auto; padding: 0 var(--margen-pagina); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); min-height: 4rem; }
     .marca { margin: 0; }
-    .marca a, .marca span { display: block; color: #fff; text-decoration: none; line-height: 1.15; padding: var(--sp-2) 0; }
+    .marca a, .marca span { display: flex; align-items: center; gap: var(--sp-3); color: #fff; text-decoration: none; line-height: 1.15; padding: var(--sp-2) 0; }
+    .escudo { width: 2.5rem; height: 2.5rem; flex: none; object-fit: contain; }
+    .marca-texto { display: block; }
     .marca small { display: block; font-size: .8125rem; font-weight: 400; }
     .marca strong { display: block; font-size: 1.25rem; font-weight: 600; }
     :host a:focus-visible, :host button:focus-visible { outline-color: var(--color-arena); }
@@ -79,8 +81,11 @@ const FOCALIZABLES = 'a[href], button:not([disabled])';
       <div class="interior">
         <p class="marca">
           <a routerLink="/" aria-label="Municipalidad de Puerto Adela, inicio">
-            <small>Municipalidad de</small>
-            <strong>Puerto Adela</strong>
+            <img class="escudo" src="/escudo-puerto-adela.png" alt="Escudo de la Municipalidad de Puerto Adela" width="40" height="40" />
+            <span class="marca-texto">
+              <small>Municipalidad de</small>
+              <strong>Puerto Adela</strong>
+            </span>
           </a>
         </p>
         <nav id="menu-principal" class="menu-pc" aria-label="Principal">

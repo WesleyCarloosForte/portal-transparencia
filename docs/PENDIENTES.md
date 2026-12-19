@@ -96,3 +96,9 @@ La sección completa está en `docs/STATE.md`, "REQUISITOS ANTES DE PRODUCCIÓN"
 - **Resuelto (`OLA3-ARCHIVAR-BUZON`):** baja lógica (`archived` vía API oficial) de la publicación `e26708ac-44f7-4b2d-83cd-4e74c8e67c20` ("Buzón de Quejas y Sugerencias", único adjunto `submit-spin.svg`) por decisión del dueño ("no habrá Buzón en el portal v1").
 - **Nota real verificada:** el listado público activo (`GET /api/publico/publicaciones?busqueda=Buzon`) ya NO incluye `e26708ac-44f7-4b2d-83cd-4e74c8e67c20`; el detalle público por ID (`/api/publico/publicaciones/{id}?v=2`) sigue devolviendo HTTP `200` al quedar `archived` (estado histórico/terminal).
 - **Decisión Letras de Leyes 5189/5282:** las publicaciones con 2 letras (`G+H`, `C+J`, `C+Q`) se mantienen en **ambas** secciones.
+
+## Cierre OLA4 (2026-12-19)
+
+- **Resuelto (`feat/letras-leyes`):** letras oficiales de Ley 5189/2014 (A–I) y Ley 5282/2014 (A–Q) con migración EF Core `20261219184407_AgregarModulosLetras` y agrupación accesible en `listado-publico-page.ts` (publicaciones con 2 letras en ambas secciones).
+- **Resuelto (`OLA4-IDENTIDAD-VISUAL`):** logos oficiales vigentes (`escudo-puerto-adela.png` y `logo-administracion-2026-2031.png`) integrados en `cabecera-publica.ts`, `pie-publico.ts` y en la publicación `6b2e9976-7a40-479a-b6d0-0c4cebea4897` (`version: 3`).
+- **Pendiente de orden expresa:** commit, merge `--no-ff` a `develop` y `git push origin develop`.
