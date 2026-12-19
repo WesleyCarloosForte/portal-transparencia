@@ -3,20 +3,16 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PortadaContacto } from './portada-contacto';
 import { PortadaNoticias } from './portada-noticias';
+import { PortadaRedes } from './portada-redes';
 import { PortadaTransparencia } from './portada-transparencia';
 
-interface Acceso {
-  texto: string;
-  ruta: string;
-}
-
 /**
- * Portada: foto con título y buscador, accesos a las secciones como lista simple, noticias, últimos documentos y contacto.
+ * Portada: foto con título y buscador, noticias, redes sociales, últimos documentos y contacto.
  * Cada bloque carga sus datos por su cuenta: si uno falla, los demás siguen.
  */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, ReactiveFormsModule, PortadaNoticias, PortadaTransparencia, PortadaContacto],
+  imports: [RouterLink, ReactiveFormsModule, PortadaNoticias, PortadaRedes, PortadaTransparencia, PortadaContacto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
@@ -40,20 +36,11 @@ interface Acceso {
     .rapidos a { display: inline-flex; align-items: center; min-height: var(--alto-toque); color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
     .rapidos a:hover { color: var(--color-arena); }
 
-    .accesos-zona { max-width: var(--ancho-publico); margin: 0 auto; padding: 0 var(--margen-pagina); }
-    .accesos { list-style: none; margin: 0; padding: 0; }
-    .accesos li { border-bottom: 1px solid var(--color-borde-suave); }
-    .accesos a { display: flex; align-items: center; min-height: 3.5rem; color: var(--color-profundo); font-size: 1.125rem; font-weight: 600; text-decoration: none; }
-    .accesos a:hover { text-decoration: underline; text-underline-offset: 4px; }
-
     .bloque { max-width: var(--ancho-publico); margin: 0 auto; padding: var(--sp-7) var(--margen-pagina) 0; }
     :host app-portada-contacto { padding-bottom: var(--sp-8); }
 
     @media (min-width: 45rem) {
       .hero-interior { padding-top: var(--sp-8); padding-bottom: var(--sp-8); }
-      .accesos { display: flex; border-bottom: 1px solid var(--color-borde-suave); }
-      .accesos li { flex: 1 1 0; border-bottom: 0; }
-      .accesos a { min-height: 4rem; }
     }
     @media (max-width: 40rem) {
       .fila { flex-direction: column; }
@@ -94,15 +81,8 @@ interface Acceso {
         </div>
       </section>
 
-      <nav class="accesos-zona" aria-label="Accesos principales">
-        <ul class="accesos">
-          @for (a of accesos; track a.ruta) {
-            <li><a [routerLink]="a.ruta">{{ a.texto }}</a></li>
-          }
-        </ul>
-      </nav>
-
       <div class="bloque"><app-portada-noticias /></div>
+      <div class="bloque"><app-portada-redes /></div>
       <div class="bloque"><app-portada-transparencia /></div>
       <div class="bloque"><app-portada-contacto /></div>
     </main>
@@ -113,14 +93,6 @@ export class HomePage {
   private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly form = this.fb.group({ q: '' });
-
-  protected readonly accesos: Acceso[] = [
-    { texto: 'Servicios', ruta: '/servicios' },
-    { texto: 'Transparencia', ruta: '/transparencia' },
-    { texto: 'Autoridades', ruta: '/autoridades' },
-    { texto: 'La ciudad', ruta: '/ciudad' },
-    { texto: 'Contacto', ruta: '/contacto' },
-  ];
 
   protected readonly rapidos = [
     { texto: 'Nóminas', ruta: '/nominas' },

@@ -66,5 +66,75 @@ public static class AdminContenidosEndpoints
             await cp.SendAsync(cmd, cancellationToken: ct);
             return cmd.Resultado!.EsOk ? Results.Ok(cmd.Resultado.Valor) : Respuestas.AProblema(cmd.Resultado);
         }).RequireAuthorization(Permisos.ContenidosWrite);
+
+        api.MapGet("/admin/redes-sociales", async (IContenidoRepositorio repo, CancellationToken ct) =>
+        {
+            var items = await repo.ListarAsync(GruposContenido.Redes, ct);
+            return Results.Ok(RedesSocialesMapeo.ADto(items));
+        }).RequireAuthorization(Permisos.ContenidosRead);
+
+        api.MapPut("/admin/redes-sociales", async (
+            ActualizarRedesSocialesRequest body, HttpContext ctx, IContenidoRepositorio repo, TimeProvider reloj, CancellationToken ct) =>
+        {
+            if (ctx.User.ObtenerUsuarioId() is not { } actor)
+            {
+                return Respuestas.Problema(StatusCodes.Status401Unauthorized, "No autenticado");
+            }
+
+            var errores = ValidadorRedesSociales.Validar(body.FacebookUrl, body.InstagramUrl, body.InstagramPostsUrls);
+            if (errores.Count > 0)
+            {
+                return Results.ValidationProblem(errores);
+            }
+
+            var ahora = reloj.GetUtcNow();
+            var existentes = await repo.ListarAsync(GruposContenido.Redes, ct);
+            var actualVersion = existentes.Count == 0 ? 0 : existentes.Max(x => x.TokenConcurrencia);
+            if (body.VersionEsperada != actualVersion && existentes.Count > 0)
+            {
+                return Respuestas.Problema(StatusCodes.Status409Conflict, "La configuracion de redes sociales fue modificada por otro usuario.");
+            }
+
+            var postsJson = System.Text.Json.JsonSerializer.Serialize(
+                (body.InstagramPostsUrls ?? []).Select(x => x.Trim()).Where(x => x.Length > 0).ToList());
+
+            await GuardarClaveAsync(repo, existentes, ValidadorRedesSociales.ClaveFacebook, "Facebook oficial", "Enlace a la pagina oficial de Facebook.", body.FacebookUrl?.Trim(), 1, true, actor, ahora, ct);
+            await GuardarClaveAsync(repo, existentes, ValidadorRedesSociales.ClaveInstagram, "Instagram oficial", "Enlace al perfil oficial de Instagram.", body.InstagramUrl?.Trim(), 2, true, actor, ahora, ct);
+            await GuardarClaveAsync(repo, existentes, ValidadorRedesSociales.ClaveInstagramPosts, "Publicaciones de Instagram", postsJson, null, 3, true, actor, ahora, ct);
+            await GuardarClaveAsync(repo, existentes, ValidadorRedesSociales.ClaveVisibleInicio, "Mostrar redes en Inicio", "Controla si el bloque de redes sociales se muestra en la portada.", null, 4, body.VisibleEnInicio, actor, ahora, ct);
+
+            var actualizados = await repo.ListarAsync(GruposContenido.Redes, ct);
+            return Results.Ok(RedesSocialesMapeo.ADto(actualizados));
+        }).RequireAuthorization(Permisos.ContenidosWrite);
+    }
+
+    private static async Task GuardarClaveAsync(
+        IContenidoRepositorio repo,
+        IReadOnlyList<ContenidoInstitucional> existentes,
+        string clave,
+        string titulo,
+        string texto,
+        string? enlace,
+        int orden,
+        bool visible,
+        Guid actor,
+        DateTimeOffset ahora,
+        CancellationToken ct)
+    {
+        var textoFinal = string.IsNullOrWhiteSpace(texto) ? " " : texto;
+        var existente = existentes.FirstOrDefault(x => x.Clave == clave);
+        if (existente is null)
+        {
+            var res = ContenidoInstitucional.Crear(clave, GruposContenido.Redes, null, titulo, textoFinal, enlace, false, orden, visible, actor, ahora);
+            if (res.EsOk)
+            {
+                await repo.AgregarAsync(res.Valor!, null, ct);
+            }
+        }
+        else
+        {
+            existente.Actualizar(null, titulo, textoFinal, enlace, false, orden, visible, existente.TokenConcurrencia, actor, ahora);
+            await repo.GuardarAsync(existente, null, ct);
+        }
     }
 }

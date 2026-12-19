@@ -10,13 +10,14 @@ import { claveDesdeTitulo } from './clave-desde-titulo';
 import { ContenidosAdminService } from './contenidos-admin.service';
 import { enlaceValido } from './enlace-valido';
 import { GRUPOS_CONTENIDO } from './grupos-contenido';
+import { RedesSocialesForm } from './redes-sociales-form';
 
 const sinMarcado = (c: AbstractControl): ValidationErrors | null => (/[<>]/.test(String(c.value ?? '')) ? { marcado: true } : null);
 const enlaceOk = (c: AbstractControl): ValidationErrors | null => (enlaceValido(String(c.value ?? '')) ? null : { enlace: true });
 
 @Component({
   selector: 'app-contenidos-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RedesSocialesForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Textos del sitio</h1>
@@ -133,6 +134,8 @@ const enlaceOk = (c: AbstractControl): ValidationErrors | null => (enlaceValido(
         </form>
       </section>
     }
+
+    <app-redes-sociales-form [puedeEscribir]="puedeEscribir()" />
   `,
   styles: `
     .lista-contenidos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }

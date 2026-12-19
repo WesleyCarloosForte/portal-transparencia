@@ -8,6 +8,7 @@ import { PublicacionPublicaResumen } from '../../shared/models/publicacion-publi
 import { Paginador } from '../../shared/ui/paginador';
 import { TarjetaNoticia } from '../../shared/ui/tarjeta-noticia';
 import { SECCION_NOTICIAS } from '../home/portada-noticias';
+import { PortadaRedes } from '../home/portada-redes';
 import { PublicoService } from '../publico/publico.service';
 
 const TAMANO = 12;
@@ -21,7 +22,7 @@ const aNumero = (v: string | undefined): number | null => {
 /** /noticias: por fecha del documento, con buscador, filtro por año y paginación. Los filtros viven en la URL (q, anio, pagina). */
 @Component({
   selector: 'app-noticias-page',
-  imports: [ReactiveFormsModule, Paginador, TarjetaNoticia],
+  imports: [ReactiveFormsModule, Paginador, TarjetaNoticia, PortadaRedes],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .filtros-noticias { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: var(--sp-3) var(--sp-4); align-items: end; margin: 0 0 var(--sp-5); }
@@ -89,6 +90,7 @@ const aNumero = (v: string | undefined): number | null => {
           <app-paginador [pagina]="d.pagina" [tamano]="d.tamano" [total]="d.total" (cambiar)="irAPagina($event)" />
         }
       }
+      <app-portada-redes [respetarVisibilidadInicio]="false" />
     </main>
   `,
 })

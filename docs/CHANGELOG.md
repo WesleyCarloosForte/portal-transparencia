@@ -2,6 +2,20 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-19 — OLA5-INICIO-REDES: limpieza de Inicio y módulo de Redes Sociales (feat/inicio-y-redes-sociales)
+### Agregado
+- Backend: `GET /api/publico/redes-sociales` (anónimo), `GET/PUT /api/admin/redes-sociales` (`Permisos.ContenidosRead`/`ContenidosWrite`, reutiliza `ContenidoInstitucional` grupo `redes`) y `ValidadorRedesSociales.cs` (`https://`, hosts FB/IG permitidos, `/p/` o `/reel/` máx. 6).
+- Frontend: `portada-redes.ts` (botones directos `rel="noopener noreferrer"` + embeds `<iframe loading="lazy">` sanitizados) en Inicio debajo de Noticias y al pie de `/noticias`; formulario `redes-sociales-form.ts` en Admin.
+- CSP: `frame-src https://www.facebook.com https://web.facebook.com https://www.instagram.com;` en `web/nginx-security-headers.conf`.
+### Eliminado
+- Bloque redundante `<nav class="accesos-zona">` en `web/src/app/features/home/home-page.ts`.
+### Verificado
+- Vitest Angular: `49/49` archivos, `301/301` tests pasados.
+- `.NET` (`TEST_POSTGRES` real): `409/409` (`199` unitarias, `194` integración, `16` regresión).
+- Playwright E2E: `37/37` pasados (`--down` ejecutado).
+- `trivy fs --scanners license --quiet .`: `0` hallazgos prohibidos.
+- Dictamen `security-qa-reviewer`: **APROBADO** para commit y merge `--no-ff` a `develop`.
+
 ## [Unreleased] — 2026-12-19 — OLA4-LETRAS-LEYES: incisos de Leyes 5189/5282 y logos oficiales (feat/letras-leyes)
 ### Agregado
 - Backend/BD: `ModuloLetra`, `PublicacionLetra` y migración EF Core `20261219184407_AgregarModulosLetras` (incisos A–I de Ley 5189, A–Q de Ley 5282 y 103 vínculos `cruzado` resilientes).

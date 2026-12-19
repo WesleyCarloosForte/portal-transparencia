@@ -181,3 +181,20 @@ Decisión del dueño (2026-12-18): estos puntos se dejan para antes de publicar.
   - Licencias (`trivy fs --scanners license --quiet .`): exit `0`, sin licencias prohibidas.
   - Stack local (`docker compose up -d --build api web`): `api` healthy, `web` HTTP `200`, `ley-5189-2014` (`C:19, D:8, E:3, G:3, H:2, I:3`) y `ley-5282-2014` (`C:29, E:19, I:3, J:13, Q:1`).
 - **Siguiente paso exacto:** commit y merge `--no-ff` de `feat/letras-leyes` a `develop` y `git push origin develop` tras orden expresa de `@coordinator`.
+
+## OLA5-INICIO-REDES — Cierre de `feat/inicio-y-redes-sociales` (2026-12-19)
+
+- **Rama:** `feat/inicio-y-redes-sociales` (desde `develop` `c66ff5e`), con dictamen **`APROBADO`** de `security-qa-reviewer`.
+- **Backend / RBAC:** reutiliza `ContenidoInstitucional` (`grupo = 'redes'`, sin nueva migración ni permisos huérfanos); `GET /api/publico/redes-sociales` (anónimo), `GET /api/admin/redes-sociales` (`Permisos.ContenidosRead`) y `PUT /api/admin/redes-sociales` (`Permisos.ContenidosWrite`, `ValidadorRedesSociales.cs` con `https://` y hosts permitidos FB/IG, `/p/` o `/reel/` máx. 6, concurrencia por `versionEsperada`).
+- **Frontend / CSP:**
+  - `web/nginx-security-headers.conf`: `frame-src https://www.facebook.com https://web.facebook.com https://www.instagram.com;`.
+  - `home-page.ts`: eliminado el bloque redundante `<nav class="accesos-zona">`; agregado `<app-portada-redes />` debajo de Noticias.
+  - `noticias-page.ts`: agregado `<app-portada-redes [respetarVisibilidadInicio]="false" />` al pie.
+  - `contenidos-page.ts`: integrado formulario `redes-sociales-form.ts`.
+- **Verificación real (100 % verde):**
+  - Vitest Angular: `49/49` archivos, `301/301` tests pasados.
+  - `.NET` (`TEST_POSTGRES` real): `409/409` (`199` unitarias, `194` integración, `16` regresión).
+  - Playwright E2E (`tests/e2e/run-e2e.sh` + `--down`): `37/37` pasados.
+  - Licencias (`trivy fs --scanners license --quiet .`): exit `0`, sin licencias prohibidas.
+  - Stack local (`docker compose up -d --build api web`): `api` healthy, `web` HTTP `200`, `GET /api/publico/redes-sociales` HTTP `200`.
+- **Siguiente paso exacto:** commits atómicos, merge `--no-ff` de `feat/inicio-y-redes-sociales` a `develop` y `git push origin develop` tras orden expresa de `@coordinator`.

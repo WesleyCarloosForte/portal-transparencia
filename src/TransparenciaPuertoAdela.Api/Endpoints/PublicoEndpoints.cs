@@ -51,6 +51,12 @@ public static class PublicoEndpoints
             return Results.Ok((await repo.ListarPublicosAsync(grupo, ct)).Select(ContenidoMapeo.ADtoPublico).ToList());
         });
 
+        g.MapGet("/redes-sociales", async (IContenidoRepositorio repo, CancellationToken ct) =>
+        {
+            var items = await repo.ListarAsync(GruposContenido.Redes, ct);
+            return Results.Ok(RedesSocialesMapeo.ADto(items));
+        });
+
         g.MapGet("/publicaciones", async (IPublicacionRepositorio repo, CancellationToken ct,
             int pagina = 1, int tamano = 20, string? moduloSlug = null, string? tipoDocumento = null,
             int? anioPeriodo = null, int? numeroPeriodo = null, string? dependencia = null, string? q = null,
