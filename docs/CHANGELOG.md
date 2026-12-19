@@ -2,6 +2,28 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-18 — CIERRE-SUBMENUS: submenú, categorías y medios; merge a develop (feat/submenus-categorias)
+### Agregado
+- Menú Transparencia desplegable con tres grupos guardados en la base (migración `20261218120000_GruposDeModulos`): Rendición y control, Leyes de transparencia, Normativa y documentos. Filtrar por un grupo incluye sus categorías.
+- API de módulos con `totalPublicaciones`; ruta de navegación, categorías relacionadas y botones por año y tipo.
+### Cambiado
+- Publicaciones: fotos en carrusel sin modal ni nombres; videos en reproductor directo; "Procedencia" quitada de la pantalla (el dato sigue en la API, ver `STATE.md`).
+- E2E actualizados a filtros por botones, video directo y submenú (`9155c30`, `test(e2e)`).
+### Corregido
+- La foto de portada tapaba el buscador y los accesos (`1ac1278`, con regresión).
+- Fotos repetidas: el importador trajo las miniaturas de WordPress (21 publicaciones, unas 60 imágenes de más). Se ocultan en pantalla; no se borró nada.
+- Al navegar rápido, una respuesta vieja pisaba a la nueva (con regresión).
+### Verificado
+- Vitest 291; .NET unitarias 191; integración 194; regresión 16; importador 185; E2E 37/37; `trivy` sin licencias prohibidas, secretos ni HIGH/CRITICAL.
+- Revisión de código: APROBADO (revisor en sonnet).
+- El merge incluye `feat/front-publico`; sus E2E pendientes quedan cubiertos por esta corrida.
+### No probado
+- Prueba de integración con el ZIP real de nóminas: probablemente no se ejecutó porque el archivo no estaba montado.
+- Sin probar: iPhone/Safari real, deslizar con el dedo, reproducir un video real.
+### Pendiente
+- Requisitos antes de producción (sección de `docs/STATE.md`, decisión del dueño: se dejan para antes de publicar).
+- Siguiente paso exacto: en `docs/STATE.md`.
+
 ## [Unreleased] — 2026-12-16 — FRONT-E8: cierre del front público con E2E pendientes (feat/front-publico)
 ### Agregado
 - Páginas `/servicios`, `/autoridades`, `/ciudad` y `/contacto`, portada según prototipo y "Textos del sitio" en el panel (`4b7a208`, `ca5a56e`, `670c786`).

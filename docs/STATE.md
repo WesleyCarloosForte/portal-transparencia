@@ -1,8 +1,13 @@
 # Estado del proyecto — `TransparenciaPuertoAdela`
 
-- **Última actualización:** `2026-12-16` (hora de Paraguay)
+- **Última actualización:** `2026-12-18` (hora de Paraguay)
 - **Rama integradora:** `develop`
-- **Estado general:** `FASE 3 CERRADA (F3-CIERRE, 2026-12-16) EN feat/fase-3-nomina — 384/384 ARCHIVOS DEL ZIP CARGADOS Y PUBLICADOS EN EL PORTAL LOCAL (NO EN PRODUCCIÓN); PENDIENTE SOLO LA AUTORIZACIÓN EXPRESA DE DALVI PARA EL MERGE A develop`
+- **Estado general:** `CIERRE DE SUBMENÚS, CATEGORÍAS Y MEDIOS (2026-12-18) — feat/submenus-categorias integrada a develop con las pruebas E2E 37/37; front público y Fase 3 integrados. NO EN PRODUCCIÓN: quedan los REQUISITOS ANTES DE PRODUCCIÓN (sección visible abajo)`
+- **Cierre 2026-12-18 (`feat/submenus-categorias`):** menú Transparencia desplegable con tres grupos guardados en la base (migración `20261218120000_GruposDeModulos`: Rendición y control, Leyes de transparencia, Normativa y documentos); API de módulos con `totalPublicaciones`; carrusel de fotos, videos en reproductor directo y "Procedencia" quitada de la pantalla. Bugs corregidos con regresión: foto de portada que tapaba buscador y accesos; fotos repetidas por miniaturas de WordPress (21 publicaciones, unas 60 imágenes de más, ocultas en pantalla, no borradas); respuesta vieja que pisaba a la nueva al navegar rápido.
+  - **Resultados:** Vitest 291; .NET unitarias 191; integración 194; regresión 16; importador 185; E2E 37/37; `trivy` sin licencias prohibidas, secretos ni HIGH/CRITICAL. Revisión de código APROBADO (revisor en sonnet).
+  - **Sin probar:** iPhone/Safari real, deslizar con el dedo, reproducir un video real. La prueba de integración con el ZIP real de nóminas probablemente no se ejecutó porque el archivo no estaba montado.
+  - **Siguiente paso exacto:** recuperar las secciones con letra de las leyes 5189 (A-I) y 5282 (A-Q) leyendo de nuevo las dos páginas del portal viejo; hoy solo se recuperan 37 de 52 de la 5189 y no hay registro propio de la 5282; no deducir por nombre de archivo. Después: que el importador omita miniaturas (`tools/importer` `ZipInventoryRunner.cs:31`), quitar el ícono de carga `submit-spin.svg` del Buzón y unificar el escudo repetido en Identidad Visual. Observación menor: el Down de la migración `GruposDeModulos` desagrupa también los hijos que el administrador haya movido a esos grupos.
+- **Fase 3 (`feat/fase-3-nomina`):** `INTEGRADA EN develop` (F3-MERGE). Los 384 archivos del ZIP están publicados en el portal local (no en producción).
 - **Ola actual:** Fase 3 (vertical completo de una nómina). Plan: `docs/PLAN_FASE_3.md` (APROBADO por Dalvi con cambios; D1-D9 el 2026-12-15, D10 el 2026-12-16). Rama de trabajo: `feat/fase-3-nomina` desde `develop` `4e5ad8a`; verificación integral en `docs/RESULTADOS_QA.md` (sección `F3-CLOSE`), dictamen **`F3-SEC: APROBADO`**. La pausa anterior queda superada.
 - **Front público (`feat/front-publico`): PAUSADO EN CIERRE CORTO el 2026-12-16 por pedido de Dalvi.** Plan: `docs/PLAN_FRONT_PUBLICO.md`.
   - **HECHO:** E0; E1 base visual (`75798f0`); E2 orden por período, filtros y archivos en la API (`12359bd`, migración `PublicacionesOrdenPeriodo`); E3 portada y E5 noticias (`e13df8c`); E4 Transparencia (`8ea576d` más las correcciones visuales `3464b63`); E6 parte API: textos institucionales y `excluirModuloSlug` (`5f6eab6`, migración `ContenidosInstitucionales`, 29 pruebas de contenidos y 181 unitarias).
@@ -21,6 +26,16 @@
 - **Fase 2:** `CERRADA E INTEGRADA` en `develop` (merge `--no-ff` `4e5ad8a`), dictamen `F2-SEC` APROBADO (`docs/RESULTADOS_QA.md`, sección F2-CLOSE). La pausa anterior queda superada.
 
 ---
+
+## REQUISITOS ANTES DE PRODUCCIÓN
+
+Decisión del dueño (2026-12-18): estos puntos se dejan para antes de publicar. No bloquean el merge a `develop`.
+
+- **(a) Servidor y carga:** revisar y corregir lo que pueda tirar el servidor, con prueba de carga de memoria, CPU, conexiones y descargas simultáneas. Revisar también la caché de `/publico/modulos` y de los filtros, que hoy hacen varias consultas por petición.
+- **(b) Límite de consultas por visitante:** debe no bloquear a varias personas que salen tras una misma conexión (en pruebas se vio 429) y funcionar bien detrás del proxy.
+- **(c) MFA obligatorio para administradores:** hoy está apagado solo en local.
+- **(d) "Procedencia":** quitarla de la API pública, o avisar al editor de que es un dato público.
+- **(e) Infraestructura:** definir hosting, CDN, HTTPS y copias de seguridad, con autorización expresa del dueño.
 
 ## Resumen de avance por ola
 

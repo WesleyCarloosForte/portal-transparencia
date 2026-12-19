@@ -306,3 +306,17 @@ Consulta sobre `publicaciones` (estado `published`, activo) join `publicaciones_
   - Commit `test(front): selectores exactos en recorridos`: cambios `exact: true` en selectores de ambos archivos; sin verificar en corrida.
 - **Dictamen security-qa-reviewer:** PENDIENTE para el cierre E2E (la seguridad del código tiene dictamen APROBADO según lo reportado).
 - **Pendientes / no verificado:** resolver (a) y (b); correr solo esos dos archivos E2E; contraste sobre la foto; permiso de Dalvi para integrar a `develop`. Pendiente de Dalvi: escudo; dirección, correo, teléfono y horario.
+
+## CIERRE-SUBMENUS — Submenú, categorías y medios (feat/submenus-categorias)
+
+- **Fecha:** 2026-12-18. **Rama:** `feat/submenus-categorias`. Commits: `e52179c` (grupos de categorías), `1ac1278` (portada), `3cf1f8d` (submenú), `a2e5aa8` (carrusel, videos y fotos), `ebef9ba` (recorridos del submenú), `9155c30` (E2E actualizados a filtros por botones, video directo y submenú).
+- **Migración:** `20261218120000_GruposDeModulos` (tres grupos guardados en la base). Su Down desagrupa también los hijos que el administrador haya movido a esos grupos (observación menor, pendiente).
+- **Unitarias y de integración:** Vitest 291; .NET unitarias 191; integración 194. La integración con el ZIP real de nóminas probablemente no se ejecutó porque el archivo no estaba montado.
+- **Regresión:** 16/16. Incluye: foto de portada que tapaba buscador y accesos; fotos repetidas por miniaturas de WordPress; respuesta vieja que pisaba a la nueva al navegar rápido.
+- **Importador:** 185.
+- **Playwright E2E:** 37/37.
+- **Revisión de código:** APROBADO (revisor en sonnet).
+- **Licencias, secretos y vulnerabilidades (`trivy`):** sin licencias prohibidas, secretos ni HIGH/CRITICAL.
+- **Datos:** 21 publicaciones con miniaturas de WordPress, unas 60 imágenes de más; se ocultan en pantalla y no se borró nada.
+- **Sin probar:** iPhone/Safari real; deslizar con el dedo; reproducir un video real.
+- **Pendientes:** requisitos antes de producción (`docs/STATE.md`, sección `REQUISITOS ANTES DE PRODUCCIÓN`); siguiente paso exacto en `docs/STATE.md`.
