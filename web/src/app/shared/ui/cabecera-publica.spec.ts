@@ -46,8 +46,28 @@ describe('CabeceraPublica', () => {
     expect(el.querySelector('button[aria-controls="submenu-transparencia"]')).toBeNull();
     const escudo = el.querySelector('img.escudo') as HTMLImageElement | null;
     expect(escudo).not.toBeNull();
-    expect(escudo?.getAttribute('src')).toBe('/escudo-puerto-adela.png');
+    expect(escudo?.getAttribute('src')).toBe('/imagenes/escudo-puerto-adela-160-f284d626.webp');
     expect(escudo?.getAttribute('alt')).toBe('Escudo de la Municipalidad de Puerto Adela');
+  });
+
+  it('muestra el escudo y, junto a él, el logo del mandato con proporción original dentro del enlace a inicio', async () => {
+    const { el } = await crear();
+    const enlace = el.querySelector('.marca a') as HTMLAnchorElement;
+    expect(enlace.getAttribute('aria-label')).toBe('Municipalidad de Puerto Adela, inicio');
+    const logo = enlace.querySelector('img.mandato') as HTMLImageElement;
+    expect(logo.getAttribute('src')).toBe('/imagenes/logo-administracion-400-9762607e.webp');
+    expect(logo.getAttribute('alt')).toBe('Administración Municipal 2026–2031');
+    expect(logo.getAttribute('width')).toBe('400');
+    expect(logo.getAttribute('height')).toBe('133');
+    const imgs = Array.from(enlace.querySelectorAll('img')).map((i) => i.className);
+    expect(imgs).toEqual(['escudo', 'mandato']);
+  });
+
+  it('lleva el filete tricolor decorativo arriba, oculto a lectores de pantalla', async () => {
+    const { el } = await crear();
+    const filete = el.querySelector('header .filete');
+    expect(filete?.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('header')?.firstElementChild).toBe(filete);
   });
 
   it('marca la página activa con aria-current', async () => {
@@ -133,6 +153,7 @@ describe('CabeceraPublica', () => {
 
     it('abre con clic o teclado (el botón es un button), Escape cierra y devuelve el foco', async () => {
       const { fixture, el } = await crear(MODULOS);
+      (el.querySelector('.menu-pc') as HTMLElement).style.display = 'block'; // jsdom mide 1024 px y el menú de PC arranca en 68rem
       const b = boton(el);
       b.focus();
       b.click(); // Enter y Espacio sobre un button nativo disparan click

@@ -26,15 +26,37 @@ describe('HomePage', () => {
     const { fixture, el, http } = crear();
     publicaciones(http).forEach((r) => r.flush(pagina([])));
     fixture.detectChanges();
-    expect(el.querySelector('h1')?.textContent).toContain('Una ciudad que crece. Un municipio cerca de vos.');
+    expect(el.querySelector('h1')?.textContent).toBe('Puerto Adela');
+    expect(el.querySelector('p.lema')?.textContent).toBe('Una ciudad que crece. Un municipio cerca de vos.');
     expect(el.querySelector('#buscar-portada')).not.toBeNull();
     expect(el.querySelector('form button[type="submit"]')?.textContent).toContain('Buscar');
     expect(el.querySelector('.accesos')).toBeNull();
-    const rapidos = Array.from(el.querySelectorAll('.rapidos a')).map((a) => a.getAttribute('href'));
+    expect(el.querySelector('ul[aria-label="Enlaces rápidos"]')).not.toBeNull();
+    expect(Array.from(el.querySelectorAll('ul[aria-label="Enlaces rápidos"] a')).map((a) => a.textContent?.trim())).toEqual(['Nóminas', 'Presupuesto', 'Rendición de cuentas', 'Noticias']);
+    expect(el.querySelectorAll('ul[aria-label="Enlaces rápidos"] a svg[aria-hidden="true"]').length).toBe(8);
+    const rapidos = Array.from(el.querySelectorAll('ul[aria-label="Enlaces rápidos"] a')).map((a) => a.getAttribute('href'));
     expect(rapidos).toContain('/transparencia/ordenanzas-y-presupuesto');
     expect(rapidos).toContain('/transparencia/rendicion-de-cuentas-cgr');
     expect(el.querySelector('app-portada-contacto a[href="/contacto"]')).not.toBeNull();
     expect(el.querySelector('a[href="https://informacionpublica.paraguay.gov.py/"]')).not.toBeNull();
+  });
+
+  it('el campo del buscador no hereda el texto blanco del hero', () => {
+    const { http } = crear();
+    publicaciones(http).forEach((r) => r.flush(pagina([])));
+    const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent).join('\n');
+    expect(css).toMatch(/\.pieza\[[^\]]+\]\s+input\[[^\]]+\](?:\[[^\]]+\])?\s*\{[^}]*[;{\s]color:\s*var\(--color-texto\)/);
+  });
+
+  it('la bandera es decorativa: sin logos ni role img, y sin WebGL no muestra nada ni rompe la composición', () => {
+    const { el, http } = crear();
+    publicaciones(http).forEach((r) => r.flush(pagina([])));
+    const bandera = el.querySelector('.hero app-portada-bandera')!;
+    expect(bandera.getAttribute('role')).toBeNull();
+    expect(bandera.querySelector('img')).toBeNull();
+    expect(bandera.querySelector('canvas')?.getAttribute('aria-hidden')).toBe('true');
+    expect(bandera.querySelector('button')).toBeNull();
+    expect(el.querySelector('#buscar-portada')).not.toBeNull();
   });
 
   it('la búsqueda lleva a /transparencia con q', () => {

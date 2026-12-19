@@ -32,8 +32,8 @@ import { MENU_PUBLICO } from './menu-publico';
       <div class="interior">
         <div>
           <div class="logos">
-            <img class="logo-escudo" src="/escudo-puerto-adela.png" alt="Escudo de la Municipalidad de Puerto Adela" width="48" height="48" />
-            <img class="logo-admin" src="/logo-administracion-2026-2031.png" alt="Administración Municipal 2026–2031" width="120" height="44" />
+            <img class="logo-escudo" src="/imagenes/escudo-puerto-adela-160-f284d626.webp" alt="Escudo de la Municipalidad de Puerto Adela" width="48" height="48" />
+            <img class="logo-admin" src="/imagenes/logo-administracion-400-9762607e.webp" alt="Administración Municipal 2026–2031" width="120" height="44" />
           </div>
           <p class="nombre">Municipalidad de Puerto Adela</p>
           <p class="dato">Canindeyú, República del Paraguay</p>

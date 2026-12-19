@@ -1,16 +1,19 @@
-/* Paleta institucional verde (referencia visual del prototipo). Contrastes AA medidos; ver informe E1. Texto base 16 px, nunca menos de 14 px. */
+/* Paleta institucional carbón cálido con acento rojo; el azul queda solo en la bandera. Contrastes AA medidos; ver informe E1. Texto base 16 px, nunca menos de 14 px. */
 :root {
   --color-fondo: #ffffff;
-  --color-superficie: #f0f4e9;
-  --color-borde: #5f7a6b;
-  --color-borde-suave: #cfdccb;
-  --color-texto: #243d32;
-  --color-texto-suave: #4a6355;
-  --color-primario: #1c553e;
-  --color-primario-hover: #143d2f;
+  --color-superficie: #f7f5f3;
+  --color-borde: #766c69;
+  --color-borde-suave: #e4dfdc;
+  --color-texto: #2a2423;
+  --color-texto-suave: #5c5250;
+  --color-primario: #a3182a;
+  --color-primario-hover: #84121f;
   --color-sobre-primario: #ffffff;
-  --color-profundo: #143d2f;
-  --color-arena: #e1d6a8;
+  --color-profundo: #1f1a19;
+  --color-arena: #ece7e4;
+  --color-rojo: #c8202f;
+  --color-azul-bandera: #0038a8;
+  --color-linea: #e4dfdc;
   --color-error: #a4161a;
   --color-error-fondo: #fdecec;
   --color-ok: #1d6b3a;
@@ -97,8 +100,8 @@ th { background: var(--color-superficie); }
 .secreto { display: block; margin: .4rem 0; padding: .5rem .7rem; background: var(--color-superficie); border: 1px solid var(--color-borde-suave); border-radius: var(--radio); overflow-wrap: anywhere; user-select: all; }
 
 /* Fase 3: nominas */
-.btn-peligro { background: var(--color-error); border-color: var(--color-error); color: var(--color-sobre-primario); }
-.btn-peligro:hover:not(:disabled) { background: #7d1013; }
+.btn-peligro { background: #fff; border-color: var(--color-error); color: var(--color-error); }
+.btn-peligro:hover:not(:disabled) { background: var(--color-error-fondo); }
 a.btn { text-decoration: none; line-height: 1.4; }
 a.btn.btn-primario { color: var(--color-sobre-primario); }
 a.btn.btn-secundario:hover { color: var(--color-primario-hover); }
