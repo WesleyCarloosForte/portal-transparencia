@@ -72,7 +72,7 @@ async function cerrar(page: Page): Promise<void> {
 }
 
 test.describe('Fase 3 - visor publico de archivos (sin sesion)', () => {
-  test('la ficha ofrece Ver y Descargar solo con icono y nombre accesible; las imágenes se muestran sin esos botones', async ({ browser }) => {
+  test('la ficha ofrece Ver (principal) y Descargar con nombre accesible completo; las imágenes se muestran sin esos botones', async ({ browser }) => {
     const ctx = await browser.newContext();
     try {
       const { page, csp } = await abrirFicha(ctx);
@@ -87,8 +87,8 @@ test.describe('Fase 3 - visor publico de archivos (sin sesion)', () => {
         const descargar = page.getByRole('link', { name: `Descargar ${m.nombre}`, exact: true });
         await expect(ver).toBeVisible();
         await expect(descargar).toBeVisible();
-        expect(((await ver.innerText()) ?? '').trim()).toBe('');
-        expect(((await descargar.innerText()) ?? '').trim()).toBe('');
+        expect(((await ver.innerText()) ?? '').trim()).toBe('Ver');
+        expect(((await descargar.innerText()) ?? '').trim()).toBe('Descargar');
         await expect(descargar).toHaveAttribute('href', new RegExp(`/archivos/${ficha.archivos[m.nombre]}/descargar$`));
       }
       expect(await csp()).toEqual([]);
@@ -292,7 +292,7 @@ test.describe('Fase 3 - visor publico de archivos (sin sesion)', () => {
     }
   });
 
-  test('360 px con pantalla tactil: sin desborde horizontal y botones de unos 40x40 px', async ({ browser }) => {
+  test('360 px con pantalla tactil: sin desborde horizontal; Ver y Descargar de 44 px y botones del visor de unos 40x40 px', async ({ browser }) => {
     const ctx = await browser.newContext({
       viewport: { width: 360, height: 740 },
       hasTouch: true,
@@ -309,6 +309,13 @@ test.describe('Fase 3 - visor publico de archivos (sin sesion)', () => {
         expect(m.doc, `desborde del documento: ${etiqueta}`).toBeLessThanOrEqual(1);
         expect(m.cuerpo, `desborde del body: ${etiqueta}`).toBeLessThanOrEqual(1);
       };
+      // Botones de texto de la ficha (Ver, Descargar): al menos 44 px de alto y ancho; los de icono del visor, unos 40 px.
+      const tactilTexto = async (loc: Locator, etiqueta: string) => {
+        const caja = await loc.boundingBox();
+        expect(caja, etiqueta).not.toBeNull();
+        expect(caja!.width, `ancho ${etiqueta}`).toBeGreaterThanOrEqual(44);
+        expect(caja!.height, `alto ${etiqueta}`).toBeGreaterThanOrEqual(44);
+      };
       const tactil = async (loc: Locator, etiqueta: string) => {
         const caja = await loc.boundingBox();
         expect(caja, etiqueta).not.toBeNull();
@@ -321,8 +328,8 @@ test.describe('Fase 3 - visor publico de archivos (sin sesion)', () => {
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
       await sinDesborde('ficha');
       for (const m of MUESTRAS.filter((x) => !esImagenMuestra(x))) {
-        await tactil(page.getByRole('button', { name: `Ver ${m.nombre}`, exact: true }), `Ver ${m.nombre}`);
-        await tactil(page.getByRole('link', { name: `Descargar ${m.nombre}`, exact: true }), `Descargar ${m.nombre}`);
+        await tactilTexto(page.getByRole('button', { name: `Ver ${m.nombre}`, exact: true }), `Ver ${m.nombre}`);
+        await tactilTexto(page.getByRole('link', { name: `Descargar ${m.nombre}`, exact: true }), `Descargar ${m.nombre}`);
       }
 
       // CSV (tabla ancha): el desplazamiento queda dentro de la tabla, no de la pagina.

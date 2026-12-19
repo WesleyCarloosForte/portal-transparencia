@@ -14,31 +14,33 @@ import { rutaSeccion } from '../util/ruta-seccion';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
-    section { margin: 0 0 1.25rem; }
-    h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
-    ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); gap: .5rem; }
-    a { display: block; height: 100%; padding: .55rem .8rem; background: #fff; border: 1px solid var(--color-borde-suave); border-radius: var(--radio); color: var(--color-profundo); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
-    a:hover { background: var(--color-superficie); border-color: var(--color-primario); }
-    a[aria-current='page'] { background: var(--color-primario); border-color: var(--color-primario); color: var(--color-sobre-primario); }
-    .cuenta { display: block; font-weight: 400; font-size: var(--texto-chico); }
+    section { margin: 0 0 var(--sp-5); }
+    h2 { font-size: 1rem; margin: 0 0 var(--sp-2); }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { border-bottom: 1px solid var(--color-borde-suave); }
+    li:last-child { border-bottom: 0; }
+    a { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-4); min-height: 3rem; padding: var(--sp-1) 0; color: var(--color-texto); text-decoration: none; overflow-wrap: anywhere; }
+    a:hover span:first-child { text-decoration: underline; }
+    a[aria-current='page'] { font-weight: 600; color: var(--color-primario); }
+    .cuenta { flex: none; font-size: .9375rem; color: var(--color-texto-suave); font-variant-numeric: tabular-nums; }
   `,
   template: `
-    @if (hijas().length > 0) {
+    @if (modo() !== 'hermanas' && hijas().length > 0) {
       <section aria-labelledby="cat-hijas">
         <h2 id="cat-hijas">Categorías de {{ nodo()?.nombre }}</h2>
         <ul>
           @for (c of hijas(); track c.id) {
-            <li><a [routerLink]="ruta(c.slug)">{{ c.nombre }} @if (c.totalPublicaciones !== undefined) { <span class="cuenta">{{ c.totalPublicaciones }} {{ c.totalPublicaciones === 1 ? 'documento' : 'documentos' }}</span> }</a></li>
+            <li><a [routerLink]="ruta(c.slug)"><span>{{ c.nombre }}</span> @if (c.totalPublicaciones !== undefined) { <span class="cuenta" [attr.aria-label]="c.totalPublicaciones + (c.totalPublicaciones === 1 ? ' documento' : ' documentos')">{{ c.totalPublicaciones }}</span> }</a></li>
           }
         </ul>
       </section>
     }
-    @if (hermanas().length > 1) {
+    @if (modo() !== 'hijas' && hermanas().length > 1) {
       <section aria-labelledby="cat-hermanas">
         <h2 id="cat-hermanas">Más en {{ nodo()?.padre?.nombre }}</h2>
         <ul>
           @for (c of hermanas(); track c.id) {
-            <li><a [routerLink]="ruta(c.slug)" [attr.aria-current]="c.id === nodo()?.id ? 'page' : null">{{ c.nombre }}</a></li>
+            <li><a [routerLink]="ruta(c.slug)" [attr.aria-current]="c.id === nodo()?.id ? 'page' : null"><span>{{ c.nombre }}</span></a></li>
           }
         </ul>
       </section>
@@ -47,6 +49,8 @@ import { rutaSeccion } from '../util/ruta-seccion';
 })
 export class CategoriasRelacionadas {
   readonly nodo = input<NodoModulo | null>(null);
+  /** Qué mostrar: las categorías del grupo, las hermanas de la categoría o ambas. */
+  readonly modo = input<'hijas' | 'hermanas' | 'ambas'>('ambas');
 
   protected readonly hijas = computed(() => (this.nodo()?.hijos ?? []).filter(tieneDocumentos));
   protected readonly hermanas = computed(() => {

@@ -32,8 +32,10 @@ describe('ListaDocumentos', () => {
     ]);
     const titulos = Array.from(el.querySelectorAll('h2.anio')).map((h) => h.textContent!.trim());
     expect(titulos).toEqual(['2026', '2025', 'Sin período informado']);
-    const celdas = Array.from(el.querySelectorAll('td.periodo')).map((c) => c.textContent!.replace('Período:', '').trim());
-    expect(celdas).toEqual(['setiembre', 'diciembre', 'Sin período informado']);
+    const datos = Array.from(el.querySelectorAll('.datos')).map((c) => c.textContent!.trim());
+    expect(datos[0]).toMatch(/^Setiembre/);
+    expect(datos[1]).toMatch(/^Diciembre/);
+    expect(datos[2]).not.toMatch(/Sin /);
   });
 
   it('el enlace a la ficha lleva el parámetro desde', () => {
@@ -83,22 +85,41 @@ describe('ListaDocumentos', () => {
   it('archivos repetidos (mismo sha256) se muestran y cuentan una sola vez', () => {
     const rep = { ...archivo('f2', 'pdf', 'copia.pdf'), sha256: 'huella-f1' };
     const { el } = crear([pub('a', { archivos: [archivo('f1', 'pdf', 'uno.pdf'), rep] })]);
-    expect(el.querySelector('button.desplegar')).toBeNull();
     expect(el.querySelectorAll('a[download]').length).toBe(1);
+    expect(el.textContent).not.toContain('Abrir');
   });
 
-  it('varios archivos: botón con la cantidad que despliega cada archivo con Ver (si se puede) y Descargar', () => {
-    const { fixture, el } = crear([pub('a', { archivos: [archivo('f1', 'pdf', 'uno.pdf'), archivo('f3', 'pptx', 'dos.pptx')] })]);
-    const desplegar = el.querySelector('button.desplegar') as HTMLButtonElement;
-    expect(desplegar.textContent!.trim()).toBe('2 archivos');
-    expect(desplegar.getAttribute('aria-expanded')).toBe('false');
+  it('Ver es la acción principal y Descargar la secundaria', () => {
+    const { el } = crear([pub('a', { archivos: [archivo('f1', 'pdf', 'uno.pdf')] })]);
+    const ver = botonesVer(el)[0];
+    expect(ver.textContent!.trim()).toBe('Ver');
+    expect(ver.classList.contains('principal')).toBe(true);
+    expect(el.querySelector('a[download]')!.classList.contains('principal')).toBe(false);
+  });
+
+  it('varios archivos: "Abrir" lleva a la ficha, sin Ver ni Descargar en la fila', () => {
+    const { el } = crear([pub('a', { archivos: [archivo('f1', 'pdf', 'uno.pdf'), archivo('f3', 'pptx', 'dos.pptx')] })], '/obras');
+    const abrir = el.querySelector('a.principal') as HTMLAnchorElement;
+    expect(abrir.textContent!.trim()).toBe('Abrir');
+    expect(abrir.getAttribute('href')).toBe('/publicaciones/a-s?desde=%2Fobras');
+    expect(abrir.getAttribute('aria-label')).toContain('Título a');
+    expect(botonesVer(el)).toHaveLength(0);
     expect(el.querySelectorAll('a[download]')).toHaveLength(0);
-    desplegar.click();
+  });
+
+  it('con sección, un prefijo repetido se acorta y el nombre completo queda accesible; sin sección, título completo', () => {
+    const items = [pub('a', { titulo: 'Nóminas – Setiembre 2026' })];
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(ListaDocumentos);
+    fixture.componentRef.setInput('items', items);
+    fixture.componentRef.setInput('seccion', 'Nóminas');
     fixture.detectChanges();
-    expect(desplegar.getAttribute('aria-expanded')).toBe('true');
-    expect(desplegar.textContent!.trim()).toBe('Ocultar archivos');
-    expect(Array.from(el.querySelectorAll('a[download]')).map((a) => a.getAttribute('aria-label'))).toEqual(['Descargar uno.pdf', 'Descargar dos.pptx']);
-    expect(botonesVer(el).map((b) => b.getAttribute('aria-label'))).toEqual(['Ver uno.pdf']);
+    const a = (fixture.nativeElement as HTMLElement).querySelector('a.titulo')!;
+    expect(a.textContent!.trim()).toBe('Setiembre');
+    expect(a.getAttribute('aria-label')).toBe('Nóminas – Setiembre 2026');
+    TestBed.resetTestingModule();
+    const { el } = crear(items);
+    expect(el.querySelector('a.titulo')!.textContent!.trim()).toBe('Nóminas – Setiembre 2026');
   });
 
   it('sin archivos lo dice', () => {
@@ -110,10 +131,9 @@ describe('ListaDocumentos', () => {
     const { el } = crear([pub('a', { archivos: [archivo('i1', 'jpeg', 'foto1.jpg'), archivo('i2', 'png', 'foto2.png')] })], '/obras');
     expect(botonesVer(el)).toHaveLength(0);
     expect(el.querySelectorAll('a[download]')).toHaveLength(0);
-    expect(el.querySelector('button.desplegar')).toBeNull();
-    expect(el.textContent).not.toContain('foto1');
+        expect(el.textContent).not.toContain('foto1');
     expect(el.textContent).not.toContain('Sin archivos');
-    const enlace = el.querySelector('a.ver-ficha')!;
+    const enlace = el.querySelector('a.accion[aria-label*=" de "]')!;
     expect(enlace.getAttribute('href')).toBe('/publicaciones/a-s?desde=%2Fobras');
     expect(enlace.getAttribute('aria-label')).toBe('Ver imágenes de Título a');
   });
@@ -123,14 +143,14 @@ describe('ListaDocumentos', () => {
     expect(botonesVer(el)).toHaveLength(0);
     expect(el.querySelectorAll('a[download]')).toHaveLength(0);
     expect(el.textContent).not.toContain('clip');
-    const enlace = el.querySelector('a.ver-ficha')!;
+    const enlace = el.querySelector('a.accion[aria-label*=" de "]')!;
     expect(enlace.textContent!.trim()).toBe('Ver video');
     expect(enlace.getAttribute('aria-label')).toBe('Ver video de Título a');
   });
 
   it('fotos y video: enlace "Ver fotos y video"', () => {
     const { el } = crear([pub('a', { archivos: [archivo('i1', 'jpeg', 'f.jpg'), archivo('v1', 'mp4', 'clip.mp4')] })]);
-    expect(el.querySelector('a.ver-ficha')!.textContent!.trim()).toBe('Ver fotos y video');
+    expect(el.querySelector('a.accion[aria-label*=" de "]')!.textContent!.trim()).toBe('Ver fotos y video');
     expect(botonesVer(el)).toHaveLength(0);
   });
 
@@ -142,9 +162,8 @@ describe('ListaDocumentos', () => {
 
   it('publicación mixta: solo los archivos que no son imagen conservan Ver y Descargar', () => {
     const { el } = crear([pub('a', { archivos: [archivo('f1', 'pdf', 'acta.pdf'), archivo('i1', 'jpeg', 'foto1.jpg'), archivo('i2', 'jpeg', 'foto2.jpg')] })]);
-    expect(el.querySelector('button.desplegar')).toBeNull();
-    expect(Array.from(el.querySelectorAll('a[download]')).map((a) => a.getAttribute('aria-label'))).toEqual(['Descargar acta.pdf']);
+        expect(Array.from(el.querySelectorAll('a[download]')).map((a) => a.getAttribute('aria-label'))).toEqual(['Descargar acta.pdf']);
     expect(botonesVer(el).map((b) => b.getAttribute('aria-label'))).toEqual(['Ver acta.pdf']);
-    expect(el.querySelector('a.ver-ficha')).toBeNull();
+    expect(el.querySelector('a.principal')).toBeNull();
   });
 });

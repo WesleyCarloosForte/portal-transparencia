@@ -22,7 +22,7 @@ describe('HomePage', () => {
   }
   const publicaciones = (http: HttpTestingController) => http.match((r) => r.url === '/api/publico/publicaciones');
 
-  it('muestra el título, el buscador, los cuatro accesos y los enlaces a secciones reales', () => {
+  it('muestra el título, el buscador, los accesos a todas las secciones y los enlaces reales', () => {
     const { fixture, el, http } = crear();
     publicaciones(http).forEach((r) => r.flush(pagina([])));
     fixture.detectChanges();
@@ -30,11 +30,10 @@ describe('HomePage', () => {
     expect(el.querySelector('#buscar-portada')).not.toBeNull();
     expect(el.querySelector('form button[type="submit"]')?.textContent).toContain('Buscar');
     const accesos = Array.from(el.querySelectorAll('.accesos a')).map((a) => a.getAttribute('href'));
-    expect(accesos).toEqual(['/servicios', '/transparencia', '/autoridades', '/contacto']);
+    expect(accesos).toEqual(['/servicios', '/transparencia', '/autoridades', '/ciudad', '/contacto']);
     const rapidos = Array.from(el.querySelectorAll('.rapidos a')).map((a) => a.getAttribute('href'));
     expect(rapidos).toContain('/transparencia/ordenanzas-y-presupuesto');
     expect(rapidos).toContain('/transparencia/rendicion-de-cuentas-cgr');
-    expect(el.querySelector('app-portada-ciudad a[href="/ciudad"]')).not.toBeNull();
     expect(el.querySelector('app-portada-contacto a[href="/contacto"]')).not.toBeNull();
     expect(el.querySelector('a[href="https://informacionpublica.paraguay.gov.py/"]')).not.toBeNull();
   });
@@ -50,19 +49,22 @@ describe('HomePage', () => {
     fixture.detectChanges();
   });
 
-  it('pide las 3 noticias por fecha y muestra foto, fecha original y título', () => {
+  it('pide las 4 noticias por fecha: una grande y tres chicas, con foto, fecha original y título', () => {
     const { fixture, http, el } = crear();
     const reqs = publicaciones(http);
     const noticias = reqs.find((r) => r.request.params.get('moduloSlug') === 'noticias-y-actividades')!;
     expect(noticias.request.params.get('orden')).toBe('fecha');
-    expect(noticias.request.params.get('tamano')).toBe('3');
-    noticias.flush(pagina([pub('1', { archivos: [foto] }), pub('2', { fechaDocumento: null, anioPeriodo: 2024 }), pub('3', { fechaDocumento: null })]));
+    expect(noticias.request.params.get('tamano')).toBe('4');
+    noticias.flush(pagina([pub('1', { archivos: [foto] }), pub('2', { fechaDocumento: null, anioPeriodo: 2024 }), pub('3', { fechaDocumento: null }), pub('4')]));
     reqs.filter((r) => r !== noticias).forEach((r) => r.flush(pagina([])));
     fixture.detectChanges();
     const tarjetas = el.querySelectorAll('app-portada-noticias app-tarjeta-noticia');
-    expect(tarjetas.length).toBe(3);
+    expect(tarjetas.length).toBe(4);
+    expect(el.querySelectorAll('app-portada-noticias ul app-tarjeta-noticia').length).toBe(3);
+    expect(tarjetas[0].querySelector('article.destacada')).not.toBeNull();
+    expect(tarjetas[1].querySelector('article.destacada')).toBeNull();
     expect(tarjetas[0].querySelector('img')?.getAttribute('src')).toBe('/api/publico/publicaciones/1/archivos/a1/descargar?disposicion=inline');
-    expect(tarjetas[0].querySelector('img')?.getAttribute('loading')).toBe('lazy');
+    expect(tarjetas[0].querySelector('img')?.getAttribute('loading')).toBe('eager');
     expect(tarjetas[0].textContent).toContain('4 de setiembre de 2025');
     expect(tarjetas[1].querySelector('img')).toBeNull();
     expect(tarjetas[1].textContent).toContain('2024');
@@ -81,6 +83,29 @@ describe('HomePage', () => {
     expect(el.querySelector('app-portada-transparencia [role="alert"]')).toBeNull();
     expect(el.querySelector('app-portada-transparencia')?.textContent).toContain('Título 9');
     expect(el.querySelector('app-portada-transparencia')?.textContent).toContain('marzo de 2026');
+  });
+
+  it('los últimos documentos muestran el período o la fecha del documento, nunca la de carga', () => {
+    const { fixture, http, el } = crear();
+    const reqs = publicaciones(http);
+    const docs = reqs.find((r) => r.request.params.get('moduloSlug') === null)!;
+    expect(docs.request.params.get('orden')).toBe('periodo');
+    docs.flush(pagina([pub('p', { anioPeriodo: 2025, tipoPeriodo: 'anual' }), pub('f', { fechaDocumento: '2024-05-02' })]));
+    reqs.filter((r) => r !== docs).forEach((r) => r.flush(pagina([])));
+    fixture.detectChanges();
+    const filas = Array.from(el.querySelectorAll('app-portada-transparencia li')).map((li) => li.textContent);
+    expect(filas[0]).toContain('2025');
+    expect(filas[1]).toContain('2 de mayo de 2024');
+    expect(el.textContent).not.toContain('2026-12-01');
+  });
+
+  it('no usa cajas, sombras ni degradados en los accesos y mantiene la foto detrás del buscador', () => {
+    const { fixture, http, el } = crear();
+    publicaciones(http).forEach((r) => r.flush(pagina([])));
+    fixture.detectChanges();
+    expect(el.querySelector('.hero picture')).not.toBeNull();
+    expect(el.querySelector('.accesos .icono-grande')).toBeNull();
+    expect(el.querySelector('app-portada-servicios, app-portada-autoridades, app-portada-ciudad')).toBeNull();
   });
 
   it('los últimos documentos piden a la API dejar fuera las noticias', () => {

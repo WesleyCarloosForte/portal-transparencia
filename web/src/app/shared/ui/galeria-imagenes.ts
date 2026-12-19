@@ -12,28 +12,35 @@ import { ArchivoPublico } from '../models/archivo-publico';
   selector: 'app-galeria-imagenes',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    :host { display: block; margin: 1rem 0; }
-    .carrusel { display: grid; gap: .75rem; }
-    .marco { position: relative; background: var(--color-superficie); border: 1px solid var(--color-borde-suave); border-radius: var(--radio); overflow: hidden; aspect-ratio: 4 / 3; max-height: 36rem; width: 100%; }
+    :host { display: block; margin: 0 calc(var(--margen-pagina) * -1) var(--sp-5); }
+    .carrusel { display: grid; gap: var(--sp-2); }
+    .marco { position: relative; background: var(--color-superficie); overflow: hidden; aspect-ratio: 4 / 3; max-height: 36rem; width: 100%; }
     .pista { display: flex; height: 100%; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
     .pista::-webkit-scrollbar { display: none; }
     .una .pista { overflow: hidden; }
     .diapositiva { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; }
     .diapositiva img { display: block; width: 100%; height: 100%; object-fit: contain; }
-    .espera, .fallo { margin: 0; padding: 1rem; color: var(--color-texto-suave); text-align: center; }
-    .flecha { position: absolute; top: 50%; transform: translateY(-50%); inline-size: 2.75rem; block-size: 2.75rem; display: grid; place-items: center; padding: 0; border: 1px solid var(--color-borde); border-radius: 50%; background: var(--color-fondo); color: var(--color-primario); cursor: pointer; }
-    .flecha:hover { background: var(--color-superficie); }
-    .flecha[aria-disabled='true'] { opacity: .45; cursor: default; }
-    .flecha.ant { left: .5rem; }
-    .flecha.sig { right: .5rem; }
+    .espera, .fallo { margin: 0; padding: var(--sp-4); color: var(--color-texto-suave); text-align: center; }
+    .flecha { position: absolute; top: 50%; transform: translateY(-50%); inline-size: var(--alto-toque); block-size: var(--alto-toque); display: grid; place-items: center; padding: 0; border: 1px solid var(--color-borde); border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--color-profundo); cursor: pointer; }
+    .flecha:hover { background: #fff; border-color: var(--color-primario); }
+    .flecha[aria-disabled='true'] { opacity: .4; cursor: default; }
+    .flecha.ant { left: var(--sp-2); }
+    .flecha.sig { right: var(--sp-2); }
     .flecha svg { inline-size: 1.25rem; block-size: 1.25rem; }
-    .pie { display: flex; align-items: center; justify-content: center; }
-    .contador { margin: 0; color: var(--color-texto-suave); font-size: var(--texto-chico); }
-    .miniaturas { display: flex; gap: .5rem; list-style: none; margin: 0; padding: .25rem; overflow-x: auto; scrollbar-width: thin; }
+    .pie { display: flex; align-items: center; padding: 0 var(--margen-pagina); }
+    .contador { margin: 0; color: var(--color-texto-suave); font-size: var(--fs-chico); font-variant-numeric: tabular-nums; }
+    .miniaturas { display: flex; gap: var(--sp-2); list-style: none; margin: 0; padding: var(--sp-1) var(--margen-pagina); overflow-x: auto; scrollbar-width: thin; }
     .miniaturas li { flex: 0 0 auto; }
-    .mini { display: grid; place-items: center; inline-size: 3.5rem; block-size: 3.5rem; padding: 0; overflow: hidden; border: 2px solid var(--color-borde-suave); border-radius: var(--radio); background: var(--color-superficie); color: var(--color-texto-suave); font: inherit; font-size: var(--texto-chico); cursor: pointer; }
-    .mini[aria-current='true'] { border-color: var(--color-primario); box-shadow: 0 0 0 1px var(--color-primario); }
+    .mini { position: relative; display: grid; place-items: center; inline-size: 4rem; block-size: 3rem; padding: 0; overflow: hidden; border: 1px solid var(--color-borde-suave); border-radius: 4px; background: var(--color-superficie); color: var(--color-texto-suave); font: inherit; font-size: var(--fs-chico); cursor: pointer; }
+    .mini::after { content: ''; position: absolute; inset: auto 0 0 0; height: 3px; background: transparent; }
+    .mini[aria-current='true'] { border-color: var(--color-primario); }
+    .mini[aria-current='true']::after { background: var(--color-primario); }
     .mini img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+    @media (min-width: 45rem) {
+      :host { margin-left: 0; margin-right: 0; }
+      .marco { aspect-ratio: 16 / 10; border-radius: var(--radio); }
+      .pie, .miniaturas { padding-left: 0; padding-right: 0; }
+    }
   `,
   template: `
     <section class="carrusel" [class.una]="total() === 1" role="region" aria-roledescription="carrusel" [attr.aria-label]="'Fotos de ' + titulo()">
@@ -63,7 +70,7 @@ import { ArchivoPublico } from '../models/archivo-publico';
         }
       </div>
       @if (total() > 1) {
-        <div class="pie"><p class="contador" aria-live="polite" aria-atomic="true">{{ actual() + 1 }} de {{ total() }}</p></div>
+        <div class="pie"><p class="contador" aria-live="polite" aria-atomic="true">Foto {{ actual() + 1 }} de {{ total() }}</p></div>
         <ul class="miniaturas" #tira aria-label="Miniaturas">
           @for (a of imagenes(); track a.archivoId; let i = $index) {
             <li>

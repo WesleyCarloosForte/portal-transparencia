@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { ModulosPublicos } from '../../features/publico/modulos-publicos';
@@ -10,158 +10,192 @@ import { IconoSitio } from './icono-sitio';
 import { MENU_PUBLICO } from './menu-publico';
 
 const RUTA_TRANSPARENCIA = '/transparencia';
+const FOCALIZABLES = 'a[href], button:not([disabled])';
 
 /**
- * Cabecera del sitio público: franja fina con el lugar, barra fija con el nombre en texto (sin escudo; el lugar queda
- * libre en `.marca` para sumarlo después), menú con página activa y buscador desplegable hacia /transparencia?q=.
- * Transparencia suma un submenú de divulgación (botón con aria-expanded, sin depender de hover) armado con los módulos de la API.
+ * Cabecera del sitio público: barra verde con filo arena, nombre en texto (el lugar queda libre en `.marca` para sumar el
+ * escudo cuando haya material aprobado), menú con página activa y, en PC, submenú de Transparencia con los grupos de la API.
+ * En pantallas chicas el menú abre a pantalla completa (diálogo modal con foco atrapado, Escape y retorno del foco).
+ * El submenú es un botón con aria-expanded, sin depender del cursor.
  */
 @Component({
   selector: 'app-cabecera-publica',
-  imports: [RouterLink, RouterLinkActive, FormsModule, IconoSitio],
+  imports: [RouterLink, RouterLinkActive, IconoSitio],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:click)': 'alHacerClic($event)' },
+  host: { '(document:click)': 'alHacerClic($event)', '(keydown.escape)': 'cerrarTodo()' },
   styles: `
-    :host { display: block; position: sticky; top: 0; z-index: 20; }
-    .franja { margin: 0; background: var(--color-profundo); color: var(--color-arena); font-size: .875rem; line-height: 1.4; padding: .3rem var(--espacio); }
-    .franja span { display: block; max-width: var(--ancho-publico); margin: 0 auto; }
-    .barra { background: #fff; border-bottom: 1px solid var(--color-borde-suave); box-shadow: 0 1px 0 rgba(20, 61, 47, .04); }
-    .interior { max-width: var(--ancho-publico); margin: 0 auto; padding: .5rem var(--espacio); display: flex; align-items: center; gap: .5rem 1.5rem; position: relative; }
-    .marca { margin: 0; line-height: 1.15; }
-    .marca a { display: block; color: var(--color-profundo); text-decoration: none; }
-    .marca small { display: block; font-size: .875rem; font-weight: 500; color: var(--color-texto-suave); }
-    .marca strong { display: block; font-size: 1.35rem; font-weight: 700; letter-spacing: -.01em; }
-    nav { margin-left: auto; }
-    nav ul { list-style: none; display: flex; gap: .25rem; margin: 0; padding: 0; }
-    nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem; color: var(--color-texto); text-decoration: none; font-weight: 500; border-bottom: 3px solid transparent; }
-    nav a:hover { color: var(--color-primario-hover); border-bottom-color: var(--color-borde-suave); }
-    nav a.activo { color: var(--color-primario); font-weight: 700; border-bottom-color: var(--color-primario); }
-    .boton { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0 .6rem; font: inherit; font-weight: 600; color: var(--color-primario);
-      background: transparent; border: 2px solid transparent; border-radius: var(--radio); cursor: pointer; }
-    .boton:hover, .boton[aria-expanded='true'] { background: var(--color-superficie); border-color: var(--color-borde-suave); }
-    .boton-menu { display: none; }
-    .item-sub { display: flex; align-items: center; }
-    nav .boton-sub { min-width: 2.25rem; min-height: 2.75rem; padding: 0 .35rem; border-radius: var(--radio); }
+    :host { display: block; position: relative; z-index: 20; }
+    .cab { background: var(--color-profundo); color: #fff; border-bottom: 3px solid var(--color-arena); }
+    .interior { max-width: var(--ancho-publico); margin: 0 auto; padding: 0 var(--margen-pagina); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); min-height: 4rem; }
+    .marca { margin: 0; }
+    .marca a, .marca span { display: block; color: #fff; text-decoration: none; line-height: 1.15; padding: var(--sp-2) 0; }
+    .marca small { display: block; font-size: .8125rem; font-weight: 400; }
+    .marca strong { display: block; font-size: 1.25rem; font-weight: 600; }
+    :host a:focus-visible, :host button:focus-visible { outline-color: var(--color-arena); }
+    .menu-pc { display: none; }
+    .menu-pc ul { list-style: none; display: flex; gap: var(--sp-1); margin: 0; padding: 0; }
+    .menu-pc li { display: flex; align-items: center; }
+    .menu-pc a { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 var(--sp-3); color: #fff; text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -3px; }
+    .menu-pc a:hover { border-bottom-color: rgba(255, 255, 255, .6); }
+    .menu-pc a.activo { border-bottom-color: #fff; font-weight: 600; }
+    .menu-pc li.con-sub > a { padding-right: var(--sp-1); }
+    .boton-sub { display: inline-flex; align-items: center; justify-content: center; min-width: var(--alto-toque); min-height: var(--alto-toque); padding: 0; color: #fff; background: none; border: 0; cursor: pointer; }
     .boton-sub app-icono-sitio { transition: none; }
     .boton-sub[aria-expanded='true'] app-icono-sitio { transform: rotate(180deg); }
-    @media (prefers-reduced-motion: no-preference) { .boton-sub app-icono-sitio { transition: transform .15s ease; } }
-    .submenu { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 1.25rem 2rem;
-      padding: 1.25rem var(--espacio) 1.5rem; background: #fff; border: 1px solid var(--color-borde-suave); border-top: 3px solid var(--color-primario); box-shadow: 0 10px 20px rgba(20, 61, 47, .14);
-      max-height: calc(100vh - 8rem); overflow-y: auto; }
+    @media (prefers-reduced-motion: no-preference) { .boton-sub app-icono-sitio, .n1 app-icono-sitio { transition: transform .2s ease; } }
+    .submenu { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: #fff; color: var(--color-texto); border-bottom: 1px solid var(--color-borde-suave); max-height: calc(100vh - 6rem); overflow-y: auto; }
     .submenu[hidden] { display: none; }
+    .submenu .interior { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); align-items: start; gap: var(--sp-5) var(--sp-7); padding-top: var(--sp-5); padding-bottom: var(--sp-6); }
     .submenu ul { display: block; }
-    nav .submenu a { min-height: 2.5rem; width: 100%; padding: .35rem .5rem; border-bottom: 0; border-left: 3px solid transparent; font-weight: 500; overflow-wrap: anywhere; }
-    nav .submenu a:hover { background: var(--color-superficie); border-left-color: var(--color-primario); }
-    nav .submenu a.activo { background: var(--color-superficie); border-left-color: var(--color-primario); }
-    .grupo-sin-enlace { display: block; padding: .35rem .5rem; margin-bottom: .25rem; font-weight: 700; color: var(--color-profundo); border-bottom: 1px solid var(--color-borde-suave); }
-    nav .submenu a.grupo { font-weight: 700; color: var(--color-profundo); border-bottom: 1px solid var(--color-borde-suave); margin-bottom: .25rem; }
-    .buscador { background: var(--color-superficie); border-bottom: 1px solid var(--color-borde-suave); }
-    .buscador form { max-width: var(--ancho-publico); margin: 0 auto; padding: .75rem var(--espacio); display: flex; gap: .5rem; align-items: end; }
-    .buscador .campo { flex: 1; margin: 0; min-width: 0; }
-    @media (max-width: 56rem) {
-      .boton-menu { display: inline-flex; margin-left: auto; }
-      nav { display: none; position: absolute; left: 0; right: 0; top: 100%; margin: 0; background: #fff; border-bottom: 1px solid var(--color-borde-suave); box-shadow: 0 8px 16px rgba(20, 61, 47, .12); padding: .5rem var(--espacio) 1rem; max-height: calc(100vh - 6rem); overflow-y: auto; }
-      .item-sub { flex-wrap: wrap; }
-      .item-sub > a { flex: 1; min-width: 0; }
-      nav .boton-sub { min-width: 2.75rem; border-bottom: 1px solid var(--color-borde-suave); border-radius: 0; }
-      .submenu { position: static; flex-basis: 100%; display: block; padding: .25rem 0 .75rem .75rem; border: 0; border-left: 3px solid var(--color-borde-suave); box-shadow: none; max-height: none; overflow: visible; }
-      .submenu .col + .col { margin-top: .75rem; }
-      nav.abierto { display: block; }
-      nav ul { flex-direction: column; gap: 0; }
-      nav a { width: 100%; border-bottom: 1px solid var(--color-borde-suave); border-left: 3px solid transparent; }
-      nav a.activo { border-left-color: var(--color-primario); border-bottom-color: var(--color-borde-suave); background: var(--color-superficie); }
-      .buscador form { flex-direction: column; align-items: stretch; }
-    }
+    .menu-pc .submenu a { display: flex; align-items: center; min-height: 2.75rem; margin: 0; padding: 0; color: var(--color-texto); border-bottom: 1px solid var(--color-borde-suave); overflow-wrap: anywhere; }
+    .menu-pc .submenu li:last-child a { border-bottom: 0; }
+    .menu-pc .submenu a:hover { text-decoration: underline; }
+    .menu-pc .submenu a.activo { font-weight: 600; color: var(--color-primario); }
+    .menu-pc .submenu a.grupo, .grupo-sin-enlace { display: flex; align-items: center; min-height: 2.75rem; font-weight: 600; font-size: 1.0625rem; color: var(--color-profundo); border-bottom: 1px solid var(--color-borde-suave); }
+    .submenu :focus-visible { outline-color: var(--color-foco); }
+    .btn-menu { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 3rem; min-width: 3rem; padding: 0 0 0 var(--sp-3); font: inherit; font-weight: 600; color: #fff; background: none; border: 0; cursor: pointer; }
+    @media (min-width: 60rem) { .menu-pc { display: block; } .btn-menu { display: none; } }
+
+    .menu { position: fixed; inset: 0; z-index: 40; overflow-y: auto; background: #fff; color: var(--color-texto); }
+    .menu-cab { background: var(--color-profundo); border-bottom: 3px solid var(--color-arena); }
+    .menu-lista { max-width: var(--ancho-publico); margin: 0 auto; padding: 0 var(--margen-pagina) var(--sp-7); }
+    .menu-lista > ul { list-style: none; margin: 0; padding: 0; }
+    .menu-lista > ul > li { border-bottom: 1px solid var(--color-borde-suave); }
+    .n1 { display: flex; width: 100%; align-items: center; justify-content: space-between; min-height: 4rem; padding: 0; font: inherit; font-size: 1.375rem; font-weight: 600; color: var(--color-profundo); background: none; border: 0; text-align: left; text-decoration: none; cursor: pointer; }
+    .n1.activo { color: var(--color-primario); }
+    .n1[aria-expanded='true'] app-icono-sitio { transform: rotate(180deg); }
+    .sub-movil { padding: 0 0 var(--sp-4); }
+    .sub-movil[hidden] { display: none; }
+    .sub-movil h3 { font-size: var(--fs-chico); font-weight: 600; color: var(--color-texto-suave); margin: var(--sp-4) 0 0; }
+    .sub-movil ul { list-style: none; margin: 0; padding: 0; }
+    .sub-movil a { display: flex; align-items: center; min-height: 3rem; font-size: 1.0625rem; color: var(--color-texto); text-decoration: none; overflow-wrap: anywhere; }
+    .sub-movil a:hover { text-decoration: underline; }
+    .sub-movil a.activo { font-weight: 600; color: var(--color-primario); }
+    .sub-movil a.todo { font-weight: 600; color: var(--color-primario); }
+    @media (min-width: 60rem) { .menu { display: none; } }
   `,
   template: `
-    <header (keydown.escape)="cerrarTodo()">
-      <p class="franja"><span>Canindeyú, Paraguay</span></p>
-      <div class="barra">
-        <div class="interior">
-          <p class="marca">
-            <a routerLink="/" aria-label="Municipalidad de Puerto Adela, inicio">
-              <small>Municipalidad de</small>
-              <strong>Puerto Adela</strong>
-            </a>
-          </p>
-          <nav id="menu-principal" aria-label="Principal" [class.abierto]="menuAbierto()">
-            <ul>
-              @for (item of items; track item.ruta) {
-                <li [class.item-sub]="tieneSubmenu(item.ruta)" (focusout)="alSalirElFoco($event)">
-                  <a [routerLink]="item.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.exacto }">{{ item.texto }}</a>
-                  @if (tieneSubmenu(item.ruta)) {
-                    <button #botonSub type="button" class="boton boton-sub" aria-controls="submenu-transparencia" [attr.aria-expanded]="submenuAbierto()" (click)="alternarSubmenu()">
-                      <app-icono-sitio nombre="abajo" />
-                      <span class="solo-lectores">Categorías de Transparencia</span>
-                    </button>
-                    <div id="submenu-transparencia" class="submenu" [hidden]="!submenuAbierto()">
-                      @for (c of columnas(); track c.grupo?.id ?? 'otras') {
-                        <div class="col">
-                          @if (c.grupo; as g) {
-                            <a class="grupo" [routerLink]="ruta(g.slug)" routerLinkActive="activo" ariaCurrentWhenActive="page">{{ g.nombre }}</a>
-                          } @else {
-                            <span class="grupo-sin-enlace">Otras secciones</span>
-                          }
-                          <ul>
-                            @for (cat of c.categorias; track cat.id) {
-                              <li><a [routerLink]="ruta(cat.slug)" routerLinkActive="activo" ariaCurrentWhenActive="page">{{ cat.nombre }}</a></li>
-                            }
-                          </ul>
-                        </div>
+    <header class="cab">
+      <div class="interior">
+        <p class="marca">
+          <a routerLink="/" aria-label="Municipalidad de Puerto Adela, inicio">
+            <small>Municipalidad de</small>
+            <strong>Puerto Adela</strong>
+          </a>
+        </p>
+        <nav id="menu-principal" class="menu-pc" aria-label="Principal">
+          <ul>
+            @for (item of items; track item.ruta) {
+              <li [class.con-sub]="tieneSubmenu(item.ruta)" (focusout)="alSalirElFoco($event)">
+                <a [routerLink]="item.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.exacto }">{{ item.texto }}</a>
+                @if (tieneSubmenu(item.ruta)) {
+                  <button #botonSub type="button" class="boton-sub" aria-controls="submenu-transparencia" [attr.aria-expanded]="submenuAbierto()" (click)="alternarSubmenu()">
+                    <app-icono-sitio nombre="abajo" />
+                    <span class="solo-lectores">Categorías de Transparencia</span>
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+          @if (columnas().length > 0) {
+            <div id="submenu-transparencia" class="submenu" [hidden]="!submenuAbierto()">
+              <div class="interior">
+                @for (c of columnas(); track c.grupo?.id ?? 'otras') {
+                  <div class="col">
+                    @if (c.grupo; as g) {
+                      <a class="grupo" [routerLink]="ruta(g.slug)" routerLinkActive="activo" ariaCurrentWhenActive="page">{{ g.nombre }}</a>
+                    } @else {
+                      <span class="grupo-sin-enlace">Otras secciones</span>
+                    }
+                    <ul>
+                      @for (cat of c.categorias; track cat.id) {
+                        <li><a [routerLink]="ruta(cat.slug)" routerLinkActive="activo" ariaCurrentWhenActive="page">{{ cat.nombre }}</a></li>
                       }
-                    </div>
-                  }
-                </li>
-              }
-            </ul>
-          </nav>
-          <button #botonBuscar type="button" class="boton" aria-controls="buscador-sitio" [attr.aria-expanded]="buscadorAbierto()" (click)="alternarBuscador()">
-            <app-icono-sitio nombre="buscar" />
-            <span class="solo-lectores">Buscar en el sitio</span>
-          </button>
-          <button #botonMenu type="button" class="boton boton-menu" aria-controls="menu-principal" [attr.aria-expanded]="menuAbierto()" (click)="alternarMenu()">
-            <app-icono-sitio [nombre]="menuAbierto() ? 'cerrar' : 'menu'" />
-            <span class="solo-lectores">{{ menuAbierto() ? 'Cerrar menú' : 'Abrir menú' }}</span>
-          </button>
-        </div>
-      </div>
-      @if (buscadorAbierto()) {
-        <div class="buscador" id="buscador-sitio">
-          <form role="search" aria-label="Buscar en el sitio" (ngSubmit)="buscar()">
-            <div class="campo">
-              <label for="buscar-sitio">Buscar documentos y publicaciones</label>
-              <input #campoBuscar id="buscar-sitio" name="q" type="search" autocomplete="off" [(ngModel)]="consulta" />
+                    </ul>
+                  </div>
+                }
+              </div>
             </div>
-            <button type="submit" class="btn btn-primario">Buscar</button>
-          </form>
-        </div>
-      }
+          }
+        </nav>
+        <button #botonMenu type="button" class="btn-menu" aria-haspopup="dialog" aria-controls="menu-movil" [attr.aria-expanded]="menuAbierto()" (click)="abrirMenu()">
+          Menú <app-icono-sitio nombre="menu" />
+        </button>
+      </div>
     </header>
+
+    @if (menuAbierto()) {
+      <div #menu id="menu-movil" class="menu" role="dialog" aria-modal="true" aria-label="Menú principal" (keydown)="atraparFoco($event)">
+        <div class="menu-cab">
+          <div class="interior">
+            <span class="marca"><span><small>Municipalidad de</small><strong>Puerto Adela</strong></span></span>
+            <button #botonCerrar type="button" class="btn-menu" (click)="cerrarMenu()">Cerrar <app-icono-sitio nombre="cerrar" /></button>
+          </div>
+        </div>
+        <nav class="menu-lista" aria-label="Menú móvil">
+          <ul>
+            @for (item of items; track item.ruta) {
+              <li>
+                @if (tieneSubmenu(item.ruta)) {
+                  <button type="button" class="n1" aria-controls="submenu-transparencia-movil" [attr.aria-expanded]="submenuMovilAbierto()" (click)="submenuMovilAbierto.set(!submenuMovilAbierto())">
+                    {{ item.texto }} <app-icono-sitio nombre="abajo" />
+                  </button>
+                  <div id="submenu-transparencia-movil" class="sub-movil" [hidden]="!submenuMovilAbierto()">
+                    <a class="todo" [routerLink]="item.ruta">Ver todo Transparencia</a>
+                    @for (c of columnas(); track c.grupo?.id ?? 'otras') {
+                      <h3>{{ c.grupo?.nombre ?? 'Otras secciones' }}</h3>
+                      <ul>
+                        @for (cat of c.categorias; track cat.id) {
+                          <li><a [routerLink]="ruta(cat.slug)" routerLinkActive="activo" ariaCurrentWhenActive="page">{{ cat.nombre }}</a></li>
+                        }
+                      </ul>
+                    }
+                  </div>
+                } @else {
+                  <a class="n1" [routerLink]="item.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.exacto }">{{ item.texto }}</a>
+                }
+              </li>
+            }
+          </ul>
+        </nav>
+      </div>
+    }
   `,
 })
-export class CabeceraPublica {
+export class CabeceraPublica implements OnDestroy {
   private readonly router = inject(Router);
   private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly modulos = inject(ModulosPublicos);
+  private readonly documento = inject(DOCUMENT);
   private readonly botonSub = viewChild<ElementRef<HTMLButtonElement>>('botonSub');
   private readonly botonMenu = viewChild<ElementRef<HTMLButtonElement>>('botonMenu');
-  private readonly botonBuscar = viewChild<ElementRef<HTMLButtonElement>>('botonBuscar');
-  private readonly campoBuscar = viewChild<ElementRef<HTMLInputElement>>('campoBuscar');
+  private readonly botonCerrar = viewChild<ElementRef<HTMLButtonElement>>('botonCerrar');
+  private readonly menu = viewChild<ElementRef<HTMLElement>>('menu');
 
   protected readonly items = MENU_PUBLICO;
   protected readonly menuAbierto = signal(false);
   protected readonly submenuAbierto = signal(false);
+  protected readonly submenuMovilAbierto = signal(false);
   /** Grupos y categorías con documentos. Vacío mientras carga o si la API falla: entonces queda solo el enlace simple. */
   protected readonly columnas = computed(() => columnasTransparencia(this.modulos.arbol()));
-  protected readonly buscadorAbierto = signal(false);
-  protected consulta = '';
 
   constructor() {
     this.modulos.cargar();
     // Al navegar se cierra todo, sin mover el foco (lo lleva al contenido el componente raíz).
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe(() => { this.menuAbierto.set(false); this.buscadorAbierto.set(false); this.submenuAbierto.set(false); });
+      .subscribe(() => { this.soltarMenu(); this.submenuAbierto.set(false); });
+    // Con el menú abierto la página de atrás no se desplaza; el foco va al botón Cerrar.
+    effect(() => {
+      if (this.menuAbierto()) {
+        this.documento.body.style.overflow = 'hidden';
+        setTimeout(() => this.botonCerrar()?.nativeElement.focus());
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.documento.body.style.overflow = '';
   }
 
   protected tieneSubmenu(ruta: string): boolean {
@@ -176,47 +210,60 @@ export class CabeceraPublica {
     this.submenuAbierto.update((v) => !v);
   }
 
-  /** Clic fuera del ítem Transparencia: cierra el submenú. */
+  /** Clic fuera del ítem Transparencia y de su panel: cierra el submenú. */
   protected alHacerClic(ev: Event): void {
     if (!this.submenuAbierto()) return;
-    const zona = this.anfitrion.nativeElement.querySelector('li.item-sub');
-    if (!zona || !zona.contains(ev.target as Node)) this.submenuAbierto.set(false);
+    const raiz = this.anfitrion.nativeElement;
+    const zona = raiz.querySelector('li.con-sub');
+    const panel = raiz.querySelector('#submenu-transparencia');
+    const destino = ev.target as Node;
+    if (!zona?.contains(destino) && !panel?.contains(destino)) this.submenuAbierto.set(false);
   }
 
-  /** El foco sale del ítem (y va a otro elemento): cierra el submenú. */
+  /** El foco sale del ítem y de su panel (y va a otro elemento): cierra el submenú. */
   protected alSalirElFoco(ev: FocusEvent): void {
-    const zona = ev.currentTarget as HTMLElement;
     const destino = ev.relatedTarget as Node | null;
-    if (this.submenuAbierto() && destino && !zona.contains(destino)) this.submenuAbierto.set(false);
+    if (!this.submenuAbierto() || !destino) return;
+    const raiz = this.anfitrion.nativeElement;
+    const zona = raiz.querySelector('li.con-sub');
+    const panel = raiz.querySelector('#submenu-transparencia');
+    if (!zona?.contains(destino) && !panel?.contains(destino)) this.submenuAbierto.set(false);
   }
 
-  protected alternarMenu(): void {
-    this.menuAbierto.update((v) => !v);
-    if (!this.menuAbierto()) this.submenuAbierto.set(false);
+  protected abrirMenu(): void {
+    this.menuAbierto.set(true);
   }
 
-  protected alternarBuscador(): void {
-    const abrir = !this.buscadorAbierto();
-    this.buscadorAbierto.set(abrir);
-    if (abrir) setTimeout(() => this.campoBuscar()?.nativeElement.focus());
+  protected cerrarMenu(): void {
+    this.soltarMenu();
+    queueMicrotask(() => this.botonMenu()?.nativeElement.focus());
+  }
+
+  private soltarMenu(): void {
+    this.menuAbierto.set(false);
+    this.submenuMovilAbierto.set(false);
+    this.documento.body.style.overflow = '';
   }
 
   /** Escape cierra lo abierto y devuelve el foco al botón que lo abrió. */
   protected cerrarTodo(): void {
-    if (this.submenuAbierto()) {
+    if (this.menuAbierto()) {
+      this.cerrarMenu();
+    } else if (this.submenuAbierto()) {
       this.submenuAbierto.set(false);
       this.botonSub()?.nativeElement.focus();
-    } else if (this.buscadorAbierto()) {
-      this.buscadorAbierto.set(false);
-      this.botonBuscar()?.nativeElement.focus();
-    } else if (this.menuAbierto()) {
-      this.menuAbierto.set(false);
-      this.botonMenu()?.nativeElement.focus();
     }
   }
 
-  protected buscar(): void {
-    const q = this.consulta.trim();
-    void this.router.navigate(['/transparencia'], { queryParams: q ? { q } : {} });
+  /** Tab no sale del diálogo mientras está abierto. */
+  protected atraparFoco(ev: KeyboardEvent): void {
+    if (ev.key !== 'Tab') return;
+    const dentro = Array.from(this.menu()?.nativeElement.querySelectorAll<HTMLElement>(FOCALIZABLES) ?? []).filter((e) => !e.closest('[hidden]'));
+    if (dentro.length === 0) return;
+    const primero = dentro[0];
+    const ultimo = dentro[dentro.length - 1];
+    const activo = this.documento.activeElement;
+    if (ev.shiftKey && activo === primero) { ev.preventDefault(); ultimo.focus(); }
+    else if (!ev.shiftKey && activo === ultimo) { ev.preventDefault(); primero.focus(); }
   }
 }

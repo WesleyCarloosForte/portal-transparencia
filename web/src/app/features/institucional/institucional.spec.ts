@@ -4,8 +4,6 @@ import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { ContenidoPublico } from '../../shared/models/contenido-publico';
-import { PortadaAutoridades } from '../home/portada-autoridades';
-import { PortadaServicios } from '../home/portada-servicios';
 import { AutoridadesPage } from './autoridades-page';
 import { CiudadPage } from './ciudad-page';
 import { ContactoPage } from './contacto-page';
@@ -92,6 +90,15 @@ describe('AutoridadesPage', () => {
     expect(el.querySelectorAll('article').length).toBe(2);
     expect(el.textContent!.match(/Pendiente de confirmación municipal/g)?.length).toBe(2);
     expect(el.querySelector('img')).toBeNull();
+    expect(el.querySelector('h1')?.textContent).toBe('Autoridades');
+  });
+
+  it('error con reintento propio', () => {
+    const { fixture, pedir, el } = crear(AutoridadesPage);
+    pedir('autoridad').flush(null, { status: 500, statusText: 'x' });
+    fixture.detectChanges();
+    expect(el.querySelector('[role="alert"]')).not.toBeNull();
+    expect(el.querySelector('button.btn')?.textContent).toContain('Reintentar');
   });
 });
 
@@ -102,6 +109,7 @@ describe('CiudadPage', () => {
     fixture.detectChanges();
     expect(Array.from(el.querySelectorAll('img')).every((i) => i.getAttribute('src')!.startsWith('/imagenes/'))).toBe(true);
     expect(el.textContent).toContain('Departamento de Canindeyú');
+    expect(el.querySelector('h1')?.textContent).toBe('La ciudad');
   });
 });
 
@@ -132,22 +140,5 @@ describe('ContactoPage', () => {
     expect(el.querySelector('a.mapa')?.getAttribute('href')).toContain('openstreetmap.org/search?query=Calle%201');
     expect(el.textContent).toContain('Calle 1 <i>x</i>');
     expect(el.querySelector('dd i')).toBeNull();
-  });
-});
-
-describe('bloques de portada', () => {
-  it('servicios: máximo 6 y falla por separado', () => {
-    const { fixture, pedir, el } = crear(PortadaServicios);
-    pedir('servicio').flush(Array.from({ length: 8 }, (_, i) => c(`s${i}`, 'servicio', `Servicio ${i}`, { orden: i })));
-    fixture.detectChanges();
-    expect(el.querySelectorAll('li').length).toBe(6);
-    expect(el.querySelector('a[href="/servicios"]')).not.toBeNull();
-  });
-
-  it('autoridades: error propio con reintento', () => {
-    const { fixture, pedir, el } = crear(PortadaAutoridades);
-    pedir('autoridad').flush(null, { status: 500, statusText: 'x' });
-    fixture.detectChanges();
-    expect(el.querySelector('[role="alert"]')).not.toBeNull();
   });
 });

@@ -24,12 +24,18 @@ const aNumero = (v: string | undefined): number | null => {
   imports: [ReactiveFormsModule, Paginador, TarjetaNoticia],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .filtros-noticias { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 0 1rem; align-items: end; margin: 1rem 0 .5rem; padding: 1rem 1rem .25rem; background: var(--color-superficie); border-radius: var(--radio); }
-    .fila-busqueda { display: flex; gap: .5rem; }
+    .filtros-noticias { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: var(--sp-3) var(--sp-4); align-items: end; margin: 0 0 var(--sp-5); }
+    .fila-busqueda { display: flex; gap: var(--sp-2); }
     .fila-busqueda input { flex: 1; min-width: 0; }
-    .resultado { margin: 1rem 0; }
-    .resultado p { margin: 0; font-weight: 600; }
-    ul.noticias { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: 1.25rem; }
+    .resultado { margin: 0 0 var(--sp-3); color: var(--color-texto-suave); font-size: var(--fs-chico); }
+    .destacada { margin-bottom: var(--sp-4); }
+    ul.noticias { list-style: none; margin: 0; padding: 0; }
+    ul.noticias > li { border-bottom: 1px solid var(--color-borde-suave); }
+    ul.noticias > li:last-child { border-bottom: 0; }
+    @media (min-width: 45rem) {
+      ul.noticias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-6) var(--sp-5); }
+      ul.noticias > li { border-bottom: 0; }
+    }
     @media (max-width: 48rem) { .filtros-noticias { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 40rem) { .fila-busqueda { flex-direction: column; } }
   `,
@@ -69,12 +75,17 @@ const aNumero = (v: string | undefined): number | null => {
         @if (d.items.length === 0) {
           <p role="status">No hay noticias que coincidan con la búsqueda.</p>
         } @else {
-          <div class="resultado"><p role="status">{{ d.total }} {{ d.total === 1 ? 'noticia' : 'noticias' }}</p></div>
-          <ul class="noticias">
-            @for (n of d.items; track n.id) {
-              <li><app-tarjeta-noticia [pub]="n" /></li>
-            }
-          </ul>
+          <p class="resultado" role="status">{{ d.total }} {{ d.total === 1 ? 'noticia' : 'noticias' }}</p>
+          @if (destacada(); as p) {
+            <div class="destacada"><app-tarjeta-noticia [pub]="p" [destacada]="true" /></div>
+          }
+          @if (resto().length > 0) {
+            <ul class="noticias">
+              @for (n of resto(); track n.id) {
+                <li><app-tarjeta-noticia [pub]="n" /></li>
+              }
+            </ul>
+          }
           <app-paginador [pagina]="d.pagina" [tamano]="d.tamano" [total]="d.total" (cambiar)="irAPagina($event)" />
         }
       }
@@ -97,6 +108,12 @@ export class NoticiasPage {
   protected readonly errorFiltros = signal(false);
   protected readonly anios = computed(() => this.filtros()?.anios ?? []);
   protected readonly paginaActual = computed(() => aNumero(this.pagina()) ?? 1);
+  /** La primera noticia de la primera página va grande; el resto, en lista o grilla. */
+  protected readonly destacada = computed(() => (this.paginaActual() === 1 ? (this.datos()?.items[0] ?? null) : null));
+  protected readonly resto = computed(() => {
+    const items = this.datos()?.items ?? [];
+    return this.destacada() ? items.slice(1) : items;
+  });
   protected readonly hayFiltros = computed(() => !!(this.q()?.trim() || aNumero(this.anio())));
 
   protected readonly form = this.fb.group({ q: '', anio: '' });
