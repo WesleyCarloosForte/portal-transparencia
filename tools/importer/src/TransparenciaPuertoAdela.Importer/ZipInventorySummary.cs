@@ -19,4 +19,5 @@ public sealed record ZipInventorySummary(
     int NeedsReview = 0,
     int TituloRecuperado = 0,
     int FechaPublicacionPagina = 0,
-    int PeriodoDocumento = 0);
+    int PeriodoDocumento = 0,
+    int Omitidos = 0);
