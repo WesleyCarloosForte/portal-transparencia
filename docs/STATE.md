@@ -2,6 +2,7 @@
 
 - **Última actualización:** `2026-12-18` (hora de Paraguay)
 - **Rama integradora:** `develop`
+- **Traspaso (2026-12-18):** ver `docs/PENDIENTES.md` para el siguiente paso exacto (cerrar el rediseño visual aprobado, letras de las leyes, detalles y requisitos antes de producción).
 - **Estado general:** `CIERRE DE SUBMENÚS, CATEGORÍAS Y MEDIOS (2026-12-18) — feat/submenus-categorias integrada a develop con las pruebas E2E 37/37; front público y Fase 3 integrados. NO EN PRODUCCIÓN: quedan los REQUISITOS ANTES DE PRODUCCIÓN (sección visible abajo)`
 - **Cierre 2026-12-18 (`feat/submenus-categorias`):** menú Transparencia desplegable con tres grupos guardados en la base (migración `20261218120000_GruposDeModulos`: Rendición y control, Leyes de transparencia, Normativa y documentos); API de módulos con `totalPublicaciones`; carrusel de fotos, videos en reproductor directo y "Procedencia" quitada de la pantalla. Bugs corregidos con regresión: foto de portada que tapaba buscador y accesos; fotos repetidas por miniaturas de WordPress (21 publicaciones, unas 60 imágenes de más, ocultas en pantalla, no borradas); respuesta vieja que pisaba a la nueva al navegar rápido.
   - **Resultados:** Vitest 291; .NET unitarias 191; integración 194; regresión 16; importador 185; E2E 37/37; `trivy` sin licencias prohibidas, secretos ni HIGH/CRITICAL. Revisión de código APROBADO (revisor en sonnet).
