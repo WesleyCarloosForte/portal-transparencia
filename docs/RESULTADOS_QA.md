@@ -336,3 +336,17 @@ Consulta sobre `publicaciones` (estado `published`, activo) join `publicaciones_
 - Licencias (`trivy fs --scanners license .`): `0` hallazgos prohibidos (solo `MIT`, `Apache-2.0`, `PostgreSQL`, `0BSD`).
 - Dictamen security-qa-reviewer: **APROBADO** para merge `--no-ff` de `feat/rediseno-publico` (`3027439`) a `develop`.
 - Pendientes / no verificado: merge `--no-ff` a `develop` y `git push` (pendiente de orden expresa).
+
+## OLA2-IMPORTER-FILTER — Cierre de `feat/importer-miniaturas`
+- Fecha (UTC): 2026-12-19
+- Rama / commit: `feat/importer-miniaturas` (desde `develop` `828a267`)
+- Entorno: Docker / .NET 10
+- Comandos ejecutados y resultado real:
+  - `dotnet test tools/importer/tests/TransparenciaPuertoAdela.Importer.Tests/TransparenciaPuertoAdela.Importer.Tests.csproj --verbosity minimal` → `203/203` pasadas (`0` fallos, `0` omitidos).
+  - `trivy fs --scanners license --quiet .` → exit `0`, sin licencias prohibidas.
+- Unitarias: `203/203` (`TransparenciaPuertoAdela.Importer.Tests`, incluye `17` casos en `WpAssetFilterTests` y regresión `Regresion_omits_wp_thumbnails_and_plugin_assets_without_polluting_outside`).
+- Integración (PostgreSQL real): N/A
+- Servicios externos reales (si aplica): N/A
+- Licencias (`trivy fs --scanners license .`): `0` hallazgos prohibidos.
+- Dictamen security-qa-reviewer: **APROBADO** para commit y merge `--no-ff` de `feat/importer-miniaturas` a `develop`.
+- Pendientes / no verificado: commit, merge `--no-ff` a `develop` y `git push` (pendiente de orden expresa).

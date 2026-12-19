@@ -2,6 +2,17 @@
 
 Todos los cambios relevantes, cierres de ola y decisiones arquitectónicas (ADR) se registran en este archivo.
 
+## [Unreleased] — 2026-12-19 — OLA2-IMPORTER-FILTER: filtro de miniaturas WP y activos de plugins (feat/importer-miniaturas)
+### Agregado
+- `WpAssetFilter.cs`: omite miniaturas autogeneradas de WordPress (`-\d+x\d+(?=\.[^./]+$)`, `GeneratedRegex` con timeout `100 ms`) y activos técnicos de plugins (`/wp-content/plugins/`).
+- `ZipInventorySummary.cs`: contador `Omitidos`.
+### Cambiado
+- `ZipInventoryRunner.cs`: omite esos activos antes de hashear y los excluye de `EntradasFueraDeInventario`.
+### Verificado
+- `TransparenciaPuertoAdela.Importer.Tests`: `203/203` pasadas (`17` unitarias nuevas + regresión permanente).
+- `trivy fs --scanners license --quiet .`: `0` hallazgos prohibidos.
+- Dictamen `security-qa-reviewer`: **APROBADO** para commit y merge `--no-ff` a `develop`.
+
 ## [Unreleased] — 2026-12-19 — OLA1-REDISENO-PUBLICO: rediseño visual del sitio público (feat/rediseno-publico)
 ### Cambiado
 - Rediseño visual del sitio público en `feat/rediseno-publico` (`3027439`), manteniendo landmarks semánticos, diálogo móvil accesible (`role="dialog"`, `aria-modal="true"`, trampa de foco, `Escape`), `prefers-reduced-motion: reduce`, áreas de toque >= 44 px y foco visible (`3px`).

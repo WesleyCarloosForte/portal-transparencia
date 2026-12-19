@@ -146,3 +146,12 @@ Decisión del dueño (2026-12-18): estos puntos se dejan para antes de publicar.
   - Playwright E2E (`tests/e2e/run-e2e.sh` + `--down`): `37/37` pasados, stack efímero bajado.
   - Licencias (`trivy fs --scanners license --quiet .`): `0` hallazgos prohibidos (solo `MIT`, `Apache-2.0`, `PostgreSQL` y `0BSD` para `tslib`).
 - **Siguiente paso exacto:** ejecutar merge `--no-ff` de `feat/rediseno-publico` a `develop` y `git push origin develop` tras orden expresa de `@coordinator` / dueño.
+
+## OLA2-IMPORTER-FILTER — Cierre de `feat/importer-miniaturas` (2026-12-19)
+
+- **Rama:** `feat/importer-miniaturas` (desde `develop` `828a267`), con dictamen **`APROBADO`** de `security-qa-reviewer`.
+- **Implementación:** `WpAssetFilter.cs` (`GeneratedRegex` con timeout `100 ms` para miniaturas WP `-\d+x\d+(?=\.[^./]+$)` y `/wp-content/plugins/`), `ZipInventoryRunner.cs` (omite antes de hashear y filtra `EntradasFueraDeInventario`) y `ZipInventorySummary.cs` (`Omitidos`).
+- **Verificación real (100 % verde):**
+  - `dotnet test tools/importer/tests/TransparenciaPuertoAdela.Importer.Tests/TransparenciaPuertoAdela.Importer.Tests.csproj --verbosity minimal` → `203/203` pasadas (`0` fallos, `0` omitidos; incluye `17` casos en `WpAssetFilterTests` y regresión `Regresion_omits_wp_thumbnails_and_plugin_assets_without_polluting_outside`).
+  - `trivy fs --scanners license --quiet .` → exit `0`, sin licencias prohibidas.
+- **Siguiente paso exacto:** commit y merge `--no-ff` de `feat/importer-miniaturas` a `develop` y `git push origin develop` tras orden expresa de `@coordinator`.
