@@ -337,10 +337,13 @@ public class NucleoPersistenciaTests
         var hijo = Modulo.Crear(raiz.Id, "hijo", "Hijo", null, 2, true, NucleoBd.Ana.Id, NucleoBd.Ahora).Valor!;
         await u.Modulos.AgregarAsync(hijo, null);
 
-        Assert.Equal(["raiz", "hijo"], (await u.Modulos.ListarPublicosAsync()).Select(x => x.Slug).ToArray());
+        // La migracion GruposDeModulos deja 3 grupos publicos en toda base nueva; se descuentan aqui.
+        string[] grupos = ["leyes-de-transparencia", "rendicion-y-control", "normativa-y-documentos"];
+        Assert.Equal(["raiz", "hijo"],
+            (await u.Modulos.ListarPublicosAsync()).Select(x => x.Slug).Where(x => !grupos.Contains(x)).ToArray());
         Assert.Null(await u.Modulos.ObtenerPublicoPorSlugAsync("oculto"));
-        Assert.Equal(3, (await u.Modulos.ListarAsync(false)).Count);
-        Assert.Equal(4, (await u.Modulos.ListarAsync(true)).Count);
+        Assert.Equal(3 + grupos.Length, (await u.Modulos.ListarAsync(false)).Count);
+        Assert.Equal(4 + grupos.Length, (await u.Modulos.ListarAsync(true)).Count);
         Assert.True(await u.Modulos.ExisteSlugAsync("raiz", null));
         Assert.False(await u.Modulos.ExisteSlugAsync("raiz", raiz.Id));
 

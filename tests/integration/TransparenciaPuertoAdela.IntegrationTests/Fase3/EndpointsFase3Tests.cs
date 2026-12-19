@@ -526,7 +526,9 @@ public class EndpointsFase3Tests(PortalFactory fabrica) : IClassFixture<PortalFa
             using var f1 = PortalFactory.Con(nombre, 1000);
             using var f2 = PortalFactory.Con(nombre, 1000);
             await Task.WhenAll(Task.Run(() => f1.CreateClient()), Task.Run(() => f2.CreateClient()));
-            Assert.Equal(1L, await BaseDatosPrueba.EscalarAsync(f1.CadenaConexion, "SELECT count(*) FROM modulos"));
+            // 3 grupos de la migracion GruposDeModulos + "nominas" sembrado una sola vez (no duplicado por las dos instancias).
+            Assert.Equal(4L, await BaseDatosPrueba.EscalarAsync(f1.CadenaConexion, "SELECT count(*) FROM modulos"));
+            Assert.Equal(1L, await BaseDatosPrueba.EscalarAsync(f1.CadenaConexion, "SELECT count(*) FROM modulos WHERE slug = 'nominas'"));
         }
         finally
         {

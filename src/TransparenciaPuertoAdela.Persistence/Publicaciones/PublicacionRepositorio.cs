@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TransparenciaPuertoAdela.Contracts.Common;
 using TransparenciaPuertoAdela.Contracts.Publicaciones;
 using TransparenciaPuertoAdela.Domain.Auditoria;
+using TransparenciaPuertoAdela.Domain.Modulos;
 using TransparenciaPuertoAdela.Domain.Publicaciones;
 using TransparenciaPuertoAdela.Persistence.Comunes;
 using TransparenciaPuertoAdela.Persistence.Funciones;
@@ -182,6 +183,30 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
                   || db.Modulos.Any(m => m.Activo && m.Visible && r.ModulosSlugs.Contains(m.Slug)))
         select new FilaPublica { p = p, r = r };
 
+    private async Task<List<NodoModulo>> NodosModulosAsync(CancellationToken ct) =>
+        await db.Modulos.AsNoTracking().Select(m => new NodoModulo(m.Id, m.ParentId, m.Slug, m.Activo, m.Visible)).ToListAsync(ct);
+
+    /// <summary>Slugs que abarca el filtro de modulo (subarbol publico), o nulo si no hay filtro de modulo.</summary>
+    private async Task<string[]?> SlugsDelFiltroAsync(FiltroPublicacionesPublicas f, CancellationToken ct) =>
+        string.IsNullOrWhiteSpace(f.ModuloSlug)
+            ? null
+            : JerarquiaPublicaModulos.SlugsDelSubarbol(f.ModuloSlug.Trim(), await NodosModulosAsync(ct)).ToArray();
+
+    /// <summary>
+    /// Publicaciones distintas por modulo publico (clave: slug) con su subarbol publico. Una consulta agrupa por arreglo de
+    /// modulos (pocas combinaciones distintas) y el resto se suma en memoria: cada publicacion cae en un solo grupo.
+    /// </summary>
+    private async Task<Dictionary<string, int>> ConteosPorSubarbolAsync(IQueryable<FilaPublica> q, CancellationToken ct)
+    {
+        var grupos = await q.GroupBy(x => x.r.ModulosSlugs).Select(g => new { Slugs = g.Key, Total = g.Count() }).ToListAsync(ct);
+        var subarboles = JerarquiaPublicaModulos.SubarbolesPublicos(await NodosModulosAsync(ct));
+        return subarboles.ToDictionary(
+            kv => kv.Key, kv => grupos.Where(g => g.Slugs.Any(kv.Value.Contains)).Sum(g => g.Total), StringComparer.Ordinal);
+    }
+
+    public async Task<IReadOnlyDictionary<string, int>> TotalesPublicosPorModuloAsync(CancellationToken ct = default) =>
+        await ConteosPorSubarbolAsync(PublicasBase(), ct);
+
     /// <summary>Slugs de modulos activos y visibles (una sola consulta, tabla pequena).</summary>
     private async Task<HashSet<string>> SlugsVisiblesAsync(CancellationToken ct) =>
         (await db.Modulos.AsNoTracking().Where(m => m.Activo && m.Visible).Select(m => m.Slug).ToListAsync(ct))
@@ -197,9 +222,9 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
     }
 
     /// <summary>Aplica los filtros del listado publico; cada <c>omitir*</c> deja fuera el filtro propio de esa faceta.</summary>
-    private IQueryable<FilaPublica> AplicarFiltros(
-        IQueryable<FilaPublica> q, FiltroPublicacionesPublicas f, bool omitirModulo = false, bool omitirAnio = false,
-        bool omitirMes = false, bool omitirTipo = false)
+    private static IQueryable<FilaPublica> AplicarFiltros(
+        IQueryable<FilaPublica> q, FiltroPublicacionesPublicas f, string[]? slugsModulo, bool omitirModulo = false,
+        bool omitirAnio = false, bool omitirMes = false, bool omitirTipo = false)
     {
         if (!string.IsNullOrWhiteSpace(f.ExcluirModuloSlug))
         {
@@ -209,9 +234,9 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
 
         if (!omitirModulo && !string.IsNullOrWhiteSpace(f.ModuloSlug))
         {
-            var slug = f.ModuloSlug.Trim();
-            q = q.Where(x => x.r.ModulosSlugs.Contains(slug))
-                .Where(x => db.Modulos.Any(m => m.Slug == slug && m.Activo && m.Visible));
+            // slugsModulo: el modulo y sus descendientes publicos (vacio si el modulo no existe o no es publico).
+            var slugs = slugsModulo ?? [];
+            q = q.Where(x => x.r.ModulosSlugs.Any(s => slugs.Contains(s)));
         }
 
         if (!omitirTipo && !string.IsNullOrWhiteSpace(f.TipoDocumento))
@@ -278,7 +303,7 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
     {
         var pagina = Math.Max(1, f.Pagina);
         var tamano = Math.Clamp(f.Tamano, 1, MaxTamano);
-        var q = AplicarFiltros(PublicasBase(), f);
+        var q = AplicarFiltros(PublicasBase(), f, await SlugsDelFiltroAsync(f, ct));
 
         var total = await q.CountAsync(ct);
         var filas = await Ordenar(q, f.Orden)
@@ -303,33 +328,37 @@ public sealed class PublicacionRepositorio(PortalDbContext db, TimeProvider relo
 
     public async Task<FiltrosPublicosDto> ObtenerFiltrosPublicosAsync(FiltroPublicacionesPublicas f, CancellationToken ct = default)
     {
-        var anios = await AplicarFiltros(PublicasBase(), f, omitirAnio: true)
+        var slugsModulo = await SlugsDelFiltroAsync(f, ct);
+        var anios = await AplicarFiltros(PublicasBase(), f, slugsModulo, omitirAnio: true)
             .Where(x => x.r.AnioPeriodo != null)
             .GroupBy(x => x.r.AnioPeriodo!.Value)
             .Select(g => new { Valor = g.Key, Total = g.Count() })
             .OrderByDescending(o => o.Valor)
             .ToListAsync(ct);
 
-        var meses = await AplicarFiltros(PublicasBase(), f, omitirMes: true)
+        var meses = await AplicarFiltros(PublicasBase(), f, slugsModulo, omitirMes: true)
             .Where(x => x.r.TipoPeriodo == TiposPeriodo.Mensual && x.r.NumeroPeriodo != null)
             .GroupBy(x => x.r.NumeroPeriodo!.Value)
             .Select(g => new { Valor = g.Key, Total = g.Count() })
             .OrderBy(o => o.Valor)
             .ToListAsync(ct);
 
-        var tipos = await AplicarFiltros(PublicasBase(), f, omitirTipo: true)
+        var tipos = await AplicarFiltros(PublicasBase(), f, slugsModulo, omitirTipo: true)
             .Where(x => x.r.TipoDocumento != null)
             .GroupBy(x => x.r.TipoDocumento!)
             .Select(g => new { Valor = g.Key, Total = g.Count() })
             .OrderBy(o => o.Valor)
             .ToListAsync(ct);
 
-        var baseSecciones = AplicarFiltros(PublicasBase(), f, omitirModulo: true);
-        var secciones = await db.Modulos.AsNoTracking()
-            .Where(m => m.Activo && m.Visible)
-            .OrderBy(m => m.Orden).ThenBy(m => m.Nombre)
-            .Select(m => new { m.Slug, m.Nombre, Total = baseSecciones.Count(x => x.r.ModulosSlugs.Contains(m.Slug)) })
-            .ToListAsync(ct);
+        // Conteo por seccion incluye a los descendientes publicos (igual que filtrar por el slug de la seccion).
+        var conteos = await ConteosPorSubarbolAsync(AplicarFiltros(PublicasBase(), f, slugsModulo, omitirModulo: true), ct);
+        var secciones = (await db.Modulos.AsNoTracking()
+                .Where(m => m.Activo && m.Visible)
+                .OrderBy(m => m.Orden).ThenBy(m => m.Nombre)
+                .Select(m => new { m.Slug, m.Nombre })
+                .ToListAsync(ct))
+            .Select(m => new { m.Slug, m.Nombre, Total = conteos.GetValueOrDefault(m.Slug) })
+            .ToList();
 
         return new FiltrosPublicosDto(
             anios.Select(o => new OpcionFiltroDto<int>(o.Valor, o.Total)).ToList(),

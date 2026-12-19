@@ -19,13 +19,21 @@ public static class PublicoEndpoints
     {
         var g = api.MapGroup("/publico").AllowAnonymous().RequireRateLimiting(PoliticaLimite);
 
-        g.MapGet("/modulos", async (IModuloRepositorio repo, CancellationToken ct) =>
-            Results.Ok((await repo.ListarPublicosAsync(ct)).Select(ModuloMapeo.ADtoPublico).ToList()));
+        g.MapGet("/modulos", async (IModuloRepositorio repo, IPublicacionRepositorio pubs, CancellationToken ct) =>
+            Results.Ok(ModuloMapeo.ADtosPublicos(
+                await repo.ListarPublicosAsync(ct), await repo.ObtenerMapaPadresAsync(ct), await pubs.TotalesPublicosPorModuloAsync(ct))));
 
-        g.MapGet("/modulos/{slug}", async (string slug, IModuloRepositorio repo, CancellationToken ct) =>
-            await repo.ObtenerPublicoPorSlugAsync(slug, ct) is { } m
-                ? Results.Ok(ModuloMapeo.ADtoPublico(m))
-                : Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado"));
+        g.MapGet("/modulos/{slug}", async (string slug, IModuloRepositorio repo, IPublicacionRepositorio pubs, CancellationToken ct) =>
+        {
+            if (await repo.ObtenerPublicoPorSlugAsync(slug, ct) is not { } m)
+            {
+                return Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado");
+            }
+
+            var dto = ModuloMapeo.ADtosPublicos(await repo.ListarPublicosAsync(ct), await repo.ObtenerMapaPadresAsync(ct), await pubs.TotalesPublicosPorModuloAsync(ct))
+                .FirstOrDefault(d => d.Id == m.Id);
+            return dto is null ? Respuestas.Problema(StatusCodes.Status404NotFound, "No encontrado") : Results.Ok(dto);
+        });
 
         g.MapGet("/contenidos", async (IContenidoRepositorio repo, CancellationToken ct, string? grupo = null) =>
         {

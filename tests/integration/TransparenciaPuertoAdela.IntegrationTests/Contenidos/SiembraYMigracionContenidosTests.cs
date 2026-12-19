@@ -50,7 +50,8 @@ public class SiembraYMigracionContenidosTests
                 Assert.Contains(Migracion, await db.Database.GetAppliedMigrationsAsync());
             }
 
-            Assert.Equal(1L, await BaseDatosPrueba.EscalarAsync(cadena, "SELECT count(*) FROM modulos"));
+            // Esta migracion no toca modulos; los 3 grupos nuevos los crea GruposDeModulos, que se aplica despues en el mismo arranque.
+            Assert.Equal(1L, await BaseDatosPrueba.EscalarAsync(cadena, "SELECT count(*) FROM modulos WHERE slug NOT IN ('rendicion-y-control', 'leyes-de-transparencia', 'normativa-y-documentos')"));
             Assert.Equal("Previo", await BaseDatosPrueba.EscalarAsync(cadena, $"SELECT nombre FROM modulos WHERE id = '{modulo}'"));
             Assert.Equal(0L, await BaseDatosPrueba.EscalarAsync(cadena, "SELECT count(*) FROM contenidos_institucionales"));
         }

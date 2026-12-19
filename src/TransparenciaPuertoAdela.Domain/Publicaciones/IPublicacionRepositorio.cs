@@ -33,6 +33,12 @@ public interface IPublicacionRepositorio
 
     Task<PagedResult<PublicacionPublicaResumenDto>> BuscarPublicasAsync(FiltroPublicacionesPublicas filtro, CancellationToken ct = default);
 
+    /// <summary>
+    /// Publicaciones publicas distintas por modulo publico (clave: slug), incluidos sus descendientes publicos; mismas reglas
+    /// que <see cref="BuscarPublicasAsync"/> con ModuloSlug. Una sola consulta de conteo, sin N+1.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, int>> TotalesPublicosPorModuloAsync(CancellationToken ct = default);
+
     /// <summary>Opciones de filtro (con conteos) del listado publico; ignora Pagina, Tamano y Orden.</summary>
     Task<FiltrosPublicosDto> ObtenerFiltrosPublicosAsync(FiltroPublicacionesPublicas filtro, CancellationToken ct = default);
 
